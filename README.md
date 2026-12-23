@@ -46,7 +46,7 @@ Tes: `npm run test:web` dan `npm run test:android`.
 
 ## Data
 
-Aplikasi mengirim hitungan harian tanpa identitas (misalnya "aplikasi dibuka", merek HP, versi Android) ke api.kodokapp.com. Daftar aplikasi dan isi HP tidak dikirim. Kodenya di `web/src/logic/telemetry.ts`.
+Aplikasi mengirim hitungan tanpa identitas ke api.kodokapp.com: pertama kali dipakai, dipakai pada hari itu dan bulan itu, masih dipakai setelah 7 hari, serta koneksi, pemindaian, dan perintah yang berhasil, beserta merek HP, versi Android, dan versi aplikasi. Daftar aplikasi dan isi HP tidak dikirim. Kodenya di `web/src/logic/telemetry.ts`.
 
 ## Lisensi
 

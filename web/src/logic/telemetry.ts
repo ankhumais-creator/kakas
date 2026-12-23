@@ -195,3 +195,65 @@ export function trackEvent(event: string): void {
     // telan semua error
   }
 }
+
+// Hitungan pemakaian: pasang dan tetap sekali seumur pemasangan, aktif per hari, bulan per bulan.
+// Penandanya hanya disimpan di perangkat.
+
+export interface Pakai {
+  mulai?: string;
+  aktif?: string;
+  bulan?: string;
+  tetap?: boolean;
+}
+
+export type JenisPakai = 'pasang' | 'aktif' | 'bulan' | 'tetap';
+
+export function perluDikirim(p: Pakai, hariIni: string): JenisPakai[] {
+  const hasil: JenisPakai[] = [];
+  if (!p.mulai) hasil.push('pasang');
+  if (p.aktif !== hariIni) hasil.push('aktif');
+  if (p.bulan !== hariIni.slice(0, 7)) hasil.push('bulan');
+  if (p.mulai && !p.tetap && Date.parse(hariIni) - Date.parse(p.mulai) >= 7 * 86_400_000) hasil.push('tetap');
+  return hasil;
+}
+
+const KUNCI_PAKAI = 'kodok_pakai';
+
+function bacaPakai(storage: KeyValueStorage): Pakai {
+  try {
+    return (JSON.parse(storage.getItem(KUNCI_PAKAI) ?? '{}') as Pakai | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+let sedangCatat = false;
+
+export async function catatPakai(app: 'kakas'): Promise<void> {
+  if (!isActive() || sedangCatat) return;
+  const storage = getStorage();
+  if (!storage) return;
+  sedangCatat = true;
+  try {
+    const hariIni = localDay();
+    const tanda: Record<JenisPakai, Pakai> = {
+      pasang: { mulai: hariIni },
+      aktif: { aktif: hariIni },
+      bulan: { bulan: hariIni.slice(0, 7) },
+      tetap: { tetap: true },
+    };
+    for (const jenis of perluDikirim(bacaPakai(storage), hariIni)) {
+      const res = await post({
+        event: `${jenis}_${app}`,
+        brand: context.brand,
+        android: context.android,
+        appVersion: context.appVersion,
+      });
+      if (res.ok) storage.setItem(KUNCI_PAKAI, JSON.stringify({ ...bacaPakai(storage), ...tanda[jenis] }));
+    }
+  } catch {
+    // diam: dicoba lagi pada pemakaian berikutnya
+  } finally {
+    sedangCatat = false;
+  }
+}

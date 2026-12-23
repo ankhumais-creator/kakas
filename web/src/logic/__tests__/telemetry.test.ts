@@ -4,6 +4,7 @@ import {
   buildWebBrand,
   captureAttributionRef,
   markSent,
+  perluDikirim,
   sanitizeAttributionRef,
 } from '../telemetry';
 
@@ -51,6 +52,23 @@ describe('dedup harian', () => {
     expect(() => markSent('app_open', bad, '2026-12-16')).not.toThrow();
     expect(alreadySentToday('app_open', null, '2026-12-16')).toBe(false);
     expect(() => markSent('app_open', null, '2026-12-16')).not.toThrow();
+  });
+});
+
+describe('hitungan pemakaian', () => {
+  it('pertama kali: pasang, aktif, bulan', () => {
+    expect(perluDikirim({}, '2026-12-23')).toEqual(['pasang', 'aktif', 'bulan']);
+  });
+
+  it('sudah tercatat hari ini -> tidak ada', () => {
+    expect(perluDikirim({ mulai: '2026-12-23', aktif: '2026-12-23', bulan: '2026-12' }, '2026-12-23')).toEqual([]);
+  });
+
+  it('tetap sesudah 7 hari, sekali saja', () => {
+    const p = { mulai: '2026-12-28', aktif: '2027-01-03', bulan: '2027-01' };
+    expect(perluDikirim(p, '2027-01-03')).toEqual([]);
+    expect(perluDikirim(p, '2027-01-04')).toEqual(['aktif', 'tetap']);
+    expect(perluDikirim({ ...p, tetap: true }, '2027-01-04')).toEqual(['aktif']);
   });
 });
 

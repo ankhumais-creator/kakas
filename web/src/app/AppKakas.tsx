@@ -55,7 +55,7 @@ import { AppDetailSheet } from '../components/AppDetailSheet';
 import { type BloatwareCatalogItem, buildDebloatOperations } from '../logic/optimizer';
 import { type DozeMode, DOZE_MODE_LABELS, dozeModeFromState, dozeModeOps } from '../logic/autopilot';
 import { compareVersions, fetchLatest, type LatestRelease } from '../logic/updateCheck';
-import { setTelemetryContext, setTelemetryEnabled, trackEvent } from '../logic/telemetry';
+import { setTelemetryContext, setTelemetryEnabled, catatPakai, trackEvent } from '../logic/telemetry';
 import { shouldAutoOpenInstaller } from '../logic/installer';
 import { describeRemoteAction, mergeTargetEvent, targetDisplayName } from '../logic/target';
 
@@ -191,11 +191,11 @@ function AppMain({ target, notice, onSwitchTarget, onTargetUpdate, onBackToLocal
         const isPreview = activeTransport.kind === 'preview';
         setTelemetryEnabled(!isPreview);
         setTelemetryContext({
-          brand: `pro_${nextStatus.device.brand ?? 'unknown'}`,
+          brand: nextStatus.device.brand ?? 'unknown',
           android: nextStatus.device.release,
           appVersion: nextStatus.appVersion,
         });
-        if (!isRemote) trackEvent('app_open');
+        if (!isRemote) void catatPakai('kakas');
       }
       if (!isRemote && nextStatus.state === 'connected' && !pairTrackedRef.current) {
         pairTrackedRef.current = true;
