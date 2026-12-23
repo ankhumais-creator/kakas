@@ -1,0 +1,5 @@
+<resources>
+    <string name="panic_restore">Panic Restore</string>
+    <string name="pairing_channel_name">Pairing Wireless ADB</string>
+    <string name="status_channel_name">Status Bridge Kakas</string>
+</resources>

@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "./styles/motion.css";
+
+/* Tema "Dinding bengkel": biru kapur, merah gagang perkakas, kuning paku. Sewarna dengan ikon Kakas. Semua warna aplikasi lewat token di bawah. */
+@theme {
+  --color-canvas: #E8F1F4;
+  --color-surface: #FFFFFF;
+  --color-well: #F3F8F9;
+  --color-sunken: #DCE8EC;
+  --color-line: #C5D6DB;
+  --color-line-strong: #8FA9B3;
+
+  --color-ink: #14242E;
+  --color-ink-2: #2B404C;
+  --color-muted-2: #3D5461;
+  --color-muted: #4C6370;
+  --color-faint: #536A77;
+
+  --color-brand: #C93F28;
+  --color-brand-hover: #AB321E;
+  --color-brand-ink: #A32E1A;
+  --color-brand-tint: #FDE6E0;
+  --color-on-brand: #FFFFFF;
+
+  --color-warn: #FFC933;
+  --color-warn-ink: #6B4800;
+  --color-warn-tint: #FFF1C7;
+
+  --color-danger: #7D1440;
+  --color-danger-hover: #651034;
+  --color-danger-ink: #7D1440;
+  --color-danger-tint: #F9E3EC;
+
+  --color-info: #2F8FC4;
+  --color-info-ink: #17507A;
+  --color-info-tint: #DDEDF8;
+
+  --color-ok: #16A34A;
+  --color-ok-ink: #166534;
+  --color-ok-tint: #DCFCE7;
+
+  --color-scrim: #0E1B23;
+}
+
+:root {
+  color-scheme: light;
+  --page-bg: linear-gradient(#E4EEF1, #E4EEF1);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #E4EEF1;
+    color: var(--color-ink);
+    font-family: 'Quicksand', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  }
+
+  select option {
+    background-color: #FFFFFF;
+    color: var(--color-ink);
+  }
+}
+
+/* Judul: bulat dan tebal (dulunya font pixel). */
+.font-dot {
+  font-family: 'Baloo 2', 'Quicksand', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+/* Dulunya monospace; sekarang font utama dengan angka rata. */
+.font-mono-tech {
+  font-family: 'Quicksand', 'Nunito', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.dm-dot-canvas {
+  background-color: #E4EEF1;
+  background-image:
+    radial-gradient(rgba(23, 80, 122, 0.16) 1.5px, transparent 1.5px),
+    var(--page-bg);
+  background-size: 22px 22px, 100% 100%;
+}
+
+.kodok-below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
+}
+
+.dm-dot-surface {
+  background-color: #FFFFFF;
+  background-image: radial-gradient(rgba(23, 80, 122, 0.07) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* Scrollbar tipis */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #8FA9B3;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C93F28;
+}

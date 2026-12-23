@@ -1,0 +1,1144 @@
+import type {
+  ApkExtractResult,
+  AppInspectResult,
+  AppPackageInfo,
+  AutopilotAction,
+  AutopilotConfig,
+  AutopilotProfile,
+  AutopilotRule,
+  AutopilotState,
+  AutopilotTrigger,
+  BridgeStatusResult,
+  DeviceInventoryResult,
+  DiagnosticsMetricsResult,
+  DisplayMetrics,
+  DozeAppStateResult,
+  DozeStatusResult,
+  FirewallStatusResult,
+  ForceStopResult,
+  GfxInfoResult,
+  InstallItemResult,
+  InstallStagedItem,
+  InstallerListResult,
+  InstallerProgressEvent,
+  JunkCleanResult,
+  JunkScanResult,
+  KnownTarget,
+  LogcatResult,
+  ManualConnectParams,
+  ManualPairParams,
+  PrivacyAuditResult,
+  ProfileApplyParams,
+  ProfileApplyResult,
+  ProfileOperation,
+  ProfileRollbackParams,
+  ProfileRollbackResult,
+  RemoteTargetInfo,
+  TransportKind,
+  RpcEvent,
+  RpcRequest,
+  RpcResponse,
+  SnapshotListResult,
+  TargetConnectParams,
+  TargetConnectResult,
+  TargetDiscoverResult,
+  TargetListResult,
+  TargetPairParams,
+  TargetPairResult,
+  TrimCachesResult,
+  WakelockAuditResult,
+  WmApplyResult,
+} from '@shared/rpc';
+import { computeNextFireAt } from '../logic/autopilot';
+
+export class RpcCallError extends Error {
+  readonly code: number;
+  readonly data?: unknown;
+
+  constructor(message: string, code = -32000, data?: unknown) {
+    super(message);
+    this.name = 'RpcCallError';
+    this.code = code;
+    this.data = data;
+  }
+}
+
+export function isSilentRpcError(err: unknown): boolean {
+  if (err instanceof RpcCallError && err.code === RPC_ERR_CANCELLED) return true;
+  if (err && typeof err === 'object' && 'code' in err) {
+    return (err as { code?: unknown }).code === RPC_ERR_CANCELLED;
+  }
+  return false;
+}
+
+interface NativeWebMessageBridge {
+  postMessage(message: string): void;
+  onmessage: ((event: MessageEvent<string>) => void) | null;
+}
+
+declare global {
+  interface Window {
+    KodokBridge?: NativeWebMessageBridge;
+  }
+}
+
+export type BridgeEventListener = (event: RpcEvent) => void;
+
+export interface KodokTransport {
+  readonly isNative: boolean;
+  readonly kind: TransportKind;
+  call<R = unknown, P = unknown>(method: string, params?: P, timeoutMs?: number): Promise<R>;
+  subscribe(listener: BridgeEventListener): () => void;
+  disconnect?(): void;
+}
+
+class NativeBridgeTransport implements KodokTransport {
+  readonly isNative = true;
+  readonly kind: TransportKind = 'native';
+  private pending = new Map<
+    string,
+    { resolve: (val: unknown) => void; reject: (err: Error) => void; timer: number }
+  >();
+  private listeners = new Set<BridgeEventListener>();
+  private reqCounter = 0;
+
+  constructor(private readonly bridge: NativeWebMessageBridge) {
+    this.bridge.onmessage = (event: MessageEvent<string>) => {
+      this.handleIncoming(event.data);
+    };
+  }
+
+  private handleIncoming(raw: string) {
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    if (typeof parsed.event === 'string') {
+      const evt = parsed as unknown as RpcEvent;
+      for (const listener of this.listeners) {
+        try {
+          listener(evt);
+        } catch {
+          // Isolate listener errors
+        }
+      }
+      return;
+    }
+
+    if (typeof parsed.id === 'string') {
+      const res = parsed as unknown as RpcResponse;
+      const entry = this.pending.get(res.id);
+      if (!entry) return;
+      this.pending.delete(res.id);
+      window.clearTimeout(entry.timer);
+      if (res.error) {
+        entry.reject(
+          new RpcCallError(
+            res.error.message || 'Bridge RPC error',
+            res.error.code ?? -32000,
+            res.error.data,
+          ),
+        );
+      } else {
+        entry.resolve(res.result);
+      }
+    }
+  }
+
+  call<R = unknown, P = unknown>(
+    method: string,
+    params?: P,
+    timeoutMs = 30000,
+  ): Promise<R> {
+    const id = `kodok-${++this.reqCounter}-${Date.now()}`;
+    const payload: RpcRequest<P> = {
+      jsonrpc: '2.0',
+      id,
+      method,
+      params,
+    };
+
+    return new Promise<R>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`Timeout memanggil ${method} (${timeoutMs}ms)`));
+      }, timeoutMs);
+
+      this.pending.set(id, {
+        resolve: resolve as (val: unknown) => void,
+        reject,
+        timer,
+      });
+
+      try {
+        this.bridge.postMessage(JSON.stringify(payload));
+      } catch (err) {
+        window.clearTimeout(timer);
+        this.pending.delete(id);
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
+    });
+  }
+
+  subscribe(listener: BridgeEventListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+}
+
+class PreviewMockTransport implements KodokTransport {
+  readonly isNative = false;
+  readonly kind: TransportKind = 'preview';
+  private listeners = new Set<BridgeEventListener>();
+
+  private activeSnapshotId: string | null = null;
+  private activeProfileId: string | null = null;
+  private activeProfileName: string | null = null;
+  private disabledSet = new Set<string>();
+  private uninstalledSet = new Set<string>();
+  private grayscale = false;
+  private animScale = '1.0';
+  private overrideDensity: number | null = null;
+  private privateDnsMode = 'off';
+  private privateDnsSpecifier: string | null = null;
+  private personalizedAdEnabled: string | null = '1';
+  private networkRecommendationsEnabled: string | null = '1';
+  // Kontrol (Autopilot / firewall / Doze): state in-memory untuk ?preview=1.
+  private canWriteSecure = false;
+  private apConfig: AutopilotConfig = { autoWirelessDebugging: false, startOnBoot: true };
+  private apProfiles: AutopilotProfile[] = [
+    {
+      id: 'mock-prof-mono',
+      name: 'Monokrom',
+      createdAt: Date.now() - 86_400_000,
+      operations: [
+        { type: 'set_setting', namespace: 'secure', key: 'accessibility_display_daltonizer_enabled', value: '1' },
+        { type: 'set_setting', namespace: 'secure', key: 'accessibility_display_daltonizer', value: '0' },
+      ],
+    },
+    {
+      id: 'mock-prof-dns',
+      name: 'DNS Anti-Iklan',
+      createdAt: Date.now() - 86_400_000,
+      operations: [
+        { type: 'set_setting', namespace: 'global', key: 'private_dns_mode', value: 'hostname' },
+        { type: 'set_setting', namespace: 'global', key: 'private_dns_specifier', value: 'dns.adguard-dns.com' },
+      ],
+    },
+  ];
+  private apRules: AutopilotRule[] = [
+    {
+      id: 'mock-rule-night',
+      name: 'Monokrom malam',
+      enabled: true,
+      trigger: { type: 'time', hour: 22, minute: 0, days: [] },
+      action: { type: 'apply_profile', profileId: 'mock-prof-mono' },
+      lastFiredAt: null,
+      lastResult: null,
+      nextFireAt: null,
+    },
+    {
+      id: 'mock-rule-battery',
+      name: 'Hemat saat baterai tipis',
+      enabled: false,
+      trigger: { type: 'battery_below', percent: 20 },
+      action: { type: 'apply_profile', profileId: 'mock-prof-dns' },
+      lastFiredAt: null,
+      lastResult: null,
+      nextFireAt: null,
+    },
+  ];
+  private apTiles: Array<{ slot: 1 | 2 | 3; profileId: string | null }> = [
+    { slot: 1, profileId: 'mock-prof-mono' },
+    { slot: 2, profileId: null },
+    { slot: 3, profileId: null },
+  ];
+  private apApplied = new Set<string>();
+  private fwBlocked = new Set<string>();
+  private dozeUser = new Set<string>(['com.whatsapp']);
+  private appRunAny = new Map<string, string>();
+  private appBucket = new Map<string, string>();
+
+  // Mode HP Lain: state in-memory untuk ?preview=1 (HP lain palsu "Redmi Note 8").
+  private mockActiveTarget: RemoteTargetInfo | null = null;
+  private mockKnownTargets: KnownTarget[] = [];
+
+  private mockTarget(host: string, port: number): RemoteTargetInfo {
+    return {
+      id: 'remote:MOCKREDMI8',
+      serial: 'MOCKREDMI8',
+      brand: 'Xiaomi',
+      model: 'Redmi Note 8',
+      manufacturer: 'Xiaomi',
+      release: '11',
+      sdkInt: 30,
+      isMiuiOrHyperOs: true,
+      host,
+      port,
+      state: 'connected',
+      isSelf: false,
+    };
+  }
+
+  private mockConnectTarget(host: string, port: number): RemoteTargetInfo {
+    const t = this.mockTarget(host, port);
+    this.mockActiveTarget = t;
+    this.mockKnownTargets = [
+      { serial: t.serial, brand: t.brand, model: t.model, lastHost: host, lastPort: port, lastConnectedAt: Date.now() },
+      ...this.mockKnownTargets.filter((k) => k.serial !== t.serial),
+    ];
+    return t;
+  }
+
+  private mockTargetList(): TargetListResult {
+    return { active: this.mockActiveTarget, known: [...this.mockKnownTargets] };
+  }
+
+  // Installer APK: state in-memory untuk ?preview=1.
+  private installStaged: InstallStagedItem[] = [];
+  private installBusy = false;
+  private installJobCounter = 0;
+
+  private emitMock(event: RpcEvent['event'], params: unknown) {
+    const evt: RpcEvent = { jsonrpc: '2.0', event, params };
+    for (const listener of this.listeners) {
+      try {
+        listener(evt);
+      } catch {
+        // Isolate listener errors
+      }
+    }
+  }
+
+  private installerList(): InstallerListResult {
+    return { items: [...this.installStaged], adbInstallAllowed: false, busy: this.installBusy };
+  }
+
+  private mockStageItems(): InstallStagedItem[] {
+    const n = ++this.installJobCounter;
+    return [
+      {
+        stageId: `mock-stage-${n}-a`,
+        fileName: 'Kakas-Demo-App.apk',
+        format: 'apk',
+        packageName: 'com.example.demo',
+        label: 'Demo App',
+        versionName: '1.2.3',
+        versionCode: 123,
+        installedVersionCode: null,
+        kind: 'new',
+        targetSdk: 34,
+        minSdk: 26,
+        sizeBytes: 47_395_635,
+        splitNames: ['base.apk'],
+        obbCount: 0,
+        iconDataUrl: null,
+        signatureMismatch: false,
+        needsLowSdkBypass: false,
+        warnings: [],
+      },
+      {
+        stageId: `mock-stage-${n}-b`,
+        fileName: 'Game-Besar.xapk',
+        format: 'xapk',
+        packageName: 'com.example.biggame',
+        label: 'Game Besar',
+        versionName: '2.0.1',
+        versionCode: 2001,
+        installedVersionCode: 1900,
+        kind: 'update',
+        targetSdk: 21,
+        minSdk: 21,
+        sizeBytes: 612_368_384,
+        splitNames: ['base.apk', 'split_config.arm64_v8a.apk'],
+        obbCount: 1,
+        iconDataUrl: null,
+        signatureMismatch: true,
+        needsLowSdkBypass: true,
+        warnings: [
+          'Tanda tangan berbeda dari app terpasang: pasang akan gagal kecuali app lama di-uninstall dulu (data hilang).',
+          'Target SDK lama (< 23): Kakas menambahkan bypass blokir Android 14+.',
+          'File OBB (1) akan disalin ke Android/obb/com.example.biggame/.',
+        ],
+      },
+    ];
+  }
+
+  private runMockInstall(jobId: string, items: InstallStagedItem[]) {
+    this.installBusy = true;
+    const steps = 4;
+    const tickMs = 500;
+    let tick = 0;
+    const timer = window.setInterval(() => {
+      tick += 1;
+      items.forEach((it, idx) => {
+        const per = steps / items.length;
+        const done = Math.max(0, Math.min(1, (tick - idx * per) / per));
+        const p: InstallerProgressEvent = {
+          jobId,
+          stageId: it.stageId,
+          step: done >= 1 ? 'commit' : 'write',
+          label: done >= 1 ? 'Commit' : `Menulis ${it.splitNames[0] ?? it.fileName}`,
+          bytesDone: Math.round(it.sizeBytes * done),
+          bytesTotal: it.sizeBytes,
+        };
+        if (done > 0 && done <= 1) this.emitMock('installer.progress', p);
+      });
+      if (tick >= steps) {
+        window.clearInterval(timer);
+        this.installBusy = false;
+        const results: InstallItemResult[] = items.map((it) =>
+          it.packageName === 'com.example.biggame'
+            ? {
+                stageId: it.stageId,
+                packageName: it.packageName,
+                ok: false,
+                code: 'INSTALL_FAILED_UPDATE_INCOMPATIBLE',
+                message:
+                  'Tanda tangan berbeda dari app terpasang. Uninstall app lama dulu (data app hilang), lalu pasang lagi.',
+              }
+            : { stageId: it.stageId, packageName: it.packageName, ok: true, code: null, message: 'Terpasang' },
+        );
+        const okIds = new Set(results.filter((r) => r.ok).map((r) => r.stageId));
+        this.installStaged = this.installStaged.filter((s) => !okIds.has(s.stageId));
+        this.emitMock('installer.done', { jobId, results });
+      }
+    }, tickMs);
+  }
+
+  private autopilotState(): AutopilotState {
+    for (const r of this.apRules) {
+      r.nextFireAt = r.enabled && r.trigger.type === 'time' ? computeNextFireAt(r.trigger) : null;
+    }
+    return {
+      profiles: this.apProfiles.map((p) => ({ ...p })),
+      rules: this.apRules.map((r) => ({ ...r })),
+      tiles: this.apTiles.map((t) => ({
+        slot: t.slot,
+        profileId: t.profileId,
+        active: t.profileId !== null && this.apApplied.has(t.profileId),
+      })),
+      config: { ...this.apConfig },
+      serviceRunning: this.apRules.some((r) => r.enabled) || this.fwBlocked.size > 0,
+      canWriteSecureSettings: this.canWriteSecure,
+      exactAlarmAllowed: true,
+    };
+  }
+
+  private mockApplyOps(ops: ProfileOperation[]) {
+    for (const op of ops) {
+      if (op.type === 'disable_package') this.disabledSet.add(op.packageName);
+      if (op.type === 'enable_package') this.disabledSet.delete(op.packageName);
+      if (op.type === 'uninstall_package') this.uninstalledSet.add(op.packageName);
+      if (op.type === 'install_existing_package') this.uninstalledSet.delete(op.packageName);
+      if (op.type === 'set_setting' && op.key === 'accessibility_display_daltonizer_enabled') this.grayscale = op.value === '1';
+      if (op.type === 'set_setting' && op.key === 'window_animation_scale') this.animScale = op.value;
+      if (op.type === 'set_setting' && op.key === 'private_dns_mode') {
+        this.privateDnsMode = op.value;
+        if (op.value === 'off') this.privateDnsSpecifier = null;
+      }
+      if (op.type === 'set_setting' && op.key === 'private_dns_specifier') this.privateDnsSpecifier = op.value;
+      if (op.type === 'set_setting' && op.key === 'personalized_ad_enabled') this.personalizedAdEnabled = op.value;
+      if (op.type === 'set_setting' && op.key === 'network_recommendations_enabled') this.networkRecommendationsEnabled = op.value;
+      if (op.type === 'set_network_blocked') {
+        if (op.blocked) this.fwBlocked.add(op.packageName);
+        else this.fwBlocked.delete(op.packageName);
+      }
+      if (op.type === 'set_doze_whitelist') {
+        if (op.exempt) this.dozeUser.add(op.packageName);
+        else this.dozeUser.delete(op.packageName);
+      }
+      if (op.type === 'set_appops' && op.op === 'RUN_ANY_IN_BACKGROUND') this.appRunAny.set(op.packageName, op.mode);
+      if (op.type === 'set_standby_bucket') this.appBucket.set(op.packageName, op.bucket);
+    }
+  }
+
+  private readonly sampleApps: AppPackageInfo[] = [
+    { packageName: 'id.kodok.bridge', label: 'Kakas', isSystem: false, isEnabled: true, isProtected: true, category: 'Utilitas' },
+    { packageName: 'com.mi.android.globallauncher', label: 'POCO Launcher', isSystem: true, isEnabled: true, isProtected: true, category: 'Sistem' },
+    { packageName: 'com.miui.msa.global', label: 'MSA (MIUI System Ads)', isSystem: true, isEnabled: true, isProtected: false, category: 'Sistem' },
+    { packageName: 'com.miui.analytics', label: 'MIUI Analytics', isSystem: true, isEnabled: true, isProtected: false, category: 'Sistem' },
+    { packageName: 'com.miui.weather2', label: 'Cuaca HyperOS', isSystem: true, isEnabled: true, isProtected: false, category: 'Sistem' },
+    { packageName: 'com.whatsapp', label: 'WhatsApp', isSystem: false, isEnabled: true, isProtected: false, category: 'Chat' },
+    { packageName: 'org.telegram.messenger', label: 'Telegram', isSystem: false, isEnabled: true, isProtected: false, category: 'Chat' },
+    { packageName: 'com.instagram.android', label: 'Instagram', isSystem: false, isEnabled: true, isProtected: false, category: 'Sosmed' },
+    { packageName: 'com.zhiliaoapp.musically', label: 'TikTok', isSystem: false, isEnabled: true, isProtected: false, category: 'Sosmed' },
+    { packageName: 'com.google.android.youtube', label: 'YouTube', isSystem: true, isEnabled: true, isProtected: false, category: 'Video' },
+    { packageName: 'com.mobile.legends', label: 'Mobile Legends', isSystem: false, isEnabled: true, isProtected: false, category: 'Game' },
+    { packageName: 'com.shopee.id', label: 'Shopee', isSystem: false, isEnabled: true, isProtected: false, category: 'Belanja' },
+    { packageName: 'com.android.chrome', label: 'Chrome', isSystem: true, isEnabled: true, isProtected: false, category: 'Browser' },
+  ];
+
+  async call<R = unknown, P = unknown>(method: string, params?: P): Promise<R> {
+    switch (method) {
+      case 'bridge.status': {
+        const res: BridgeStatusResult = {
+          state: 'disconnected',
+          device: {
+            brand: 'Preview Browser',
+            model: 'Mode Preview UI',
+            manufacturer: 'Browser',
+            release: '-',
+            sdkInt: 0,
+            isMiuiOrHyperOs: false,
+            miuiVersionName: '',
+            securityAdbInput: '',
+          },
+          appVersion: '0.0.0-preview',
+          canWriteSecureSettings: this.canWriteSecure,
+          activeSnapshotId: this.activeSnapshotId,
+          activeProfileId: this.activeProfileId,
+          activeProfileName: this.activeProfileName,
+          webSource: 'bundled',
+          lastError: 'Buka lewat aplikasi Kakas di HP Android untuk mengeksekusi ADB secara nyata.',
+        };
+        const wanted = (params as { target?: string } | undefined)?.target;
+        if (wanted && this.mockActiveTarget && wanted === this.mockActiveTarget.id) {
+          const t = this.mockActiveTarget;
+          res.state = t.state;
+          res.host = t.host;
+          res.port = t.port;
+          res.device = {
+            brand: t.brand,
+            model: t.model,
+            manufacturer: t.manufacturer,
+            release: t.release,
+            sdkInt: t.sdkInt,
+            isMiuiOrHyperOs: t.isMiuiOrHyperOs,
+            miuiVersionName: 'V12',
+            securityAdbInput: '1',
+          };
+          res.canWriteSecureSettings = false;
+          res.lastError = undefined;
+          res.target = t;
+        }
+        return res as R;
+      }
+      case 'device.inventory': {
+        const res: DeviceInventoryResult = {
+          packages: this.sampleApps.map((a) => ({
+            ...a,
+            isEnabled: !this.disabledSet.has(a.packageName) && !this.uninstalledSet.has(a.packageName),
+            isUninstalled: this.uninstalledSet.has(a.packageName),
+          })),
+          settings: {
+            daltonizerEnabled: this.grayscale ? '1' : '0',
+            daltonizerMode: this.grayscale ? '0' : null,
+            windowAnimationScale: this.animScale,
+            transitionAnimationScale: this.animScale,
+            animatorDurationScale: this.animScale,
+            privateDnsMode: this.privateDnsMode,
+            privateDnsSpecifier: this.privateDnsSpecifier,
+            personalizedAdEnabled: this.personalizedAdEnabled,
+            networkRecommendationsEnabled: this.networkRecommendationsEnabled,
+          },
+          protectedPackages: ['id.kodok.bridge', 'com.mi.android.globallauncher'],
+        };
+        return res as R;
+      }
+      case 'diag.metrics': {
+        const res: DiagnosticsMetricsResult = {
+          timestamp: Date.now(),
+          memory: { totalMb: 8192, availableMb: 3420 + this.disabledSet.size * 45, usedMb: 4772 - this.disabledSet.size * 45 },
+          battery: { level: 82, status: 'Discharging', tempC: 33.4, voltageMv: 4010 },
+          thermal: { status: 'NONE', maxTempC: 35.1 },
+          packages: { total: 245, userTotal: 54, disabledCount: this.disabledSet.size },
+          settings: {
+            daltonizerEnabled: this.grayscale ? '1' : '0',
+            daltonizerMode: this.grayscale ? '0' : null,
+            windowAnimationScale: this.animScale,
+            transitionAnimationScale: this.animScale,
+            animatorDurationScale: this.animScale,
+            privateDnsMode: this.privateDnsMode,
+            privateDnsSpecifier: this.privateDnsSpecifier,
+            personalizedAdEnabled: this.personalizedAdEnabled,
+            networkRecommendationsEnabled: this.networkRecommendationsEnabled,
+          },
+        };
+        return res as R;
+      }
+      case 'diag.gfxinfo': {
+        const p = params as { packageName?: string };
+        const res: GfxInfoResult = {
+          packageName: p?.packageName || 'com.whatsapp',
+          totalFrames: 1120,
+          jankyFrames: 28,
+          jankyPercent: 2.5,
+          p50Ms: 5,
+          p90Ms: 9,
+          p95Ms: 13,
+          p99Ms: 21,
+          rawSnippet: 'Total frames rendered: 1120\nJanky frames: 28 (2.50%)',
+        };
+        return res as R;
+      }
+      case 'diag.wakelocks': {
+        const res: WakelockAuditResult = {
+          entries: [
+            { uid: 'u0a148', packageName: 'com.instagram.android', label: 'Instagram', tag: 'AudioMix', durationText: '12m 10s', durationMs: 730000, count: 14 },
+          ],
+        };
+        return res as R;
+      }
+      case 'display.get': {
+        const res: DisplayMetrics = {
+          physicalWidth: 1220,
+          physicalHeight: 2712,
+          overrideWidth: null,
+          overrideHeight: null,
+          physicalDensity: 480,
+          overrideDensity: this.overrideDensity,
+        };
+        return res as R;
+      }
+      case 'display.applyTemp': {
+        const p = params as { density?: number; revertSec?: number };
+        this.overrideDensity = p.density ?? null;
+        return {
+          applied: true,
+          display: { physicalWidth: 1220, physicalHeight: 2712, overrideWidth: null, overrideHeight: null, physicalDensity: 480, overrideDensity: this.overrideDensity },
+          revertInSec: p.revertSec ?? 15,
+        } as R;
+      }
+      case 'display.confirm':
+        return { confirmed: true } as R;
+      case 'display.reset':
+        this.overrideDensity = null;
+        return { physicalWidth: 1220, physicalHeight: 2712, overrideWidth: null, overrideHeight: null, physicalDensity: 480, overrideDensity: null } as R;
+      case 'app.extractApk': {
+        const { packageName } = params as { packageName: string };
+        return { packageName, outputDir: `/sdcard/Download/Kakas/${packageName}`, files: ['base.apk'] } as R;
+      }
+      case 'app.forceStop': {
+        const { packageName } = params as { packageName: string };
+        return { packageName, stopped: true, miuiSecurityBlocked: false, output: '' } as R;
+      }
+      case 'app.openDetails': {
+        const { packageName } = params as { packageName: string };
+        return { opened: true, packageName } as R;
+      }
+      case 'app.inspect': {
+        const { packageName } = params as { packageName: string };
+        const found = this.sampleApps.find((a) => a.packageName === packageName);
+        const res: AppInspectResult = {
+          packageName,
+          label: found?.label ?? packageName,
+          versionName: '2026.1.0-preview',
+          versionCode: 10200,
+          isSystem: found?.isSystem ?? false,
+          isEnabled: !this.disabledSet.has(packageName) && !this.uninstalledSet.has(packageName),
+          isUninstalled: this.uninstalledSet.has(packageName),
+          isProtected: found?.isProtected ?? false,
+          apkSizeBytes: 14_250_000,
+          sourceDir: found?.isSystem ? `/system/priv-app/${packageName}/base.apk` : `/data/app/${packageName}/base.apk`,
+          installerPackage: found?.isSystem ? null : 'com.android.vending',
+          firstInstallTime: Date.now() - 86_400_000 * 30,
+          lastUpdateTime: Date.now() - 86_400_000 * 3,
+        };
+        return res as R;
+      }
+      case 'app.trimCaches':
+        return { trimmed: true, output: '' } as R;
+      case 'junk.scan': {
+        const res: JunkScanResult = {
+          totalAppCacheBytes: 1_950_000_000,
+          topAppCaches: [
+            { packageName: 'com.instagram.android', label: 'Instagram', cacheBytes: 760_000_000 },
+            { packageName: 'org.telegram.messenger', label: 'Telegram', cacheBytes: 490_000_000 },
+          ],
+          items: [
+            {
+              id: 'tmp:/data/local/tmp/test.apk',
+              path: '/data/local/tmp/test.apk',
+              label: 'ADB Temp: test.apk',
+              category: 'temp',
+              scope: 'universal',
+              sizeKb: 206848,
+              description: 'File/folder sementara ADB di /data/local/tmp.',
+            },
+            {
+              id: 'known:/sdcard/MIUI/debug_log',
+              path: '/sdcard/MIUI/debug_log',
+              label: 'Log Debug MIUI / HyperOS',
+              category: 'oem_logs',
+              scope: 'xiaomi_hyperos',
+              sizeKb: 4096,
+              description: 'Log diagnostik sistem bawaan Xiaomi/POCO.',
+            },
+          ],
+          totalJunkKb: 210944,
+          scannedAt: Date.now(),
+        };
+        return res as R;
+      }
+      case 'junk.clean': {
+        const p = params as { paths?: string[] };
+        const res: JunkCleanResult = {
+          deletedPaths: p.paths ?? [],
+          failedPaths: [],
+          freedKb: 206848,
+        };
+        return res as R;
+      }
+      case 'privacy.audit': {
+        const res: PrivacyAuditResult = {
+          entries: [
+            {
+              packageName: 'com.instagram.android',
+              label: 'Instagram',
+              isSystem: false,
+              ops: ['CAMERA', 'RECORD_AUDIO', 'FINE_LOCATION'],
+            },
+          ],
+        };
+        return res as R;
+      }
+      case 'dev.logcat':
+        return { lines: ['12-13 17:50:00.000 I/Kodok(1): Mode Preview Browser'], filter: '', count: 1 } as R;
+      case 'snapshot.list': {
+        const res: SnapshotListResult = {
+          activeSnapshotId: this.activeSnapshotId,
+          snapshots: this.activeSnapshotId
+            ? [
+                {
+                  snapshotId: this.activeSnapshotId,
+                  profileId: this.activeProfileId ?? 'strict',
+                  profileName: this.activeProfileName ?? 'Strict Dumbphone (Preview)',
+                  createdAt: Date.now(),
+                  packageCount: this.disabledSet.size,
+                  settingCount: 5,
+                  isActive: true,
+                },
+              ]
+            : [],
+        };
+        return res as R;
+      }
+      case 'profile.apply': {
+        const p = params as ProfileApplyParams;
+        this.mockApplyOps(p.operations);
+        this.activeSnapshotId = `preview-${Date.now()}`;
+        this.activeProfileId = p.profileId;
+        this.activeProfileName = p.profileName;
+        return {
+          snapshotId: this.activeSnapshotId,
+          appliedCount: p.operations.length,
+          failedCount: 0,
+          miuiSecurityBlocked: false,
+          results: [],
+        } as R;
+      }
+      case 'profile.rollback': {
+        const count = this.disabledSet.size + this.uninstalledSet.size + 5;
+        this.disabledSet.clear();
+        this.uninstalledSet.clear();
+        this.grayscale = false;
+        this.animScale = '1.0';
+        this.fwBlocked.clear();
+        this.apApplied.clear();
+        const sid = this.activeSnapshotId ?? 'preview';
+        this.activeSnapshotId = null;
+        this.activeProfileId = null;
+        this.activeProfileName = null;
+        return { snapshotId: sid, restoredCount: count, failedCount: 0, results: [] } as R;
+      }
+      case 'autopilot.get':
+        return this.autopilotState() as R;
+      case 'autopilot.saveProfile': {
+        const { profile } = params as { profile: { id?: string; name: string; operations: ProfileOperation[] } };
+        const name = profile.name.trim();
+        if (name.length < 1 || name.length > 40) throw new Error('Nama profil harus 1-40 karakter.');
+        const existing = profile.id ? this.apProfiles.find((x) => x.id === profile.id) : undefined;
+        if (existing) {
+          existing.name = name;
+          existing.operations = profile.operations;
+        } else {
+          this.apProfiles.push({
+            id: `mock-prof-${Date.now()}-${this.apProfiles.length}`,
+            name,
+            operations: profile.operations,
+            createdAt: Date.now(),
+          });
+        }
+        return this.autopilotState() as R;
+      }
+      case 'autopilot.deleteProfile': {
+        const { id } = params as { id: string };
+        this.apProfiles = this.apProfiles.filter((x) => x.id !== id);
+        for (const r of this.apRules) if (r.action.profileId === id) r.enabled = false;
+        for (const t of this.apTiles) if (t.profileId === id) t.profileId = null;
+        this.apApplied.delete(id);
+        return this.autopilotState() as R;
+      }
+      case 'autopilot.saveRule': {
+        const { rule } = params as {
+          rule: { id?: string; name: string; enabled: boolean; trigger: AutopilotTrigger; action: AutopilotAction };
+        };
+        const name = rule.name.trim();
+        if (name.length < 1 || name.length > 40) throw new Error('Nama aturan harus 1-40 karakter.');
+        if (!this.apProfiles.some((x) => x.id === rule.action.profileId)) throw new Error('Profil aksi tidak ditemukan.');
+        const existing = rule.id ? this.apRules.find((x) => x.id === rule.id) : undefined;
+        if (existing) {
+          existing.name = name;
+          existing.enabled = rule.enabled;
+          existing.trigger = rule.trigger;
+          existing.action = rule.action;
+        } else {
+          this.apRules.push({
+            id: `mock-rule-${Date.now()}-${this.apRules.length}`,
+            name,
+            enabled: rule.enabled,
+            trigger: rule.trigger,
+            action: rule.action,
+            lastFiredAt: null,
+            lastResult: null,
+            nextFireAt: null,
+          });
+        }
+        return this.autopilotState() as R;
+      }
+      case 'autopilot.deleteRule': {
+        const { id } = params as { id: string };
+        this.apRules = this.apRules.filter((x) => x.id !== id);
+        return this.autopilotState() as R;
+      }
+      case 'autopilot.setTile': {
+        const { slot, profileId } = params as { slot: 1 | 2 | 3; profileId: string | null };
+        const tile = this.apTiles.find((t) => t.slot === slot);
+        if (!tile) throw new Error('Slot tile tidak valid.');
+        if (profileId !== null && !this.apProfiles.some((x) => x.id === profileId)) {
+          throw new Error('Profil tidak ditemukan.');
+        }
+        tile.profileId = profileId;
+        return this.autopilotState() as R;
+      }
+      case 'autopilot.setConfig': {
+        const p = params as Partial<AutopilotConfig>;
+        if (p.autoWirelessDebugging !== undefined) this.apConfig.autoWirelessDebugging = p.autoWirelessDebugging;
+        if (p.startOnBoot !== undefined) this.apConfig.startOnBoot = p.startOnBoot;
+        return this.autopilotState() as R;
+      }
+      case 'autopilot.runNow': {
+        const { ruleId } = params as { ruleId: string };
+        const rule = this.apRules.find((x) => x.id === ruleId);
+        if (!rule) throw new Error('Aturan tidak ditemukan.');
+        const prof = this.apProfiles.find((x) => x.id === rule.action.profileId);
+        let message: string;
+        let ok = true;
+        if (!prof) {
+          ok = false;
+          message = 'Profil tidak ditemukan';
+        } else if (rule.action.type === 'apply_profile') {
+          if (this.apApplied.has(prof.id)) {
+            message = `${prof.name} sudah aktif`;
+          } else {
+            this.mockApplyOps(prof.operations);
+            this.apApplied.add(prof.id);
+            message = `${prof.name} diterapkan (${prof.operations.length} ok, 0 gagal)`;
+          }
+        } else if (this.apApplied.delete(prof.id)) {
+          message = `${prof.name} dibatalkan`;
+        } else {
+          ok = false;
+          message = 'Tidak ada perubahan profil ini untuk dibatalkan';
+        }
+        rule.lastFiredAt = Date.now();
+        rule.lastResult = message;
+        return { ok, message } as R;
+      }
+      case 'system.grantSecureSettings': {
+        this.canWriteSecure = true;
+        return { granted: true, message: 'Izin WRITE_SECURE_SETTINGS diberikan (preview).' } as R;
+      }
+      case 'firewall.status': {
+        const res: FirewallStatusResult = {
+          backend: 'chain3',
+          label:
+            'Blokir total internet app (Wi-Fi & data). Aturan hilang saat HP restart; Kakas memasangnya lagi saat tersambung.',
+          blockedPackages: [...this.fwBlocked],
+        };
+        return res as R;
+      }
+      case 'doze.status': {
+        const res: DozeStatusResult = {
+          userWhitelist: [...this.dozeUser],
+          systemWhitelist: ['com.android.providers.downloads', 'com.google.android.gms'],
+        };
+        return res as R;
+      }
+      case 'doze.appState': {
+        const { packageName } = params as { packageName: string };
+        const res: DozeAppStateResult = {
+          packageName,
+          exempt: this.dozeUser.has(packageName),
+          runAnyInBackground: this.appRunAny.get(packageName) ?? 'allow',
+          bucket: this.appBucket.get(packageName) ?? 'active',
+        };
+        return res as R;
+      }
+      case 'installer.pickFiles': {
+        window.setTimeout(() => {
+          this.installStaged = [...this.installStaged, ...this.mockStageItems()];
+          this.emitMock('installer.staged', { items: [...this.installStaged], errors: [] });
+        }, 600);
+        return { started: true } as R;
+      }
+      case 'installer.list':
+        return this.installerList() as R;
+      case 'installer.remove': {
+        const { stageId } = params as { stageId: string };
+        this.installStaged = this.installStaged.filter((i) => i.stageId !== stageId);
+        return this.installerList() as R;
+      }
+      case 'installer.install': {
+        const { stageIds } = params as { stageIds: string[] };
+        if (this.installBusy) throw new Error('Sedang memasang aplikasi lain');
+        const items = this.installStaged.filter((i) => stageIds.includes(i.stageId));
+        if (items.length === 0) throw new Error('Tidak ada file yang dipilih.');
+        const jobId = `mock-job-${++this.installJobCounter}`;
+        this.runMockInstall(jobId, items);
+        return { jobId } as R;
+      }
+      case 'target.list':
+        return this.mockTargetList() as R;
+      case 'target.discover': {
+        const res: TargetDiscoverResult = {
+          services: [
+            { name: 'adb-MOCKREDMI8-pair', kind: 'pairing', host: '192.168.1.20', port: 37123, isSelf: false },
+          ],
+        };
+        return res as R;
+      }
+      case 'target.pair': {
+        const p = params as TargetPairParams;
+        if (!/^\d{6}$/.test(p.code ?? '')) throw new Error('Kode pairing harus 6 digit.');
+        const res: TargetPairResult = {
+          paired: true,
+          target: this.mockConnectTarget(p.host, p.connectPort ?? 40123),
+          needConnectPort: false,
+        };
+        return res as R;
+      }
+      case 'target.connect': {
+        const p = params as TargetConnectParams;
+        const res: TargetConnectResult = { target: this.mockConnectTarget(p.host, p.port) };
+        return res as R;
+      }
+      case 'target.reconnect': {
+        const { serial } = params as { serial: string };
+        const known = this.mockKnownTargets.find((k) => k.serial === serial);
+        if (!known) throw new Error('HP itu belum pernah dipasangkan.');
+        const res: TargetConnectResult = { target: this.mockConnectTarget(known.lastHost, known.lastPort) };
+        return res as R;
+      }
+      case 'target.disconnect':
+        this.mockActiveTarget = null;
+        return { disconnected: true } as R;
+      case 'target.forget': {
+        const { serial } = params as { serial: string };
+        this.mockKnownTargets = this.mockKnownTargets.filter((k) => k.serial !== serial);
+        if (this.mockActiveTarget?.serial === serial) this.mockActiveTarget = null;
+        return this.mockTargetList() as R;
+      }
+      default:
+        throw new Error(`Aksi "${method}" hanya tersedia saat dibuka di aplikasi Kakas.`);
+    }
+  }
+
+  subscribe(listener: BridgeEventListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+}
+
+let cachedDefaultTransport: KodokTransport | null = null;
+export function getKodokTransport(): KodokTransport {
+  if (cachedDefaultTransport) return cachedDefaultTransport;
+  if (typeof window !== 'undefined' && window.KodokBridge) {
+    cachedDefaultTransport = new NativeBridgeTransport(window.KodokBridge);
+  } else {
+    cachedDefaultTransport = new PreviewMockTransport();
+  }
+  return cachedDefaultTransport;
+}
+
+// === Mode HP Lain: target RPC ===
+
+/** Target RPC saat ini: 'local' (HP ini) atau 'remote:<serial>'. Tidak disimpan antar sesi. */
+let rpcTarget = 'local';
+
+export function setRpcTarget(id: string): void {
+  rpcTarget = id || 'local';
+}
+
+export function getRpcTarget(): string {
+  return rpcTarget;
+}
+
+// Selalu lokal: koneksi HP ini, pairing/koneksi HP lain, dan antrean file installer.
+const LOCAL_ONLY_PREFIXES = ['adb.', 'target.'];
+const LOCAL_ONLY_METHODS = new Set(['installer.pickFiles', 'installer.list', 'installer.remove']);
+
+/**
+ * Sisipkan `target` ke param bila target bukan 'local' dan method-nya tidak khusus-lokal.
+ * Target 'local' mengembalikan param apa adanya (mode lokal identik dengan sebelumnya).
+ */
+export function withRpcTarget(method: string, params: unknown, target: string): unknown {
+  if (target === 'local') return params;
+  if (LOCAL_ONLY_PREFIXES.some((p) => method.startsWith(p)) || LOCAL_ONLY_METHODS.has(method)) {
+    return params;
+  }
+  return { ...((params as Record<string, unknown> | undefined) ?? {}), target };
+}
+
+export const RPC_ERR_CANCELLED = -32800;
+
+/** Konfirmasi UI sebelum aksi yang mengubah HP lain. Mengembalikan false bila user membatalkan. */
+export type RemoteActionGuard = (method: string, params: unknown) => Promise<boolean>;
+
+let remoteActionGuard: RemoteActionGuard | null = null;
+
+export function setRemoteActionGuard(guard: RemoteActionGuard | null): void {
+  remoteActionGuard = guard;
+}
+
+// Aksi yang mengubah HP lain dan perlu konfirmasi bernama HP itu. Rollback & installer (user sudah memilih) tidak.
+const REMOTE_GUARDED_METHODS = new Set([
+  'profile.apply',
+  'junk.clean',
+  'app.forceStop',
+  'app.trimCaches',
+  'display.applyTemp',
+  'display.reset',
+]);
+
+async function callRemoteRpc<R>(
+  method: string,
+  params: unknown,
+  timeoutMs: number | undefined,
+  target: string,
+): Promise<R> {
+  if (remoteActionGuard && REMOTE_GUARDED_METHODS.has(method)) {
+    const ok = await remoteActionGuard(method, params);
+    // Target berganti saat menunggu konfirmasi: jangan menjalankan aksi ke HP yang salah.
+    if (!ok || rpcTarget !== target) {
+      throw new RpcCallError('Dibatalkan. HP lain tidak diubah.', RPC_ERR_CANCELLED);
+    }
+  }
+  return await getKodokTransport().call<R, unknown>(
+    method,
+    withRpcTarget(method, params, target),
+    timeoutMs,
+  );
+}
+
+function callRpc<R = unknown, P = unknown>(
+  method: string,
+  params?: P,
+  timeoutMs?: number,
+): Promise<R> {
+  const target = rpcTarget;
+  if (target !== 'local') return callRemoteRpc<R>(method, params, timeoutMs, target);
+  return getKodokTransport().call<R, P>(method, params, timeoutMs);
+}
+
+export const KodokApi = {
+  status: () => callRpc<BridgeStatusResult>('bridge.status'),
+  startPairing: () => callRpc<{ started: boolean }>('adb.startPairing'),
+  stopPairing: () => callRpc<{ stopped: boolean }>('adb.stopPairing'),
+  pairManual: (params: ManualPairParams) =>
+    callRpc<{ paired: boolean; connected?: boolean; connectError?: string }>('adb.pairManual', params),
+  connectManual: (params: ManualConnectParams) =>
+    callRpc<{ connected: boolean }>('adb.connectManual', params),
+  reconnect: () => callRpc<{ connected: boolean; host?: string; port?: number }>('adb.reconnect'),
+  openDevSettings: () => callRpc<{ opened: boolean }>('adb.openDevSettings'),
+  inventory: () => callRpc<DeviceInventoryResult>('device.inventory', undefined, 45000),
+  applyProfile: (params: ProfileApplyParams) =>
+    callRpc<ProfileApplyResult>('profile.apply', params, 120000),
+  rollbackProfile: (params: ProfileRollbackParams = {}) =>
+    callRpc<ProfileRollbackResult>('profile.rollback', params, 120000),
+  listSnapshots: () => callRpc<SnapshotListResult>('snapshot.list'),
+  diagnostics: () => callRpc<DiagnosticsMetricsResult>('diag.metrics', undefined, 30000),
+  gfxInfo: (packageName: string) =>
+    callRpc<GfxInfoResult>('diag.gfxinfo', { packageName }, 20000),
+  wakelocks: () =>
+    callRpc<WakelockAuditResult>('diag.wakelocks', undefined, 25000),
+  displayGet: () =>
+    callRpc<DisplayMetrics>('display.get', undefined, 15000),
+  displayApplyTemp: (params: { width?: number; height?: number; density?: number; revertSec?: number }) =>
+    callRpc<WmApplyResult>('display.applyTemp', params, 15000),
+  displayConfirm: () =>
+    callRpc<{ confirmed: boolean }>('display.confirm'),
+  displayReset: () =>
+    callRpc<DisplayMetrics>('display.reset'),
+  extractApk: (packageName: string) =>
+    callRpc<ApkExtractResult>('app.extractApk', { packageName }, 35000),
+  forceStop: (packageName: string) =>
+    callRpc<ForceStopResult>('app.forceStop', { packageName }, 15000),
+  openAppDetails: (packageName: string) =>
+    callRpc<{ opened: boolean; packageName: string }>('app.openDetails', { packageName }, 10000),
+  appInspect: (packageName: string) =>
+    callRpc<AppInspectResult>('app.inspect', { packageName }, 10000),
+  trimCaches: () =>
+    callRpc<TrimCachesResult>('app.trimCaches', undefined, 30000),
+  scanJunk: () =>
+    callRpc<JunkScanResult>('junk.scan', undefined, 35000),
+  cleanJunk: (paths: string[]) =>
+    callRpc<JunkCleanResult>('junk.clean', { paths }, 45000),
+  auditPrivacy: () =>
+    callRpc<PrivacyAuditResult>('privacy.audit', undefined, 25000),
+  logcat: (lines = 100, filter = '') =>
+    callRpc<LogcatResult>('dev.logcat', { lines, filter }, 20000),
+  getAutopilot: () => callRpc<AutopilotState>('autopilot.get', undefined, 15000),
+  saveAutopilotProfile: (profile: { id?: string; name: string; operations: ProfileOperation[] }) =>
+    callRpc<AutopilotState>('autopilot.saveProfile', { profile }, 20000),
+  deleteAutopilotProfile: (id: string) =>
+    callRpc<AutopilotState>('autopilot.deleteProfile', { id }, 15000),
+  saveAutopilotRule: (rule: {
+    id?: string;
+    name: string;
+    enabled: boolean;
+    trigger: AutopilotTrigger;
+    action: AutopilotAction;
+  }) => callRpc<AutopilotState>('autopilot.saveRule', { rule }, 15000),
+  deleteAutopilotRule: (id: string) =>
+    callRpc<AutopilotState>('autopilot.deleteRule', { id }, 15000),
+  setAutopilotTile: (slot: 1 | 2 | 3, profileId: string | null) =>
+    callRpc<AutopilotState>('autopilot.setTile', { slot, profileId }, 15000),
+  setAutopilotConfig: (config: Partial<AutopilotConfig>) =>
+    callRpc<AutopilotState>('autopilot.setConfig', config, 15000),
+  runAutopilotRule: (ruleId: string) =>
+    callRpc<{ ok: boolean; message: string }>('autopilot.runNow', { ruleId }, 120000),
+  grantSecureSettings: () =>
+    callRpc<{ granted: boolean; message: string }>('system.grantSecureSettings', undefined, 30000),
+  pickInstallFiles: () => callRpc<{ started: true }>('installer.pickFiles', undefined, 15000),
+  listInstallItems: () => callRpc<InstallerListResult>('installer.list', undefined, 15000),
+  removeInstallItem: (stageId: string) =>
+    callRpc<InstallerListResult>('installer.remove', { stageId }, 15000),
+  installStagedItems: (params: { stageIds: string[]; grantAll: boolean; allowDowngrade: boolean }) =>
+    callRpc<{ jobId: string }>('installer.install', params, 30000),
+  getFirewallStatus: () => callRpc<FirewallStatusResult>('firewall.status', undefined, 20000),
+  getDozeStatus: () => callRpc<DozeStatusResult>('doze.status', undefined, 20000),
+  getDozeAppState: (packageName: string) =>
+    callRpc<DozeAppStateResult>('doze.appState', { packageName }, 15000),
+  // Mode HP Lain: memasangkan & menyambung HP lain. Selalu lokal (tanpa param target).
+  targetList: () => callRpc<TargetListResult>('target.list', undefined, 10000),
+  targetDiscover: (timeoutMs = 4000) =>
+    callRpc<TargetDiscoverResult>('target.discover', { timeoutMs }, 12000),
+  targetPair: (params: TargetPairParams) =>
+    callRpc<TargetPairResult>('target.pair', params, 30000),
+  targetConnect: (params: TargetConnectParams) =>
+    callRpc<TargetConnectResult>('target.connect', params, 15000),
+  targetReconnect: (serial: string) =>
+    callRpc<TargetConnectResult>('target.reconnect', { serial }, 20000),
+  targetDisconnect: () => callRpc<{ disconnected: boolean }>('target.disconnect', undefined, 10000),
+  targetForget: (serial: string) =>
+    callRpc<TargetListResult>('target.forget', { serial }, 10000),
+};

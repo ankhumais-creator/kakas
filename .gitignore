@@ -1,0 +1,14 @@
+node_modules/
+web/dist-app/
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/full/assets/web/
+*.keystore
+*.jks
+keystore.properties
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

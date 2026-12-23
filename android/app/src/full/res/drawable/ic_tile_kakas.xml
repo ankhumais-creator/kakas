@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Siluet pisau serbaguna, sama dengan assets/kakas-icon-satu-warna.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="68"
+    android:viewportHeight="68">
+    <group android:translateX="-20" android:translateY="-20">
+        <group android:pivotX="55" android:pivotY="48" android:rotation="-38" android:scaleX="0.78" android:scaleY="0.78" android:translateY="9">
+            <group android:pivotX="41" android:pivotY="60" android:rotation="-24">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M33,45V24h4l3,-6h3l3,6h4V45Z" />
+            </group>
+            <group android:translateX="-1">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M48,44V24a10,10 0 0,1 5,-11v11h6V13a10,10 0 0,1 5,11V44Z" />
+            </group>
+            <group android:pivotX="70" android:pivotY="60" android:rotation="24">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M66,45V20q11,9 11,22V45Z" />
+            </group>
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M40.5,48H69.5A12.5,12.5 0 0,1 69.5,73H40.5A12.5,12.5 0 0,1 40.5,48ZM41,56.5a4,4 0 1,0 0,8a4,4 0 1,0 0,-8ZM69,56.5a4,4 0 1,0 0,8a4,4 0 1,0 0,-8Z" />
+        </group>
+    </group>
+</vector>

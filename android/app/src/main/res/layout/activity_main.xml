@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#E8F1F4"
+    android:orientation="vertical">
+
+    <!-- Compact Native Top Bar (Offline Panic Restore + Source Switcher) -->
+    <LinearLayout
+        android:id="@+id/nativeTopBar"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="#E8F1F4"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <ImageView
+            android:id="@+id/ivKodokLogo"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="Logo Kakas"
+            android:src="@drawable/ic_kakas_avatar" />
+
+        <View
+            android:id="@+id/statusDot"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:background="@drawable/kodok_dot_offline" />
+
+        <TextView
+            android:id="@+id/tvBridgeStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="Kakas · Terputus"
+            android:textColor="#14242E"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnPanicRestore"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:backgroundTint="#7D1440"
+            android:fontFamily="sans-serif-medium"
+            android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="@string/panic_restore"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/btnMenu"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Menu Sumber Web"
+            android:src="@android:drawable/ic_menu_more"
+            android:tint="#4C6370" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#C5D6DB" />
+
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#E8F1F4" />
+</LinearLayout>
