@@ -16,6 +16,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.PopupMenu
 import android.widget.Toast
+import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -113,6 +114,17 @@ class MainActivity : AppCompatActivity() {
         setupTopBar()
         setupWebView()
         observeAdbState()
+
+        // Tombol Kembali menutup lembar yang terbuka dulu, baru keluar.
+        onBackPressedDispatcher.addCallback(this) {
+            binding.webView.evaluateJavascript(TUTUP_LEMBAR_JS) { ditutup ->
+                if (ditutup != "true") {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
+            }
+        }
 
         // Try silent auto-connect when Wireless Debugging is already ON
         lifecycleScope.launch {
@@ -417,5 +429,10 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val BUNDLED_DOMAIN = "appassets.kodok.local"
         private const val KEY_WEB_SOURCE = "web_source"
+
+        /** Menekan tombol tutup lembar teratas; true kalau memang ada lembar yang terbuka. */
+        private const val TUTUP_LEMBAR_JS =
+            "(function(){var t=document.querySelectorAll('[role=dialog] button[aria-label=\"Tutup dialog\"]');" +
+                "if(!t.length)return false;t[t.length-1].click();return true})()"
     }
 }
