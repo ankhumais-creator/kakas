@@ -16,7 +16,7 @@ export function translateProfileError(rawError?: string | null): string | null {
   const trimmed = rawError?.trim();
   if (!trimmed) return null;
   if (trimmed.toLowerCase().includes(ANDROID17_ROOT_ONLY_UNINSTALL_MARKER)) {
-    return 'Android 17 membatasi uninstall aplikasi sistem tanpa root. Gunakan tombol Bekukan agar aplikasi tetap nonaktif.';
+    return 'Android 17 membatasi uninstall aplikasi sistem tanpa root. Pakai tombol Bekukan biar aplikasinya tetap mati.';
   }
   return trimmed;
 }
@@ -45,7 +45,7 @@ export function formatProfileApplyFeedback(
     const translated = translateProfileError(raw);
     return {
       kind: 'err',
-      text: translated || `Semua operasi (${res.failedCount}) gagal dijalankan.`,
+      text: translated || `Semua aksi (${res.failedCount}) gagal. Coba lagi.`,
       hasFallback: false,
     };
   }
@@ -62,7 +62,7 @@ export function formatProfileApplyFeedback(
       return {
         kind: 'ok',
         hasFallback: true,
-        text: `${profileName}: ${uninstallFallbacks} aplikasi sistem otomatis dibekukan (Android 17 membatasi uninstall tanpa root). Tetap bisa dipulihkan kapan saja.`,
+        text: `${profileName}: ${uninstallFallbacks} aplikasi sistem otomatis dibekukan (Android 17 membatasi uninstall tanpa root). Bisa dipulihkan kapan aja.`,
       };
     }
     const failPart = res.failedCount > 0 ? `, ${res.failedCount} gagal` : '';
@@ -81,7 +81,7 @@ export function formatProfileApplyFeedback(
     return {
       kind: 'ok',
       hasFallback: true,
-      text: `${baseText} (${disableSuspendFallbacks} dibekukan via mode suspend).`,
+      text: `${baseText} (${disableSuspendFallbacks} dibekukan lewat mode suspend).`,
     };
   }
 

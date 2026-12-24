@@ -27,9 +27,9 @@ object FirewallLogic {
     const val LABEL_CHAIN3 =
         "Blokir total internet app (Wi-Fi & data). Aturan hilang saat HP restart; Kakas memasangnya lagi saat tersambung."
     const val LABEL_NETPOLICY =
-        "Hanya memblokir data latar belakang di jaringan seluler/metered (HP ini tidak mendukung blokir total)."
-    const val LABEL_UNSUPPORTED = "HP ini tidak mendukung firewall per-app lewat ADB."
-    const val LABEL_UNKNOWN = "Hubungkan ADB dulu supaya Kakas bisa mengecek dukungan firewall HP ini."
+        "Cuma memblokir data latar belakang di jaringan seluler/metered (HP ini nggak mendukung blokir total)."
+    const val LABEL_UNSUPPORTED = "HP ini nggak mendukung firewall per-app lewat ADB."
+    const val LABEL_UNKNOWN = "Hubungkan ADB dulu biar Kakas bisa mengecek dukungan firewall HP ini."
 
     /** Minimum uid of regular apps; lower uids are shared system uids. */
     const val FIRST_APPLICATION_UID = 10000
@@ -138,7 +138,7 @@ class FirewallManager(
     }
 
     private suspend fun uidOf(pkg: String): Int? {
-        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket tidak valid: $pkg" }
+        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
         val out = adb.exec("cmd package list packages -U $pkg", detectMiuiBlock = false).stdout
         return FirewallLogic.parseUid(out, pkg)
     }
@@ -169,16 +169,16 @@ class FirewallManager(
     suspend fun setBlocked(pkg: String, blocked: Boolean): FirewallResult = opLock.withLock {
         try {
             if (!SafetyGuard.isValidPackageName(pkg)) {
-                return@withLock FirewallResult(false, "Nama paket tidak valid: $pkg")
+                return@withLock FirewallResult(false, "Nama paket nggak valid: $pkg")
             }
             when (val b = backend()) {
                 FirewallBackend.UNKNOWN -> FirewallResult(false, "ADB belum terhubung")
                 FirewallBackend.UNSUPPORTED -> FirewallResult(false, FirewallLogic.label(b))
                 FirewallBackend.CHAIN3 -> {
                     if (blocked) {
-                        val uid = uidOf(pkg) ?: return@withLock FirewallResult(false, "Paket tidak ditemukan: $pkg")
+                        val uid = uidOf(pkg) ?: return@withLock FirewallResult(false, "Paket nggak ketemu: $pkg")
                         if (uid < FirewallLogic.FIRST_APPLICATION_UID) {
-                            return@withLock FirewallResult(false, "Paket memakai uid sistem bersama, tidak boleh diblokir: $pkg")
+                            return@withLock FirewallResult(false, "Paket pakai uid sistem bersama, nggak boleh diblokir: $pkg")
                         }
                         if (!chain3Enabled) {
                             val en = adb.exec("cmd connectivity set-chain3-enabled true")
@@ -201,9 +201,9 @@ class FirewallManager(
                     toResult(res.exitCode, res.stdout, res.miuiSecurityBlocked)
                 }
                 FirewallBackend.NETPOLICY -> {
-                    val uid = uidOf(pkg) ?: return@withLock FirewallResult(false, "Paket tidak ditemukan: $pkg")
+                    val uid = uidOf(pkg) ?: return@withLock FirewallResult(false, "Paket nggak ketemu: $pkg")
                     if (blocked && uid < FirewallLogic.FIRST_APPLICATION_UID) {
-                        return@withLock FirewallResult(false, "Paket memakai uid sistem bersama, tidak boleh diblokir: $pkg")
+                        return@withLock FirewallResult(false, "Paket pakai uid sistem bersama, nggak boleh diblokir: $pkg")
                     }
                     val list = cachedListName ?: return@withLock FirewallResult(false, FirewallLogic.LABEL_UNSUPPORTED)
                     val verb = if (blocked) "add" else "remove"

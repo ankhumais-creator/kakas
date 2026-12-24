@@ -135,7 +135,7 @@ describe('profileFeedback', () => {
     );
     expect(suspended.kind).toBe('ok');
     expect(suspended.hasFallback).toBe(true);
-    expect(suspended.text).toBe('Debloat selesai: 1 dibekukan (0 gagal). (1 dibekukan via mode suspend).');
+    expect(suspended.text).toBe('Debloat selesai: 1 dibekukan (0 gagal). (1 dibekukan lewat mode suspend).');
 
     const normal = formatProfileApplyFeedback(
       'DNS',

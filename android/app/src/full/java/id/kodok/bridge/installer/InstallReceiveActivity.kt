@@ -26,7 +26,7 @@ class InstallReceiveActivity : Activity() {
             openMain()
             return
         }
-        Toast.makeText(this, "Menyiapkan file untuk dipasang…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Menyiapkan file buat dipasang…", Toast.LENGTH_SHORT).show()
         runtime.scope.launch {
             runCatching { installer.stage(uris) }.onFailure { err ->
                 val msg = err.message ?: "Gagal menyiapkan file"

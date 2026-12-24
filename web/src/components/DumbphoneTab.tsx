@@ -168,7 +168,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       await onAppliedOrRolledBack();
       if (res.miuiSecurityBlocked) {
         onActionError(
-          'Sebagian aksi ditolak MIUI/HyperOS. Aktifkan "USB debugging (Security settings)" di Opsi Developer.',
+          'Sebagian aksi ditolak MIUI/HyperOS. Nyalakan "USB debugging (Security settings)" di Opsi Developer.',
         );
       } else {
         onActionSuccess(
@@ -190,7 +190,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       if (getRpcTarget() !== startTarget) return;
       await onAppliedOrRolledBack();
       onActionSuccess(
-        `Mode normal dipulihkan! ${res.restoredCount} item dikembalikan (${res.failedCount} gagal).`,
+        `Mode normal pulih! ${res.restoredCount} item dibalikin (${res.failedCount} gagal).`,
       );
     } catch (e) {
       if (!isSilentRpcError(e)) onActionError(e instanceof Error ? e.message : String(e));
@@ -307,13 +307,13 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
             },
             {
               label: 'Batasi background (restricted)',
-              desc: 'Standby bucket ketat untuk aplikasi yang tetap aktif',
+              desc: 'Standby bucket ketat buat aplikasi yang tetap aktif',
               checked: restrictBackground,
               onChange: setRestrictBackground,
             },
             {
               label: 'Bekukan Browser/YouTube bawaan',
-              desc: 'Ikut dibekukan; hilangkan centang agar tetap aktif',
+              desc: 'Ikut dibekukan. Hapus centang biar tetap aktif.',
               checked: includeSystemDistractions,
               onChange: setIncludeSystemDistractions,
             },
@@ -342,7 +342,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <DmSectionHeader
             title="Whitelist (centang = tetap aktif)"
-            subtitle={`Yang tidak dicentang akan dibekukan. Total dibekukan: ${planPreview.packagesToFreeze.length} aplikasi.`}
+            subtitle={`Yang nggak dicentang akan dibekukan. Total beku: ${planPreview.packagesToFreeze.length} aplikasi.`}
           />
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted" />
@@ -384,7 +384,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
               <span>
                 {loadingInventory
                   ? 'Mengambil daftar aplikasi dari HP...'
-                  : 'Tidak ada aplikasi yang cocok, atau hubungkan HP lewat ADB dulu.'}
+                  : 'Nggak ada aplikasi cocok, atau sambung HP lewat ADB dulu.'}
               </span>
             </div>
           ) : (
@@ -506,27 +506,16 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
           </>
         }
       >
-        <p>Kakas akan menyimpan snapshot lengkap kondisi sekarang sebelum menjalankan:</p>
+        <p>Kakas bakal simpan Snapshot kondisi sekarang sebelum jalan:</p>
         <ul className="mt-3 space-y-1.5 rounded-2xl border border-line bg-well p-3">
           <li>
-            • Membekukan sementara{' '}
-            <strong className="text-brand-ink">
-              {planPreview.packagesToFreeze.length} aplikasi
-            </strong>{' '}
-            (aman, data tidak hilang)
+            • Bekukan sementara{' '} <strong className="text-brand-ink"> {planPreview.packagesToFreeze.length} aplikasi </strong>{' '} (aman, data nggak hilang)
           </li>
           <li>
-            • Mengubah{' '}
-            <strong className="text-brand-ink">
-              {planPreview.settingChangesCount} pengaturan sistem
-            </strong>{' '}
-            (grayscale / animasi)
+            • Ubah{' '} <strong className="text-brand-ink"> {planPreview.settingChangesCount} pengaturan sistem </strong>{' '} (grayscale / animasi)
           </li>
           <li>
-            • Membatasi background{' '}
-            <strong className="text-brand-ink">
-              {planPreview.bucketChangesCount} aplikasi whitelist
-            </strong>
+            • Batasi background{' '} <strong className="text-brand-ink"> {planPreview.bucketChangesCount} aplikasi whitelist </strong>
           </li>
         </ul>
         {planPreview.packagesToFreeze.length > 0 && (

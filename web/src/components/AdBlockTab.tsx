@@ -112,7 +112,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
     if (quickPlan.adPackages.length > 0) {
       lines.push(
         adActionMode === 'uninstall'
-          ? `Hapus User 0 untuk ${quickPlan.adPackages.length} paket adware (termasuk MSA jika ada)`
+          ? `Hapus User 0 ${quickPlan.adPackages.length} paket adware (termasuk MSA kalau ada)`
           : `Bekukan sementara ${quickPlan.adPackages.length} paket adware`,
       );
     }
@@ -164,7 +164,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
             <div className="min-w-0 flex-1">
               <div className="font-dot text-sm text-ink">Belum terhubung</div>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-2">
-                Sambungkan Debugging nirkabel (Wireless Debugging) 1× dulu agar Kakas bisa memindai iklan &amp; bloatware.
+                Sambungkan Debugging nirkabel (Wireless Debugging) 1× dulu biar Kakas bisa pindai iklan &amp; bloatware.
               </p>
               <DmButton
                 type="button"
@@ -190,7 +190,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
       <DmCard tone="brand" className="space-y-3">
         <DmSectionHeader
           title="Bersihkan iklan 1 klik"
-          subtitle="Gabungkan AdGuard DNS, matikan flag iklan sistem, dan bersihkan paket pengiklan seperti MSA HyperOS dalam 1 snapshot aman."
+          subtitle="Pasang AdGuard DNS, matikan flag iklan sistem, dan bersihkan paket seperti MSA HyperOS dalam 1 Snapshot aman."
           right={
             <DmBadge tone={activeAdPackages.length > 0 ? 'amber' : 'ok'}>
               {activeAdPackages.length} adware aktif
@@ -229,7 +229,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
 
         <div className="space-y-1.5 rounded-2xl border border-line bg-surface px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-2">Aksi untuk paket adware (MSA, dll)</span>
+            <span className="text-xs font-bold text-ink-2">Aksi buat paket adware (MSA, dll)</span>
             <div className="flex gap-1.5">
               <DmChip
                 active={adActionMode === 'uninstall'}
@@ -247,13 +247,12 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   setAdActionMode('freeze');
                 }}
               >
-                Bekukan saja
+                Bekukan aja
               </DmChip>
             </div>
           </div>
           <p className="text-[11px] leading-snug text-muted">
-            Pada Android 17+ / HyperOS 4 tanpa root, sistem membatasi uninstall aplikasi bawaan
-            sehingga Kakas otomatis membekukannya (tetap aman &amp; bisa dipulihkan).
+            Di Android 17+ / HyperOS 4 tanpa root, uninstall aplikasi bawaan dibatasi. Jadi Kakas otomatis membekukannya (tetap aman &amp; bisa dipulihkan).
           </p>
         </div>
 
@@ -295,7 +294,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                       profileName: `Private DNS: ${p.name}`,
                       operations: buildPrivateDnsOperations(id),
                     },
-                    `Memasang Private DNS ${p.name} (${p.hostname})`,
+                    `Pasang Private DNS ${p.name} (${p.hostname})`,
                   )
                 }
                 className={cn(
@@ -325,7 +324,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   profileName: 'Matikan Private DNS',
                   operations: buildPrivateDnsOperations('off'),
                 },
-                'Mematikan Private DNS (kembali ke default)',
+                'Matikan Private DNS (balik ke bawaan)',
               )
             }
             className="rounded-2xl border border-line bg-well p-3 text-left transition hover:border-line-strong active:scale-[0.98] disabled:opacity-45"
@@ -360,7 +359,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                     profileName: `Private DNS: ${customDns.trim()}`,
                     operations: ops,
                   },
-                  `Memasang Private DNS Custom (${customDns.trim()})`,
+                  `Pasang Private DNS Custom (${customDns.trim()})`,
                 );
               } catch (e) {
                 setCustomDnsError(e instanceof Error ? e.message : String(e));
@@ -403,7 +402,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                       profileName: 'Matikan rekomendasi jaringan',
                       operations: buildAdTelemetryOperations('universal', true),
                     },
-                    'Mematikan flag rekomendasi jaringan Android',
+                    'Matikan flag rekomendasi jaringan Android',
                   )
                 }
               >
@@ -418,10 +417,10 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   void onExecuteGatedProfile(
                     {
                       profileId: 'ad_netrec_on',
-                      profileName: 'Kembalikan rekomendasi jaringan',
+                      profileName: 'Balikin rekomendasi jaringan',
                       operations: buildAdTelemetryOperations('universal', false),
                     },
-                    'Mengembalikan flag rekomendasi jaringan',
+                    'Balikin flag rekomendasi jaringan',
                   )
                 }
               >
@@ -454,7 +453,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                       profileName: 'Matikan iklan personalisasi HyperOS',
                       operations: buildAdTelemetryOperations('xiaomi_hyperos', true),
                     },
-                    'Mematikan personalized_ad_enabled pada HyperOS/MIUI',
+                    'Matikan personalized_ad_enabled di HyperOS/MIUI',
                   )
                 }
               >
@@ -469,10 +468,10 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   void onExecuteGatedProfile(
                     {
                       profileId: 'ad_miui_on',
-                      profileName: 'Kembalikan iklan HyperOS',
+                      profileName: 'Balikin iklan HyperOS',
                       operations: buildAdTelemetryOperations('xiaomi_hyperos', false),
                     },
-                    'Mengembalikan personalized_ad_enabled default',
+                    'Balikin personalized_ad_enabled ke bawaan',
                   )
                 }
               >
@@ -487,14 +486,14 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
       <DmCard className="space-y-3">
         <DmSectionHeader
           title={`Paket pengiklan terpasang (${adPackages.length})`}
-          subtitle="Ketuk ikon (i) untuk detail aplikasi, atau centang untuk hapus/bekukan secara terpisah."
+          subtitle="Pencet ikon (i) buat detail aplikasi, atau centang buat hapus/bekukan satu-satu."
         />
 
         {adPackages.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line-strong py-6 text-center text-xs text-muted">
             {packages.length === 0
               ? 'Belum memindai perangkat.'
-              : 'Tidak ada paket adware katalog yang terpasang di perangkat ini.'}
+              : 'Nggak ada paket adware katalog yang terpasang di perangkat ini.'}
           </div>
         ) : (
           <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
@@ -586,7 +585,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                     profileName: `Uninstall adware (${selectedAds.size})`,
                     operations: buildDebloatOperations(Array.from(selectedAds), 'uninstall'),
                   },
-                  `Menghapus User 0 untuk ${selectedAds.size} paket iklan`,
+                  `Menghapus User 0 buat ${selectedAds.size} paket iklan`,
                 )
               }
             >
@@ -620,8 +619,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
         <div className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-2">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
           <div>
-            <strong className="text-ink">Cakupan tanpa root:</strong> Private DNS + hapus{' '}
-            <code>msa</code> memblokir iklan sistem HyperOS, browser, dan banyak banner iklan aplikasi pihak ketiga. Tanpa root/mod aplikasi, iklan video di dalam aplikasi resmi YouTube/TikTok/Instagram yang berasal dari domain konten yang sama tidak dapat diblokir lewat DNS. Di Android 17+ / HyperOS 4 tanpa root, uninstall paket sistem dibatasi OS sehingga Kakas otomatis mengalihkannya ke mode Bekukan (disable-user / suspend).
+            <strong className="text-ink">Cakupan tanpa root:</strong> Private DNS + hapus{' '} <code>msa</code> blokir iklan sistem HyperOS, browser, dan banyak banner aplikasi lain. Tanpa root atau mod, iklan video di aplikasi resmi YouTube/TikTok/Instagram nggak bisa diblokir lewat DNS karena domainnya sama. Di Android 17+ / HyperOS 4 tanpa root, uninstall paket sistem dibatasi OS. Kakas otomatis alihkan ke Bekukan (disable-user / suspend).
           </div>
         </div>
       </DmCard>
@@ -634,7 +632,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
         tone="brand"
         description={
           <span>
-            Snapshot otomatis dibuat sebelum eksekusi sehingga semua perubahan dapat dipulihkan 1-klik.
+            Snapshot otomatis dibuat dulu sebelum jalan. Semua perubahan bisa dipulihkan 1 klik.
           </span>
         }
         apps={quickConfirmApps}

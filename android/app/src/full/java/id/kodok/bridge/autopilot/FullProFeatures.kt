@@ -123,7 +123,7 @@ class FullProFeatures(
 
     override suspend fun runNow(ruleId: String): JSONObject {
         val rule = store.snapshot().rules.firstOrNull { it.id == ruleId }
-            ?: throw IllegalArgumentException("Aturan tidak ditemukan")
+            ?: throw IllegalArgumentException("Aturan nggak ketemu")
         val res = executeAction(rule.action, Origin.MANUAL, rule.id, rule.name)
         return JSONObject().apply {
             put("ok", res.ok)
@@ -262,7 +262,7 @@ class FullProFeatures(
                 return ExecResult(true, "${profile.name} sudah aktif")
             }
             is AutopilotAction.RollbackProfile -> if (!data.profileSnapshots.containsKey(profile.id)) {
-                return fail("Tidak ada perubahan profil ini untuk dibatalkan")
+                return fail("Nggak ada perubahan profil ini buat dibatalkan")
             }
         }
 
@@ -271,7 +271,7 @@ class FullProFeatures(
         return when (action) {
             is AutopilotAction.ApplyProfile -> {
                 val ops = profile.operations.mapIndexed { i, o ->
-                    SafetyGuard.parseOperation(o) ?: throw IllegalArgumentException("Operasi ke-${i + 1} tidak dikenali")
+                    SafetyGuard.parseOperation(o) ?: throw IllegalArgumentException("Operasi ke-${i + 1} nggak dikenali")
                 }
                 val summary = profileExecutor.apply(
                     profileId = "autopilot:${profile.id}",
@@ -292,7 +292,7 @@ class FullProFeatures(
                 val sid = data.profileSnapshots.getValue(profile.id)
                 if (snapshotStore.load(sid) == null) {
                     store.setProfileSnapshot(profile.id, null)
-                    return fail("Snapshot ${profile.name} sudah tidak ada")
+                    return fail("Snapshot ${profile.name} sudah nggak ada")
                 }
                 val summary = profileExecutor.rollback(sid)
                 if (summary.failedCount == 0) store.setProfileSnapshot(profile.id, null)

@@ -43,6 +43,7 @@ import {
   DmSectionHeader,
   cn,
 } from './ui/Primitives';
+import { TAUTAN_DUKUNG, TEKS_DONASI, tautanSaran } from '../logic/donasi';
 import { PisauKakas } from './ui/PisauKakas';
 import { AppIcon } from './AppIcon';
 import { ConfirmAppsSheet } from './ConfirmAppsSheet';
@@ -183,9 +184,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
     try {
       const res = await KodokApi.cleanJunk(paths);
       onActionSuccess(
-        `Berhasil membersihkan ${res.deletedPaths.length} item (${formatKb(res.freedKb)}).${
-          res.failedPaths.length > 0 ? ` ${res.failedPaths.length} item dilewati.` : ''
-        }`,
+        `${res.deletedPaths.length} item dibersihkan (${formatKb(res.freedKb)}).${ res.failedPaths.length > 0 ? ` ${res.failedPaths.length} item dilewati.` : '' }`,
       );
       if (getRpcTarget() !== startTarget) return;
       const refreshed = await KodokApi.scanJunk();
@@ -205,7 +204,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
     try {
       const trimRes = await KodokApi.trimCaches();
       if (!trimRes.trimmed) {
-        onActionError(trimRes.output || 'Gagal membersihkan cache aplikasi.');
+        onActionError(trimRes.output || 'Cache-nya gagal dibersihkan. Coba lagi.');
         return;
       }
       if (typeof trimRes.freedBytes === 'number') {
@@ -214,7 +213,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
           trimRes.remainingBytes > 50 * 1024 * 1024;
         onActionSuccess(
           hasBigRemaining
-            ? `Cache dipangkas: ${formatBytesMb(trimRes.freedBytes)} dibebaskan (sisa ${formatBytesMb(trimRes.remainingBytes!)} ditahan sistem/code_cache — ketuk chip aplikasi di bawah untuk Hapus cache di Pengaturan).`
+            ? `Cache dipangkas: ${formatBytesMb(trimRes.freedBytes)} bebas. Sisa ${formatBytesMb(trimRes.remainingBytes!)} ditahan sistem/code_cache. Pencet aplikasi di bawah buat Hapus cache di Pengaturan.`
             : `Cache aplikasi dibersihkan: ${formatBytesMb(trimRes.freedBytes)} dibebaskan.`,
         );
       } else {
@@ -236,8 +235,8 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
       await KodokApi.openAppDetails(pkg);
       onActionSuccess(
         getRpcTarget() !== 'local'
-          ? `Info Aplikasi ${label} dibuka di layar HP lain — pilih Penyimpanan → Hapus cache di sana.`
-          : `Membuka Info Aplikasi ${label} — pilih Penyimpanan → Hapus cache untuk pembersihan tuntas.`,
+          ? `Info Aplikasi ${label} dibuka di HP lain. Pilih Penyimpanan → Hapus cache di sana.`
+          : `Info Aplikasi ${label} dibuka. Pilih Penyimpanan → Hapus cache biar bersih tuntas.`,
       );
     } catch (e) {
       onActionError(e instanceof Error ? e.message : String(e));
@@ -270,7 +269,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
         return;
       }
       if (res.failedCount > 0) {
-        onActionError(res.results[0]?.error || `Gagal mencabut izin ${op} pada ${label}.`);
+        onActionError(res.results[0]?.error || `Gagal cabut izin ${op} dari ${label}. Coba lagi.`);
         return;
       }
       onActionSuccess(`Izin ${OP_LABELS[op] ?? op} untuk ${label} dicabut (Snapshot tersimpan).`);
@@ -311,7 +310,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
         return;
       }
       if (!direct.stopped) {
-        onActionError(direct.output || `Gagal menghentikan paksa ${app.label}.`);
+        onActionError(direct.output || `Gagal menghentikan paksa ${app.label}. Coba lagi.`);
         return;
       }
       onActionSuccess(`${app.label} dihentikan paksa.`);
@@ -337,7 +336,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
       const fb = formatProfileApplyFeedback(
         `Uninstall ${app.label}`,
         res,
-        `${app.label} dihapus untuk User 0 (dapat dipulihkan lewat tab Snapshot atau Pulihkan).`,
+        `${app.label} dihapus buat User 0 (bisa dipulihkan lewat tab Snapshot atau Pulihkan).`,
       );
       if (fb.kind === 'err') onActionError(fb.text);
       else onActionSuccess(fb.text);
@@ -361,7 +360,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
     const text = JSON.stringify(bundle, null, 2);
     setExportedJson(text);
     void navigator.clipboard?.writeText(text).catch(() => {});
-    onActionSuccess('Preset JSON dibuat (dan disalin jika clipboard didukung).');
+    onActionSuccess('Preset JSON dibuat & disalin (kalau clipboard didukung).');
   };
 
   const handleDownloadPreset = () => {
@@ -382,7 +381,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
       const bundle = parsePresetBundle(importJson);
       const ops = buildOperationsFromPreset(bundle, packages);
       if (ops.length === 0) {
-        onActionError('Tidak ada operasi yang cocok dengan paket terpasang di perangkat target.');
+        onActionError('Nggak ada aksi yang cocok sama paket terpasang di perangkat target.');
         return;
       }
       const res = await KodokApi.applyProfile({
@@ -434,7 +433,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
         <DmCard tone="lime" className="space-y-3">
           <DmSectionHeader
             title="Pasang APK / APKS / XAPK"
-            subtitle="Pasang lewat ADB milik Kakas: tanpa peringatan sumber tidak dikenal, mendukung paket split & OBB, izin diberikan otomatis, dan bisa memasang aplikasi lama yang diblokir Android 14+."
+            subtitle="Pasang lewat ADB Kakas: tanpa peringatan &apos;sumber tidak dikenal&apos;. Dukung paket split & OBB, izin otomatis. Bisa pasang aplikasi lama yang diblokir Android 14+."
             right={
               <DmButton type="button" size="sm" variant="primary" onClick={onPickInstallFiles}>
                 <FileDown className="h-3.5 w-3.5" />
@@ -483,7 +482,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
           <DmCard className="space-y-3">
             <DmSectionHeader
               title="Pemburu sampah sistem"
-              subtitle="Sapu cache memangkas cache internal lewat pm trim-caches. Pakai Hapus terpilih untuk membuang file sementara, thumbnail, cache eksternal Android/data, dan folder yatim."
+              subtitle="Sapu cache pangkas cache internal lewat pm trim-caches. Pakai Hapus terpilih buat buang file sementara, thumbnail, cache eksternal Android/data, & folder sisa."
               right={
                 <DmButton
                   type="button"
@@ -529,7 +528,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
                   </div>
                   {junkReport.cacheSource === 'diskstats' && (
                     <p className="mt-1.5 text-[11px] text-muted">
-                      Angka dari catatan harian Android, bisa belum diperbarui setelah dibersihkan.
+                      Angka dari catatan harian Android, bisa belum berubah setelah dibersihkan.
                     </p>
                   )}
 
@@ -541,7 +540,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
                             key={c.packageName}
                             type="button"
                             disabled={busy || disconnectedNative}
-                            title={`Buka Info Aplikasi ${c.label} untuk Hapus Cache tuntas`}
+                            title={`Buka Info Aplikasi ${c.label} buat Hapus Cache tuntas`}
                             onClick={() => void handleOpenAppDetails(c.packageName, c.label)}
                             className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] text-ink-2 transition hover:border-brand/60 hover:text-ink disabled:opacity-50"
                           >
@@ -554,7 +553,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
                         ))}
                       </div>
                       <p className="text-[11px] text-muted">
-                        Ketuk aplikasi di atas untuk membuka Info Aplikasi (Penyimpanan → Hapus cache) bila sistem menahan cache/code_cache.
+                        Pencet aplikasi di atas buat buka Info Aplikasi (Penyimpanan → Hapus cache) kalau sistem nahan cache/code_cache.
                       </p>
                     </div>
                   )}
@@ -585,7 +584,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
                   {junkReport.items.length === 0 ? (
                     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong py-6 text-center text-xs text-muted">
                       <PisauKakas className="h-16 w-16" />
-                      <span>Tidak ada folder sampah tersembunyi yang terdeteksi.</span>
+                      <span>Nggak ada folder sampah tersembunyi yang ketemu.</span>
                     </div>
                   ) : (
                     <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
@@ -682,8 +681,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
               </>
             }
           >
-            File sementara ADB, thumbnail cache, dan folder sisa terpilih akan dihapus permanen lewat{' '}
-            <code className="text-danger-ink">rm -rf</code> (foto asli di DCIM/Pictures maupun file Download tidak tersentuh).
+            File sementara ADB, thumbnail cache, dan folder sisa akan dihapus permanen lewat{' '} <code className="text-danger-ink">rm -rf</code>. Foto di DCIM/Pictures dan file Download nggak tersentuh.
           </DmBottomSheet>
         </div>
       )}
@@ -693,7 +691,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
         <DmCard className="space-y-3">
           <DmSectionHeader
             title="Audit izin sensitif (AppOps)"
-            subtitle="Lihat aplikasi yang memiliki izin Kamera, Mikrofon, Lokasi GPS, atau Clipboard, lalu cabut dengan 1 klik."
+            subtitle="Lihat aplikasi yang punya izin Kamera, Mikrofon, Lokasi GPS, atau Clipboard, lalu cabut 1 klik."
             right={
               <DmButton
                 type="button"
@@ -727,7 +725,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
               <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
                 {filteredPrivacy.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-line-strong py-6 text-center text-xs text-muted">
-                    Tidak ada aplikasi yang cocok.
+                    Nggak ada aplikasi yang cocok.
                   </div>
                 ) : (
                   filteredPrivacy.map((entry) => (
@@ -917,13 +915,12 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
               confirmUninstallApp && (
                 <span>
                   Aplikasi <code className="text-brand-ink">{confirmUninstallApp.packageName}</code>{' '}
-                  akan dihapus untuk User 0 lewat{' '}
-                  <code className="text-danger-ink">pm uninstall -k --user 0</code>. Aplikasi bawaan
-                  sistem tetap bisa dipulihkan via tab Snapshot.
+                  akan dihapus buat User 0 lewat{' '}
+                  <code className="text-danger-ink">pm uninstall -k --user 0</code>. Aplikasi bawaan tetap bisa dipulihkan lewat tab Snapshot.
                   {confirmUninstallApp.isSystem && (
                     <>
                       {' '}
-                      Pada Android 17+ tanpa root, Kakas otomatis mengalihkannya ke mode{' '}
+                      Di Android 17+ tanpa root, Kakas otomatis alihkan ke mode{' '}
                       <strong>Bekukan</strong> (<code>disable-user</code> / <code>suspend</code>).
                     </>
                   )}
@@ -949,7 +946,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
           <DmCard className="space-y-3">
             <DmSectionHeader
               title={getRpcTarget() !== 'local' ? 'Ekspor konfigurasi HP target' : 'Ekspor konfigurasi HP ini'}
-              subtitle="Simpan Private DNS, skala animasi, dan daftar bloatware yang sedang beku menjadi JSON untuk HP lain."
+              subtitle="Simpan Private DNS, skala animasi, dan daftar bloatware beku jadi JSON buat HP lain."
             />
             <div className="flex gap-2">
               <input
@@ -1011,7 +1008,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
               disabled={busy || (!isNativeOrConnected && !isPreviewOnly) || !importJson.trim()}
               onClick={() => void handleApplyImport()}
             >
-              {getRpcTarget() !== 'local' ? 'Terapkan preset ke HP target' : 'Terapkan preset ke HP ini'}
+              {getRpcTarget() !== 'local' ? 'Terapkan di HP target' : 'Terapkan di HP ini'}
             </DmButton>
           </DmCard>
         </div>
@@ -1023,7 +1020,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
           <DmCard className="space-y-3">
             <DmSectionHeader
               title="Mode kiosk & HP bekas"
-              subtitle="Layar tetap menyala saat HP dijadikan dashboard meja, head unit mobil, atau monitor."
+              subtitle="Layar tetap nyala saat HP jadi dashboard meja, head unit mobil, atau monitor."
               right={<Monitor className="h-4 w-4 text-brand-ink" />}
             />
             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -1084,7 +1081,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
                   Menampilkan {logResult.count} baris (filter: &quot;{logResult.filter || 'semua'}&quot;)
                 </div>
                 {logResult.lines.length === 0 ? (
-                  <div className="text-muted">Tidak ada baris log yang cocok.</div>
+                  <div className="text-muted">Nggak ada baris log yang cocok.</div>
                 ) : (
                   logResult.lines.map((line, i) => {
                     const color = line.includes(' E/')
@@ -1106,6 +1103,22 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
           </DmCard>
         </div>
       )}
+      <div className="flex flex-wrap items-center justify-center gap-x-4 text-xs font-bold text-brand-ink">
+        {[
+          { href: tautanSaran(status?.appVersion), label: TEKS_DONASI.saran },
+          { href: TAUTAN_DUKUNG, label: TEKS_DONASI.dukung },
+        ].map((t) => (
+          <a
+            key={t.label}
+            href={t.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center underline underline-offset-2"
+          >
+            {t.label}
+          </a>
+        ))}
+      </div>
     </div>
   );
 };

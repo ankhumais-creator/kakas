@@ -181,7 +181,7 @@ class AdbPairingService : Service() {
                     } else {
                         postNotification(
                             buildStatusNotification(
-                                "Pairing sukses! Tekan Auto-Reconnect di aplikasi Kakas.",
+                                "Pairing sukses! Pencet Auto-Reconnect di aplikasi Kakas.",
                             ),
                         )
                         stopDiscovery()
@@ -204,7 +204,7 @@ class AdbPairingService : Service() {
                         startDiscovery()
                         postNotification(
                             buildDiscoveringNotification(
-                                "Pairing gagal ($errMsg). Buka ulang 'Pair device with pairing code' agar port terbaca lagi.",
+                                "Pairing gagal ($errMsg). Buka ulang 'Pair device with pairing code' biar port terbaca lagi.",
                             ),
                         )
                     }
@@ -281,7 +281,7 @@ class AdbPairingService : Service() {
 
         val replyAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_menu_send,
-            "Masukkan Kode",
+            "Isi Kode",
             replyPendingIntent,
         )
             .addRemoteInput(remoteInput)

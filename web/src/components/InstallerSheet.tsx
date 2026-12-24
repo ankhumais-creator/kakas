@@ -80,7 +80,7 @@ const Toggle: React.FC<{
   </button>
 );
 
-const CONFIRM_HINT = 'HyperOS bisa menampilkan konfirmasi pemasangan di layar — tekan Instal.';
+const CONFIRM_HINT = 'HyperOS bisa munculin konfirmasi di layar. Pencet Instal.';
 
 export const InstallerSheet: React.FC<InstallerSheetProps> = ({
   open,
@@ -248,7 +248,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
               );
             })}
             <p className="text-[11px] leading-snug text-muted">
-              {targetName ? `Konfirmasi pemasangan bisa muncul di layar ${targetName}.` : CONFIRM_HINT}
+              {targetName ? `Konfirmasi pasang bisa muncul di layar ${targetName}.` : CONFIRM_HINT}
             </p>
           </div>
         )}
@@ -264,7 +264,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
                   <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-warn-ink">
                     <li>Buka Pengaturan &gt; Opsi Pengembang.</li>
                     <li>Nyalakan &quot;Instal via USB&quot; (perlu akun Mi).</li>
-                    <li>Kembali ke Kakas lalu tekan Instal.</li>
+                    <li>Balik ke Kakas lalu pencet Instal.</li>
                   </ol>
                 </div>
               </div>
@@ -274,7 +274,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
               <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong p-4 text-center text-xs text-muted">
                 <PisauKakas className="h-16 w-16" />
                 <p>
-                  Belum ada file. Tekan &quot;Pilih file lagi&quot; untuk memilih APK, APKS, XAPK, atau APKM.
+                  Belum ada file. Pencet &quot;Pilih file lagi&quot; buat pilih APK, APKS, XAPK, atau APKM.
                 </p>
               </div>
             )}
@@ -336,7 +336,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
                   checked={allowDowngrade}
                   onChange={setAllowDowngrade}
                   label="Izinkan downgrade"
-                  hint="Biasanya hanya berhasil untuk app debuggable."
+                  hint="Biasanya cuma berhasil buat app debuggable."
                 />
               )}
             </div>
@@ -347,11 +347,11 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
               </p>
             )}
             <p className="text-[11px] leading-snug text-muted">
-              {targetName ? `Konfirmasi pemasangan bisa muncul di layar ${targetName}.` : CONFIRM_HINT}
+              {targetName ? `Konfirmasi pasang bisa muncul di layar ${targetName}.` : CONFIRM_HINT}
             </p>
             {targetName && (
               <p className="text-[11px] leading-snug text-muted">
-                Info versi dan tanda tangan di atas dihitung dari HP ini, bukan dari {targetName}.
+                Info versi dan tanda tangan di atas dari HP ini, bukan dari {targetName}.
               </p>
             )}
           </>

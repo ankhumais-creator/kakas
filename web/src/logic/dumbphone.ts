@@ -23,7 +23,7 @@ export const DUMBPHONE_PRESETS: Record<DumbphonePresetId, DumbphonePreset> = {
   strict: {
     id: 'strict',
     name: 'Strict Dumbphone',
-    tagline: 'Hanya telepon, chat inti, kamera, peta, & perbankan. Layar monokrom aktif.',
+    tagline: 'Cuma telepon, chat inti, kamera, peta, & bank. Layar hitam-putih aktif.',
     grayscale: true,
     disableAnimations: true,
     restrictBackground: true,
@@ -48,7 +48,7 @@ export const DUMBPHONE_PRESETS: Record<DumbphonePresetId, DumbphonePreset> = {
   deep_work: {
     id: 'deep_work',
     name: 'Deep Work / Belajar',
-    tagline: 'Bekukan sosmed, video pendek, game, & belanja. Pertahankan utilitas & chat.',
+    tagline: 'Bekukan sosmed, video pendek, game, & belanja. Sisakan chat & alat penting.',
     grayscale: false,
     disableAnimations: true,
     restrictBackground: true,
@@ -58,7 +58,7 @@ export const DUMBPHONE_PRESETS: Record<DumbphonePresetId, DumbphonePreset> = {
   night_detox: {
     id: 'night_detox',
     name: 'Night Detox',
-    tagline: 'Layar monokrom + bekukan sosmed, game, & video untuk istirahat tanpa distraksi.',
+    tagline: 'Layar hitam-putih, bekukan sosmed, game, & video buat istirahat tanpa gangguan.',
     grayscale: true,
     disableAnimations: true,
     restrictBackground: true,

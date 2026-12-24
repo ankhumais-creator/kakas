@@ -162,7 +162,7 @@ class KodokAdbManager private constructor(
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val cleanCode = PairingLogic.sanitizePairingCode(code)
         if (port !in 1..65535) {
-            return@withContext Result.failure(IllegalArgumentException("Port pairing tidak valid ($port)."))
+            return@withContext Result.failure(IllegalArgumentException("Port pairing nggak valid ($port)."))
         }
         if (cleanCode.length != 6) {
             return@withContext Result.failure(IllegalArgumentException("Kode pairing harus tepat 6 angka."))
@@ -184,7 +184,7 @@ class KodokAdbManager private constructor(
                     PairingLogic.buildHostCandidates(host, preferLoopbackFirst)
                 }
                 if (candidates.isEmpty()) {
-                    error("Alamat IP HP lain tidak valid.")
+                    error("Alamat IP HP lain nggak valid.")
                 }
                 var lastFailure: Throwable? = null
                 for (candidate in candidates) {
@@ -269,13 +269,13 @@ class KodokAdbManager private constructor(
     ): Result<Pair<String, Int>> = withContext(Dispatchers.IO) {
         if (isRemote) {
             return@withContext Result.failure(
-                IllegalStateException("Instance HP lain tidak memakai auto-connect lokal"),
+                IllegalStateException("Instance HP lain nggak pakai auto-connect lokal"),
             )
         }
         if (skipIfBusy && connectionMutex.isLocked) {
             trace("autoConnect dilewati (operasi ADB lain aktif)")
             return@withContext Result.failure(
-                IllegalStateException("Auto-connect dilewati karena operasi ADB lain sedang berjalan"),
+                IllegalStateException("Auto-connect dilewati karena operasi ADB lain lagi berjalan"),
             )
         }
 
@@ -305,8 +305,8 @@ class KodokAdbManager private constructor(
                     if (discovered == null || discovered.second <= 0) {
                         trace("mDNS timeout (${scanTimeout}ms)")
                         error(
-                            "Tidak menemukan layanan Wireless Debugging di mDNS. " +
-                                "Pastikan Wi-Fi & Wireless Debugging menyala, atau gunakan Connect Manual dengan port yang tampil di layar Wireless Debugging.",
+                            "Nggak menemukan layanan Wireless Debugging di mDNS. " +
+                                "Pastikan Wi-Fi & Wireless Debugging nyala, atau pakai Connect Manual dengan port yang tampil di layar Wireless Debugging.",
                         )
                     }
 
@@ -454,14 +454,14 @@ class KodokAdbManager private constructor(
         withContext(Dispatchers.IO) {
             if (!isRemote) {
                 return@withContext Result.failure(
-                    IllegalStateException("reconnectRemote hanya untuk instance HP lain"),
+                    IllegalStateException("reconnectRemote cuma buat instance HP lain"),
                 )
             }
             connectionMutex.withLock {
                 runCatching {
                     if (isConnected) {
                         val ep = remoteEndpoint
-                        val h = ep?.first ?: hostAddress ?: error("Alamat HP lain tidak diketahui")
+                        val h = ep?.first ?: hostAddress ?: error("Alamat HP lain nggak diketahui")
                         val p = ep?.second ?: _status.value.port ?: 0
                         _status.value = AdbConnectionStatus(
                             state = AdbState.CONNECTED,
@@ -527,14 +527,14 @@ class KodokAdbManager private constructor(
                                 return@runCatching svc.host to svc.port
                             }
                         } else {
-                            trace("mDNS tidak menemukan HP lain (serial $serial)")
+                            trace("mDNS nggak menemukan HP lain (serial $serial)")
                         }
                     }
 
                     val detail = lastFailure?.message?.let { " ($it)" } ?: ""
                     error(
-                        "Tidak bisa tersambung ke HP lain$detail. " +
-                            "Pastikan Wireless debugging HP itu menyala dan satu Wi-Fi dengan HP ini.",
+                        "Nggak bisa tersambung ke HP lain$detail. " +
+                            "Pastikan Wireless debugging HP itu nyala dan satu Wi-Fi dengan HP ini.",
                     )
                 }.onFailure { err ->
                     _status.value = AdbConnectionStatus(
@@ -573,10 +573,10 @@ class KodokAdbManager private constructor(
     }
 
     private fun markAdbUnresponsive() {
-        trace("ADB tidak merespons, koneksi ditutup")
+        trace("ADB nggak merespons, koneksi ditutup")
         _status.value = AdbConnectionStatus(
             state = AdbState.DISCONNECTED,
-            lastError = "ADB tidak merespons (timeout)",
+            lastError = "ADB nggak merespons (timeout)",
             debugTrace = snapshotTrace(),
         )
     }
@@ -811,9 +811,9 @@ class KodokAdbManager private constructor(
         ): Pair<Int, String> {
             val regex = buildSentinelRegex(sentinel)
             val match = regex.find(tailText) ?: regex.find(rawText)
-                ?: throw IOException("ADB shell stream berakhir tidak lengkap sebelum exit code diterima")
+                ?: throw IOException("ADB shell stream berakhir nggak lengkap sebelum exit code diterima")
             val exitCode = match.groupValues.getOrNull(1)?.toIntOrNull()
-                ?: throw IOException("Exit code ADB tidak valid")
+                ?: throw IOException("Exit code ADB nggak valid")
 
             var text = rawText
             val marker = "\n$sentinel"

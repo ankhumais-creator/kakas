@@ -218,7 +218,7 @@ object SafetyGuard {
         return when (op) {
             is ProfileOp.DisablePackage -> {
                 if (!isValidPackageName(op.packageName)) {
-                    ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                    ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                 } else if (op.packageName in allProtected) {
                     ValidationResult(false, "Paket sistem/kritis dilindungi: ${op.packageName}")
                 } else {
@@ -227,14 +227,14 @@ object SafetyGuard {
             }
             is ProfileOp.EnablePackage -> {
                 if (!isValidPackageName(op.packageName)) {
-                    ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                    ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                 } else {
                     ValidationResult(true)
                 }
             }
             is ProfileOp.UninstallPackage -> {
                 if (!isValidPackageName(op.packageName)) {
-                    ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                    ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                 } else if (op.packageName in allProtected) {
                     ValidationResult(false, "Paket sistem/kritis dilindungi: ${op.packageName}")
                 } else {
@@ -243,7 +243,7 @@ object SafetyGuard {
             }
             is ProfileOp.InstallExistingPackage -> {
                 if (!isValidPackageName(op.packageName)) {
-                    ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                    ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                 } else {
                     ValidationResult(true)
                 }
@@ -251,33 +251,33 @@ object SafetyGuard {
             is ProfileOp.SetSetting -> {
                 when {
                     op.namespace !in ALLOWED_NAMESPACES ->
-                        ValidationResult(false, "Namespace setting tidak diizinkan: ${op.namespace}")
+                        ValidationResult(false, "Namespace setting nggak diizinkan: ${op.namespace}")
                     !isValidSettingKey(op.key) ->
-                        ValidationResult(false, "Key setting tidak valid: ${op.key}")
+                        ValidationResult(false, "Key setting nggak valid: ${op.key}")
                     op.key.lowercase() in CRITICAL_PROTECTED_SETTINGS ->
                         ValidationResult(false, "Setting sistem kritis dilindungi: ${op.key}")
                     op.value.length > 256 || op.value.contains('\n') || op.value.contains('\r') ->
-                        ValidationResult(false, "Nilai setting tidak valid")
+                        ValidationResult(false, "Nilai setting nggak valid")
                     else -> ValidationResult(true)
                 }
             }
             is ProfileOp.SetStandbyBucket -> {
                 when {
                     !isValidPackageName(op.packageName) ->
-                        ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                        ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                     op.bucket !in ALLOWED_BUCKETS ->
-                        ValidationResult(false, "Standby bucket tidak valid: ${op.bucket}")
+                        ValidationResult(false, "Standby bucket nggak valid: ${op.bucket}")
                     else -> ValidationResult(true)
                 }
             }
             is ProfileOp.SetAppOps -> {
                 when {
                     !isValidPackageName(op.packageName) ->
-                        ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                        ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                     !APPOPS_OP_REGEX.matches(op.op) ->
-                        ValidationResult(false, "AppOps operation tidak valid: ${op.op}")
+                        ValidationResult(false, "AppOps operation nggak valid: ${op.op}")
                     op.mode !in ALLOWED_MODES ->
-                        ValidationResult(false, "AppOps mode tidak valid: ${op.mode}")
+                        ValidationResult(false, "AppOps mode nggak valid: ${op.mode}")
                     op.mode in setOf("ignore", "deny") && op.packageName in allProtected ->
                         ValidationResult(false, "Paket sistem/kritis dilindungi: ${op.packageName}")
                     else -> ValidationResult(true)
@@ -286,26 +286,26 @@ object SafetyGuard {
             is ProfileOp.CompilePackage -> {
                 when {
                     !isValidPackageName(op.packageName) ->
-                        ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                        ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                     op.mode !in ALLOWED_COMPILE_MODES ->
-                        ValidationResult(false, "Mode compile ART tidak valid: ${op.mode}")
+                        ValidationResult(false, "Mode compile ART nggak valid: ${op.mode}")
                     else -> ValidationResult(true)
                 }
             }
             is ProfileOp.SetGameMode -> {
                 when {
                     !isValidPackageName(op.packageName) ->
-                        ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                        ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                     op.mode !in ALLOWED_GAME_MODES ->
-                        ValidationResult(false, "Game mode tidak valid: ${op.mode}")
+                        ValidationResult(false, "Game mode nggak valid: ${op.mode}")
                     op.downscale != null && op.downscale !in ALLOWED_DOWNSCALES ->
-                        ValidationResult(false, "Downscale tidak valid: ${op.downscale}")
+                        ValidationResult(false, "Downscale nggak valid: ${op.downscale}")
                     else -> ValidationResult(true)
                 }
             }
             is ProfileOp.SetStayOn -> {
                 if (op.mode !in ALLOWED_STAY_ON_MODES) {
-                    ValidationResult(false, "Mode Stay-On tidak valid: ${op.mode}")
+                    ValidationResult(false, "Mode Stay-On nggak valid: ${op.mode}")
                 } else {
                     ValidationResult(true)
                 }
@@ -313,7 +313,7 @@ object SafetyGuard {
             is ProfileOp.ForceStop -> {
                 when {
                     !isValidPackageName(op.packageName) ->
-                        ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                        ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                     op.packageName in allProtected ->
                         ValidationResult(false, "Paket sistem/kritis dilindungi: ${op.packageName}")
                     else -> ValidationResult(true)
@@ -322,16 +322,16 @@ object SafetyGuard {
             is ProfileOp.SetNetworkBlocked -> {
                 when {
                     !isValidPackageName(op.packageName) ->
-                        ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                        ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                     op.blocked && isNetworkBlockProtected(op.packageName, dynamicProtectedPackages) ->
-                        ValidationResult(false, "Paket sistem/kritis tidak boleh diblokir internetnya: ${op.packageName}")
+                        ValidationResult(false, "Paket sistem/kritis nggak boleh diblokir internetnya: ${op.packageName}")
                     else -> ValidationResult(true)
                 }
             }
             is ProfileOp.SetDozeWhitelist -> {
                 when {
                     !isValidPackageName(op.packageName) ->
-                        ValidationResult(false, "Nama paket tidak valid: ${op.packageName}")
+                        ValidationResult(false, "Nama paket nggak valid: ${op.packageName}")
                     !op.exempt && op.packageName in allProtected ->
                         ValidationResult(false, "Paket sistem/kritis dilindungi: ${op.packageName}")
                     else -> ValidationResult(true)

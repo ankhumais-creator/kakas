@@ -109,9 +109,9 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
       } else if (res.needConnectPort) {
         setCode('');
         setNeedConnectPort(true);
-        onActionSuccess('Pairing berhasil. Isi port koneksi untuk menyambung.');
+        onActionSuccess('Pairing berhasil. Isi port koneksi buat nyambung.');
       } else {
-        onActionError('Pairing berhasil, tetapi HP lain belum tersambung. Coba sambung langsung.');
+        onActionError('Pairing berhasil, tapi HP lain belum nyambung. Coba sambung langsung.');
       }
     });
 
@@ -145,7 +145,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
     <DmCard>
       <DmSectionHeader
         title="Mode HP Lain"
-        subtitle="Kakas di HP ini mengendalikan HP lain lewat Wi-Fi. HP lain tidak perlu memasang Kakas."
+        subtitle="Kakas di HP ini ngatur HP lain lewat Wi-Fi. HP lain nggak perlu pasang Kakas."
       />
 
       {active && (
@@ -199,8 +199,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
         <div className="mt-2 space-y-1.5">
           {services.length === 0 && (
             <p className="rounded-2xl border border-dashed border-line-strong p-3 text-center text-xs text-muted">
-              Belum ada HP yang menampilkan layar pairing. Buka &quot;Pair device with pairing code&quot;
-              di HP lain, lalu cari lagi atau isi IP &amp; port manual.
+              Belum ada HP yang muncul. Buka &quot;Pair device with pairing code&quot; di HP lain, lalu cari lagi atau isi IP &amp; port manual.
             </p>
           )}
           {services.map((s) => (
@@ -298,7 +297,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
           onClick={() => setShowDirect((v) => !v)}
           className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-bold text-muted hover:text-ink"
         >
-          <span>Sudah pernah dipasangkan? Sambung langsung</span>
+          <span>Sudah pernah pairing? Sambung langsung</span>
           {showDirect ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </button>
         {showDirect && (
@@ -491,9 +490,7 @@ export const RemoteConnectionView: React.FC<RemoteConnectionViewProps> = ({
           <div className="flex items-start gap-3 text-xs leading-relaxed text-ink-2">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warn-ink" />
             <p>
-              Di HP lain (Xiaomi / POCO / Redmi), nyalakan juga{' '}
-              <strong className="text-ink">USB debugging (Security settings)</strong> di Opsi Developer agar
-              perubahan setelan dan pembekuan aplikasi tidak ditolak.
+              Di HP lain (Xiaomi / POCO / Redmi), nyalakan juga{' '} <strong className="text-ink">USB debugging (Security settings)</strong> di Opsi Developer biar ubah Pengaturan dan Bekukan nggak ditolak.
             </p>
           </div>
         </DmCard>

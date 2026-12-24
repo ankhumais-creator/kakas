@@ -35,7 +35,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Safe',
     category: 'ads_telemetry',
-    description: 'Layanan telemetri dan pengumpulan metrik penggunaan Xiaomi di background.',
+    description: 'Layanan pengumpul data pemakaian Xiaomi di background.',
   },
   {
     packageName: 'com.miui.msa.global',
@@ -67,7 +67,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Safe',
     category: 'ads_telemetry',
-    description: 'Framework Quick Apps yang sering memicu iklan/aplikasi instan di HyperOS.',
+    description: 'Quick Apps yang sering bikin muncul iklan atau aplikasi instan di HyperOS.',
   },
   {
     packageName: 'com.miui.hybrid.accessory',
@@ -99,7 +99,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Meta Partner',
     risk: 'Safe',
     category: 'partner_preinstall',
-    description: 'Updater background bawaan pabrik untuk aplikasi Meta.',
+    description: 'Updater background bawaan pabrik buat aplikasi Meta.',
   },
   {
     packageName: 'com.facebook.services',
@@ -115,7 +115,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Meta Partner',
     risk: 'Safe',
     category: 'partner_preinstall',
-    description: 'Stub installer sistem untuk aplikasi Facebook.',
+    description: 'Pemasang bawaan sistem buat aplikasi Facebook.',
   },
   {
     packageName: 'com.miui.phrase',
@@ -131,7 +131,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Safe',
     category: 'oem_services',
-    description: 'Layanan pesan RCS Xiaomi (tidak dipakai jika memakai WhatsApp/SMS standar).',
+    description: 'Layanan pesan RCS Xiaomi (nggak dipakai kalau pakai WhatsApp/SMS biasa).',
   },
   {
     packageName: 'com.xiaomi.ugd',
@@ -180,7 +180,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Partner',
     risk: 'Moderate',
     category: 'partner_preinstall',
-    description: 'Pemutar video preinstalled dengan modul iklan.',
+    description: 'Pemutar video bawaan dengan modul iklan.',
   },
   {
     packageName: 'cn.wps.moffice_eng',
@@ -188,7 +188,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Partner',
     risk: 'Moderate',
     category: 'partner_preinstall',
-    description: 'Pembaca dokumen bawaan preinstalled.',
+    description: 'Pembaca dokumen bawaan HP.',
   },
   {
     packageName: 'com.miui.cloudbackup',
@@ -196,7 +196,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Moderate',
     category: 'oem_services',
-    description: 'Backup cloud Xiaomi (hapus/bekukan hanya jika tidak memakai Mi Cloud Backup).',
+    description: 'Cadangan cloud Xiaomi (bekukan/hapus cuma kalau nggak pakai Mi Cloud Backup).',
   },
   {
     packageName: 'com.miui.cloudservice',
@@ -204,7 +204,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Moderate',
     category: 'oem_services',
-    description: 'Sinkronisasi akun Xiaomi Cloud (jangan hapus jika masih memakai Mi Cloud).',
+    description: 'Sinkronisasi akun Xiaomi Cloud (jangan hapus kalau masih pakai Mi Cloud).',
   },
   {
     packageName: 'com.miui.micloudsync',
@@ -340,7 +340,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Moderate',
     category: 'oem_apps',
-    description: 'Toko aplikasi sekunder bawaan Xiaomi/POCO.',
+    description: 'Toko aplikasi tambahan bawaan Xiaomi/POCO.',
   },
   {
     packageName: 'com.xiaomi.glgm',
@@ -356,7 +356,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Google',
     risk: 'Moderate',
     category: 'partner_preinstall',
-    description: 'Aplikasi panggilan video Google preinstalled.',
+    description: 'Aplikasi panggilan video Google bawaan.',
   },
   {
     packageName: 'com.google.android.apps.subscriptions.red',
@@ -429,7 +429,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Samsung',
     risk: 'Safe',
     category: 'ads_telemetry',
-    description: 'Layanan rekomendasi & instalasi aplikasi sponsor Samsung.',
+    description: 'Layanan rekomendasi & pasang aplikasi sponsor Samsung.',
   },
   {
     packageName: 'com.dti.samsung',
@@ -437,7 +437,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Samsung',
     risk: 'Safe',
     category: 'ads_telemetry',
-    description: 'Layanan penginstal aplikasi iklan/partner bawaan.',
+    description: 'Layanan pemasang aplikasi iklan/partner bawaan.',
   },
   {
     packageName: 'com.heytap.market',
@@ -445,7 +445,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Oppo/Realme',
     risk: 'Moderate',
     category: 'oem_apps',
-    description: 'Toko aplikasi sekunder bawaan ColorOS/Realme UI.',
+    description: 'Toko aplikasi tambahan bawaan ColorOS/Realme UI.',
   },
   {
     packageName: 'com.heytap.browser',
@@ -542,7 +542,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Transsion/Infinix/Tecno',
     risk: 'Moderate',
     category: 'oem_apps',
-    description: 'Toko aplikasi sekunder bawaan Transsion.',
+    description: 'Toko aplikasi tambahan bawaan Transsion.',
   },
   {
     packageName: 'com.transsion.plat.appupdate',
@@ -590,7 +590,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Partner/Universal',
     risk: 'Safe',
     category: 'partner_preinstall',
-    description: 'Browser preinstalled di beberapa ROM Android.',
+    description: 'Browser bawaan di beberapa ROM Android.',
   },
   {
     packageName: 'com.netflix.partner.activation',
@@ -598,7 +598,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Partner/Universal',
     risk: 'Safe',
     category: 'partner_preinstall',
-    description: 'Stub aktivasi Netflix preinstalled di background.',
+    description: 'Stub aktivasi Netflix bawaan di background.',
   },
   // Caution: affects game thermal/FPS throttling or battery saver behavior
   {
@@ -607,7 +607,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Caution',
     category: 'oem_services',
-    description: 'Mengatur profil performa & limit thermal game. Membekukannya bisa menaikkan panas.',
+    description: 'Atur performa & batas panas game. Kalau dibekukan, HP bisa lebih panas.',
   },
   {
     packageName: 'com.miui.powerkeeper',
@@ -615,7 +615,7 @@ export const BLOATWARE_CATALOG: readonly BloatwareCatalogItem[] = [
     vendor: 'Xiaomi/HyperOS',
     risk: 'Caution',
     category: 'oem_services',
-    description: 'Pengontrol hemat baterai & refresh rate adaptif HyperOS. Berpengaruh ke manajemen baterai.',
+    description: 'Pengatur hemat baterai & refresh rate adaptif HyperOS. Ngaruh ke manajemen baterai.',
   },
 ];
 
@@ -633,7 +633,7 @@ export const PRIVATE_DNS_PRESETS: Record<
   cloudflare: {
     name: 'Cloudflare 1.1.1.1',
     hostname: '1dot1dot1dot1.cloudflare-dns.com',
-    desc: 'Resolver cepat & privat tanpa penyaringan agresif.',
+    desc: 'DNS cepat & privat tanpa filter berlebih.',
   },
   quad9: {
     name: 'Quad9 Security',
@@ -726,7 +726,7 @@ export function buildPrivateDnsOperations(
       : PRIVATE_DNS_PRESETS[preset].hostname;
 
   if (!HOSTNAME_REGEX.test(hostname)) {
-    throw new Error(`Hostname Private DNS tidak valid: "${hostname}"`);
+    throw new Error(`Hostname Private DNS-nya salah: "${hostname}"`);
   }
 
   return [

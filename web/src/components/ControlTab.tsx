@@ -198,7 +198,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       return null;
     }
     if (operations.length > MAX_OPS) {
-      onActionError(`Terlalu banyak operasi (${operations.length}, maksimal ${MAX_OPS}).`);
+      onActionError(`Kebanyakan (${operations.length}, maks ${MAX_OPS}). Kurangi dulu.`);
       return null;
     }
     return act(() => KodokApi.saveAutopilotProfile({ name: name.slice(0, MAX_NAME), operations }));
@@ -236,7 +236,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
           continue;
         }
         if (tpl.operations.length > MAX_OPS) {
-          onActionError(`Profil ${tpl.name} dilewati: ${tpl.operations.length} operasi (maksimal ${MAX_OPS}).`);
+          onActionError(`Profil ${tpl.name} dilewati: ${tpl.operations.length} aksi (maks ${MAX_OPS}).`);
           continue;
         }
         const before = new Set(state.profiles.map((p) => p.id));
@@ -279,7 +279,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       return;
     }
     if (!actionProfileId) {
-      onActionError('Pilih profil untuk aturan ini.');
+      onActionError('Pilih profil buat aturan ini.');
       return;
     }
     const action: AutopilotAction = { type: actionType, profileId: actionProfileId };
@@ -367,7 +367,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
     <div className="space-y-4">
       {isRemoteTarget && (
         <DmCard tone="amber" className="text-xs text-warn-ink">
-          Autopilot, Tile, Firewall, dan Doze hanya berlaku untuk HP ini dan dinonaktifkan saat mengendalikan HP lain.
+          Autopilot, Tile, Firewall, dan Doze cuma jalan di HP ini, mati saat atur HP lain.
         </DmCard>
       )}
       {!adbReady && (
@@ -378,7 +378,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
               <div>
                 <div className="font-dot text-sm text-ink">ADB belum terhubung</div>
                 <p className="mt-0.5 text-xs text-muted-2">
-                  Aturan tetap bisa disusun, tapi menjalankan profil, firewall, dan baterai per app butuh Debugging nirkabel.
+                  Aturan tetap bisa disusun, tapi profil, firewall, dan baterai butuh Debugging nirkabel.
                 </p>
               </div>
             </div>
@@ -419,8 +419,8 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             <div className="min-w-0 text-xs leading-relaxed text-muted-2">
               <div className="text-xs font-bold text-ink">Izin pengaturan aman</div>
               {ap?.canWriteSecureSettings
-                ? 'Diizinkan. Kakas bisa menyalakan Debugging nirkabel sendiri setelah HP restart.'
-                : 'Dibutuhkan agar Kakas bisa menyalakan Debugging nirkabel sendiri setelah HP restart.'}
+                ? 'Diizinkan. Kakas bisa nyalakan Debugging nirkabel sendiri setelah restart.'
+                : 'Perlu izin ini biar Kakas bisa nyalakan Debugging nirkabel setelah HP restart.'}
             </div>
             {ap?.canWriteSecureSettings ? (
               <DmBadge tone="ok">Siap</DmBadge>
@@ -462,8 +462,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
         </div>
 
         <p className="text-xs leading-relaxed text-muted">
-          Hanya bekerja di Wi-Fi yang pernah di-&apos;Selalu izinkan&apos;. Di HyperOS, izinkan Autostart dan
-          atur baterai Kakas ke &apos;Tanpa batasan&apos; agar Autopilot tidak dimatikan.
+          Cuma jalan di Wi-Fi yang pernah di-&apos;Selalu izinkan&apos;. Di HyperOS, nyalakan Autostart dan atur baterai Kakas ke &apos;Tanpa batasan&apos; biar nggak dimatikan.
         </p>
         <DmButton
           type="button"
@@ -483,7 +482,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       <DmCard className="space-y-3">
         <DmSectionHeader
           title={`Profil tersimpan (${profiles.length})`}
-          subtitle="Kumpulan perubahan yang bisa dipasang ke aturan atau tile, dan dibatalkan lagi."
+          subtitle="Kumpulan setelan yang bisa dipasang ke aturan atau tile, lalu dibatalkan lagi."
         />
 
         {profiles.length === 0 ? (
@@ -578,7 +577,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       <DmCard className="space-y-3">
         <DmSectionHeader
           title={`Aturan otomatis (${rules.length})`}
-          subtitle="Jika pemicu terjadi, Kakas menerapkan atau membatalkan profil."
+          subtitle="Kalau pemicunya cocok, Kakas jalankan atau batalkan profil."
         />
 
         {rules.length === 0 ? (
@@ -703,7 +702,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-muted">Tanpa hari dipilih = setiap hari.</p>
+              <p className="text-[11px] text-muted">Nggak pilih hari = tiap hari.</p>
             </div>
           )}
 
@@ -789,7 +788,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       <DmCard className="space-y-3">
         <DmSectionHeader
           title="Tile Quick Settings"
-          subtitle="Ketuk tile untuk menerapkan atau membatalkan profil dari panel notifikasi."
+          subtitle="Pencet tile buat jalankan atau batalkan profil dari panel notifikasi."
         />
         <div className="space-y-2">
           {(ap?.tiles ?? []).map((t) => (
@@ -804,7 +803,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                   void act(() => KodokApi.setAutopilotTile(t.slot, e.target.value || null))
                 }
                 className={cn(INPUT_CLS, 'min-w-0 flex-1')}
-                aria-label={`Profil untuk tile Kakas ${t.slot}`}
+                aria-label={`Profil buat tile Kakas ${t.slot}`}
               >
                 <option value="">(kosong)</option>
                 {profiles.map((p) => (
@@ -818,7 +817,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
           ))}
         </div>
         <p className="text-xs leading-relaxed text-muted">
-          Tambahkan tile &apos;Kakas 1–3&apos; lewat ikon pensil di panel Quick Settings.
+          Tambah tile &apos;Kakas 1–3&apos; lewat ikon pensil di panel Quick Settings.
         </p>
       </DmCard>
 
@@ -826,7 +825,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       <DmCard className="space-y-3">
         <DmSectionHeader
           title="Firewall & baterai per aplikasi"
-          subtitle="Matikan internet satu app, atau bebaskan app dari penghematan baterai (Doze)."
+          subtitle="Matikan internet satu app, atau bebaskan app dari hemat baterai (Doze)."
         />
 
         {fw ? (
@@ -841,7 +840,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             {fw.label}
             {fw.backend === 'chain3' && ap && !ap.serviceRunning && (
               <div className="mt-1 text-muted">
-                Blokir akan terpasang lagi saat Kakas tersambung setelah restart.
+                Blokir dipasang lagi saat Kakas nyambung setelah restart.
               </div>
             )}
           </div>
@@ -907,17 +906,17 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             })}
             {visibleApps.length > MAX_APP_ROWS && (
               <p className="py-1 text-center text-[11px] text-muted">
-                Menampilkan {MAX_APP_ROWS} dari {visibleApps.length}. Ketik untuk mencari.
+                Tampil {MAX_APP_ROWS} dari {visibleApps.length}. Ketik buat cari.
               </p>
             )}
             {visibleApps.length === 0 && (
-              <p className="py-1 text-center text-xs text-muted">Tidak ada aplikasi cocok.</p>
+              <p className="py-1 text-center text-xs text-muted">Nggak ada aplikasi cocok.</p>
             )}
           </div>
         )}
         <p className="flex items-start gap-1.5 text-[11px] text-muted">
           <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" />
-          <span>Saklar menyala = internet boleh. Ketuk baris untuk mengatur mode baterai app.</span>
+          <span>Saklar nyala = internet boleh. Pencet baris buat atur mode baterai app.</span>
         </p>
       </DmCard>
     </div>

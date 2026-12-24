@@ -42,12 +42,10 @@ export const SnapshotsTab: React.FC<SnapshotsTabProps> = ({
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn-ink" />
           <div>
             <p className="font-dot text-sm text-ink">
-              Tombol darurat offline (Panic Restore)
+              Tombol darurat Panic Restore
             </p>
             <p className="mt-1 leading-relaxed text-ink-2">
-              Jika suatu saat halaman web tidak terbuka atau internet mati saat mode Dumbphone aktif, tombol{' '}
-              <strong className="text-danger-ink">Panic Restore</strong> di bar atas Kakas tetap bisa
-              memulihkan seluruh HP secara offline.
+              Kalau web nggak kebuka atau internet mati saat mode Dumbphone aktif, tombol{' '} <strong className="text-danger-ink">Panic Restore</strong> di bar atas tetap bisa balikin semuanya tanpa internet.
             </p>
           </div>
         </div>
@@ -66,7 +64,7 @@ export const SnapshotsTab: React.FC<SnapshotsTabProps> = ({
         {snapshots.length === 0 ? (
           <div className="mt-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong px-4 py-6 text-center text-xs text-muted">
             <PisauKakas className="h-16 w-16" />
-            <span>Belum ada snapshot tersimpan. Snapshot otomatis dibuat sebelum mutasi Dumbphone atau Debloat.</span>
+            <span>Belum ada Snapshot tersimpan. Snapshot otomatis dibuat sebelum Dumbphone atau Debloat.</span>
           </div>
         ) : (
           <div className="mt-3 space-y-2.5">

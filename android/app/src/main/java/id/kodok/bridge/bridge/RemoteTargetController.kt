@@ -162,10 +162,10 @@ class RemoteTargetController(
 
     suspend fun pair(host: String, pairPort: Int, code: String, connectPort: Int?): JSONObject = opMutex.withLock {
         val h = requireRemoteHost(host)
-        require(pairPort in 1..65535) { "Port pairing tidak valid" }
+        require(pairPort in 1..65535) { "Port pairing nggak valid" }
         val cleanCode = PairingLogic.sanitizePairingCode(code)
         require(cleanCode.length == 6) { "Kode pairing harus 6 digit" }
-        if (connectPort != null) require(connectPort in 1..65535) { "Port koneksi tidak valid" }
+        if (connectPort != null) require(connectPort in 1..65535) { "Port koneksi nggak valid" }
 
         dropActive()
         remoteAdb.pairDevice(h, pairPort, cleanCode).getOrThrow()
@@ -182,7 +182,7 @@ class RemoteTargetController(
             } else {
                 remoteAdb.connectManual(h, port).onFailure { e ->
                     throw IllegalStateException(
-                        "Pairing berhasil, tetapi gagal tersambung ke $h:$port (${e.message}). " +
+                        "Pairing berhasil, tapi gagal tersambung ke $h:$port (${e.message}). " +
                             "Pakai \"Sambung langsung\" dengan port koneksi dari layar Wireless debugging.",
                     )
                 }
@@ -194,7 +194,7 @@ class RemoteTargetController(
 
     suspend fun connect(host: String, port: Int): JSONObject = opMutex.withLock {
         val h = requireRemoteHost(host)
-        require(port in 1..65535) { "Port koneksi tidak valid" }
+        require(port in 1..65535) { "Port koneksi nggak valid" }
         dropActive()
         remoteAdb.connectManual(h, port).getOrThrow()
         JSONObject().put("target", identifyAndActivate(h, port, expectedSerial = null))
@@ -234,7 +234,7 @@ class RemoteTargetController(
      */
     fun bundleFor(targetId: String, requireConnected: Boolean = true): Bundle {
         val serial = parseTargetId(targetId)
-            ?: throw IllegalArgumentException("Target tidak valid: $targetId")
+            ?: throw IllegalArgumentException("Target nggak valid: $targetId")
         val act = active
         if (act == null || act.serial != serial || (requireConnected && !remoteAdb.isConnected)) {
             throw IllegalStateException(MSG_TARGET_LOST)
@@ -280,7 +280,7 @@ class RemoteTargetController(
 
     private fun requireRemoteHost(host: String): String {
         val h = PairingLogic.buildRemoteHostCandidates(host).firstOrNull()
-            ?: throw IllegalArgumentException("Alamat IP HP lain tidak valid.")
+            ?: throw IllegalArgumentException("Alamat IP HP lain nggak valid.")
         if (isSelfHost(h, AdbLanScanner.localInterfaceIps())) {
             throw IllegalArgumentException(MSG_SELF_HOST_BLOCKED)
         }
@@ -435,7 +435,7 @@ class RemoteTargetController(
 
     companion object {
         const val MSG_TARGET_LOST = "HP lain terputus atau berbeda. Sambungkan ulang dari tab Koneksi."
-        const val MSG_SELF_HOST_BLOCKED = "Alamat IP ini milik HP sendiri. Gunakan tab Koneksi biasa untuk mengendalikan HP ini."
+        const val MSG_SELF_HOST_BLOCKED = "Alamat IP ini milik HP sendiri. Pakai tab Koneksi biasa buat ngatur HP ini."
         private const val PREFS_NAME = "kodok_remote_targets"
         private const val KEY_KNOWN = "known"
         private const val MAX_KNOWN = 20

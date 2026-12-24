@@ -97,7 +97,7 @@ class AutopilotStore(private val file: File) {
         }
 
     fun deleteProfile(id: String): AutopilotData = mutate(true) { d ->
-        if (d.profiles.none { it.id == id }) throw IllegalArgumentException("Profil tidak ditemukan")
+        if (d.profiles.none { it.id == id }) throw IllegalArgumentException("Profil nggak ketemu")
         d.copy(
             profiles = d.profiles.filter { it.id != id },
             rules = d.rules.map { if (it.action.profileId == id) it.copy(enabled = false) else it },
@@ -115,14 +115,14 @@ class AutopilotStore(private val file: File) {
     }
 
     fun deleteRule(id: String): AutopilotData = mutate(true) { d ->
-        if (d.rules.none { it.id == id }) throw IllegalArgumentException("Aturan tidak ditemukan")
+        if (d.rules.none { it.id == id }) throw IllegalArgumentException("Aturan nggak ketemu")
         d.copy(rules = d.rules.filter { it.id != id })
     }
 
     fun setTile(slot: Int, profileId: String?): AutopilotData = mutate(true) { d ->
         if (slot !in 1..3) throw IllegalArgumentException("Slot tile harus 1-3")
         if (profileId != null && d.profiles.none { it.id == profileId }) {
-            throw IllegalArgumentException("Profil tidak ditemukan")
+            throw IllegalArgumentException("Profil nggak ketemu")
         }
         d.copy(tiles = d.tiles.mapIndexed { i, v -> if (i == slot - 1) profileId else v })
     }

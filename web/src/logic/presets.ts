@@ -51,20 +51,20 @@ export function parsePresetBundle(rawJson: string): KodokPresetBundle {
   try {
     obj = JSON.parse(rawJson);
   } catch {
-    throw new Error('Format JSON tidak valid.');
+    throw new Error('Format JSON-nya salah.');
   }
   if (!obj || typeof obj !== 'object') {
-    throw new Error('Struktur preset harus berupa objek JSON.');
+    throw new Error('Isi preset harus objek JSON.');
   }
   const rec = obj as Record<string, unknown>;
   if (rec.version !== 1 || typeof rec.name !== 'string') {
-    throw new Error('Versi atau nama preset tidak didukung.');
+    throw new Error('Versi atau nama preset nggak didukung.');
   }
 
   if (Array.isArray(rec.debloatPackages)) {
     for (const pkg of rec.debloatPackages) {
       if (typeof pkg !== 'string' || !PKG_REGEX.test(pkg)) {
-        throw new Error(`Nama paket tidak valid dalam preset: ${String(pkg)}`);
+        throw new Error(`Ada nama paket yang salah di preset: ${String(pkg)}`);
       }
     }
   }
@@ -72,11 +72,11 @@ export function parsePresetBundle(rawJson: string): KodokPresetBundle {
   if (rec.dumbphone && typeof rec.dumbphone === 'object') {
     const dp = rec.dumbphone as Record<string, unknown>;
     if (!Array.isArray(dp.whitelistPackages)) {
-      throw new Error('whitelistPackages harus berupa array.');
+      throw new Error('whitelistPackages harus array.');
     }
     for (const pkg of dp.whitelistPackages) {
       if (typeof pkg !== 'string' || !PKG_REGEX.test(pkg)) {
-        throw new Error(`Nama paket whitelist tidak valid: ${String(pkg)}`);
+        throw new Error(`Nama paket whitelist salah: ${String(pkg)}`);
       }
     }
   }

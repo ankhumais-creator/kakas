@@ -175,7 +175,7 @@ object InstallerLogic {
             return InstallOutcome(false, null, installErrorMessage(null, err.removePrefix("Error:").trim()))
         }
         val raw = lines.joinToString(" ").take(300)
-        return InstallOutcome(false, null, if (raw.isEmpty()) "Tidak ada respons dari perintah pemasangan" else raw)
+        return InstallOutcome(false, null, if (raw.isEmpty()) "Nggak ada respons dari perintah pemasangan" else raw)
     }
 
     fun installErrorMessage(code: String?, raw: String): String {
@@ -184,19 +184,19 @@ object InstallerLogic {
             c == "INSTALL_FAILED_USER_RESTRICTED" ->
                 "HyperOS memblokir pemasangan lewat ADB. Nyalakan 'Instal via USB' di Opsi Pengembang (perlu akun Mi), lalu coba lagi."
             c == "INSTALL_FAILED_VERSION_DOWNGRADE" ->
-                "Versi lebih lama dari yang terpasang. Aktifkan 'Izinkan downgrade' (biasanya hanya berhasil untuk app debuggable)."
+                "Versi lebih lama dari yang terpasang. Aktifkan 'Izinkan downgrade' (biasanya cuma berhasil buat app debuggable)."
             c == "INSTALL_FAILED_UPDATE_INCOMPATIBLE" || c == "INSTALL_FAILED_SHARED_USER_INCOMPATIBLE" ->
-                "Tanda tangan berbeda dengan app yang terpasang. Uninstall app lama dulu (data app akan hilang), lalu pasang lagi."
+                "Tanda tangan berbeda dengan app yang terpasang. Uninstall app lama dulu (data app bakal hilang), lalu pasang lagi."
             c == "INSTALL_FAILED_DEPRECATED_SDK_VERSION" ->
-                "App terlalu lama untuk Android ini (targetSdk lama). Kakas sudah mencoba bypass; kalau tetap gagal, ROM memblokirnya."
+                "App terlalu lama buat Android ini (targetSdk lama). Kakas sudah mencoba bypass; kalau tetap gagal, ROM memblokirnya."
             c == "INSTALL_FAILED_NO_MATCHING_ABIS" ->
-                "Arsitektur CPU app tidak cocok dengan HP ini (ABI tidak didukung)."
+                "Arsitektur CPU app nggak cocok dengan HP ini (ABI nggak didukung)."
             c == "INSTALL_FAILED_INSUFFICIENT_STORAGE" ->
-                "Penyimpanan HP tidak cukup untuk memasang app ini."
+                "Penyimpanan HP nggak cukup buat memasang app ini."
             c == "INSTALL_FAILED_MISSING_SPLIT" ->
-                "Split yang dibutuhkan app tidak lengkap di paket ini."
+                "Split yang dibutuhkan app nggak lengkap di paket ini."
             c == "INSTALL_FAILED_INVALID_APK" || c.startsWith("INSTALL_PARSE_FAILED") ->
-                "File APK tidak valid atau rusak ($c)."
+                "File APK nggak valid atau rusak ($c)."
             c == "INSTALL_FAILED_ABORTED" || c.contains("VERIFICATION") ->
                 "Dibatalkan atau ditolak Play Protect / konfirmasi HyperOS."
             raw.isNotBlank() -> raw.trim().take(300)

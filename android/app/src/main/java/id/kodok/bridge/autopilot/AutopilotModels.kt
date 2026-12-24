@@ -96,7 +96,7 @@ object AutopilotCodec {
                 val arr = o.optJSONArray("days") ?: JSONArray()
                 val days = buildList { for (i in 0 until arr.length()) add(arr.getInt(i)) }
                 if (days.any { it !in 1..7 }) invalid("Hari harus 1 (Senin) sampai 7 (Minggu)")
-                if (days.toSet().size != days.size) invalid("Hari tidak boleh duplikat")
+                if (days.toSet().size != days.size) invalid("Hari nggak boleh duplikat")
                 AutopilotTrigger.Time(hour, minute, days.sorted())
             }
             "battery_below" -> {
@@ -109,10 +109,10 @@ object AutopilotCodec {
                 "stop" -> AutopilotTrigger.Charging(false)
                 else -> invalid("Status pengisian daya harus 'start' atau 'stop'")
             }
-            else -> invalid("Jenis pemicu tidak dikenal")
+            else -> invalid("Jenis pemicu nggak dikenal")
         }
     } catch (e: JSONException) {
-        invalid("Format pemicu tidak valid")
+        invalid("Format pemicu nggak valid")
     }
 
     fun actionToJson(a: AutopilotAction): JSONObject = JSONObject().apply {
@@ -122,11 +122,11 @@ object AutopilotCodec {
 
     fun parseAction(o: JSONObject): AutopilotAction {
         val pid = o.optString("profileId", "")
-        if (pid.isBlank()) invalid("Profil untuk aksi wajib dipilih")
+        if (pid.isBlank()) invalid("Profil buat aksi wajib dipilih")
         return when (o.optString("type")) {
             "apply_profile" -> AutopilotAction.ApplyProfile(pid)
             "rollback_profile" -> AutopilotAction.RollbackProfile(pid)
-            else -> invalid("Jenis aksi tidak dikenal")
+            else -> invalid("Jenis aksi nggak dikenal")
         }
     }
 
@@ -142,7 +142,7 @@ object AutopilotCodec {
         if (!o.has("id") || o.isNull("id")) return null
         val id = o.optString("id", "")
         if (id.isEmpty()) return null
-        if (!ID_REGEX.matches(id)) invalid("ID tidak valid")
+        if (!ID_REGEX.matches(id)) invalid("ID nggak valid")
         return id
     }
 
@@ -155,7 +155,7 @@ object AutopilotCodec {
             val ops = buildList {
                 for (i in 0 until arr.length()) {
                     val raw = arr.getJSONObject(i)
-                    val parsed = SafetyGuard.parseOperation(raw) ?: invalid("Operasi ke-${i + 1} tidak dikenali")
+                    val parsed = SafetyGuard.parseOperation(raw) ?: invalid("Operasi ke-${i + 1} nggak dikenali")
                     val check = SafetyGuard.validate(parsed, emptySet())
                     if (!check.allowed) invalid(check.reason ?: "Operasi ke-${i + 1} ditolak")
                     add(JSONObject(raw.toString()))
@@ -168,7 +168,7 @@ object AutopilotCodec {
                 createdAt = existing?.createdAt ?: nowMillis,
             )
         } catch (e: JSONException) {
-            invalid("Format profil tidak valid")
+            invalid("Format profil nggak valid")
         }
     }
 
@@ -177,7 +177,7 @@ object AutopilotCodec {
             val name = parseName(o)
             val trigger = parseTrigger(o.optJSONObject("trigger") ?: invalid("Pemicu wajib diisi"))
             val action = parseAction(o.optJSONObject("action") ?: invalid("Aksi wajib diisi"))
-            if (profiles.none { it.id == action.profileId }) invalid("Profil untuk aksi tidak ditemukan")
+            if (profiles.none { it.id == action.profileId }) invalid("Profil buat aksi nggak ketemu")
             if (!o.has("enabled")) invalid("Status aktif wajib diisi")
             return AutopilotRule(
                 id = existing?.id ?: parseId(o) ?: UUID.randomUUID().toString(),
@@ -189,7 +189,7 @@ object AutopilotCodec {
                 lastResult = existing?.lastResult,
             )
         } catch (e: JSONException) {
-            invalid("Format aturan tidak valid")
+            invalid("Format aturan nggak valid")
         }
     }
 

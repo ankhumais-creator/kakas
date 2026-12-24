@@ -52,6 +52,8 @@ import { SnapshotsTab } from '../components/SnapshotsTab';
 import { DmBadge, DmButton, DmCard, cn } from '../components/ui/Primitives';
 import { AdBlockTab } from '../components/AdBlockTab';
 import { AppDetailSheet } from '../components/AppDetailSheet';
+import { PopupDonasi } from '../components/PopupDonasi';
+import { pantauPerintah } from '../logic/donasi';
 import { type BloatwareCatalogItem, buildDebloatOperations } from '../logic/optimizer';
 import { type DozeMode, DOZE_MODE_LABELS, dozeModeFromState, dozeModeOps } from '../logic/autopilot';
 import { compareVersions, fetchLatest, type LatestRelease } from '../logic/updateCheck';
@@ -105,9 +107,20 @@ interface AppMainProps {
   onSwitchTarget: (info: RemoteTargetInfo) => void;
   onTargetUpdate: (info: RemoteTargetInfo) => void;
   onBackToLocal: () => void;
+  /** Popup donasi sudah ditutup pada pembukaan aplikasi ini. */
+  donasiSelesai: boolean;
+  onDonasiSelesai: () => void;
 }
 
-function AppMain({ target, notice, onSwitchTarget, onTargetUpdate, onBackToLocal }: AppMainProps) {
+function AppMain({
+  target,
+  notice,
+  onSwitchTarget,
+  onTargetUpdate,
+  onBackToLocal,
+  donasiSelesai,
+  onDonasiSelesai,
+}: AppMainProps) {
   const isRemote = target !== null;
   const [tab, setTab] = useState<TabId>('connection');
   const [status, setStatus] = useState<BridgeStatusResult | null>(null);
@@ -267,7 +280,7 @@ function AppMain({ target, notice, onSwitchTarget, onTargetUpdate, onBackToLocal
   const executeProfile = useCallback(
     async (params: ProfileApplyParams, _summary: string) => {
       if (params.operations.length === 0) {
-        showToast('err', 'Pilih minimal satu item terlebih dahulu.');
+        showToast('err', 'Pilih minimal satu item dulu.');
         return;
       }
 
@@ -522,7 +535,7 @@ function AppMain({ target, notice, onSwitchTarget, onTargetUpdate, onBackToLocal
     <div className="dm-dot-canvas min-h-screen text-ink">
       {transport.kind === 'preview' && (
         <div className="border-b border-warn/60 bg-warn-tint px-4 py-2 text-center text-xs font-bold text-warn-ink">
-          Mode pratinjau tampilan. Buka dari aplikasi Kakas di HP.
+          Mode pratinjau. Buka lewat aplikasi Kakas di HP.
         </div>
       )}
 
@@ -584,7 +597,7 @@ function AppMain({ target, notice, onSwitchTarget, onTargetUpdate, onBackToLocal
         {updateInfo && (
           <DmCard tone="lime" className="mb-4 flex flex-wrap items-center justify-between gap-2 p-3">
             <span className="text-xs leading-relaxed text-brand-ink">
-              Kakas v{updateInfo.latest} tersedia (terpasang v{updateInfo.installed})
+              Ada Kakas v{updateInfo.latest} (terpasang v{updateInfo.installed})
             </span>
             <div className="flex items-center gap-1.5">
               {updateInfo.url && (
@@ -883,6 +896,22 @@ function AppMain({ target, notice, onSwitchTarget, onTargetUpdate, onBackToLocal
         onDismissResults={() => setInstallRun(null)}
       />
 
+      {!isRemote && !donasiSelesai && (
+        <PopupDonasi
+          siap={
+            status !== null &&
+            status.state !== 'pairing' &&
+            !busyAction &&
+            !loadingInventory &&
+            !loadingDiag &&
+            !installBusy &&
+            !installSheetOpen &&
+            detailTarget === null
+          }
+          sembunyikan={status?.state === 'pairing' || installBusy || installSheetOpen}
+          onSelesai={onDonasiSelesai}
+        />
+      )}
     </div>
   );
 }
@@ -899,6 +928,11 @@ export function AppKakas() {
   const [confirmSummary, setConfirmSummary] = useState<string | null>(null);
   const targetRef = useRef<RemoteTargetInfo | null>(null);
   const confirmResolveRef = useRef<((ok: boolean) => void) | null>(null);
+
+  const [donasiSelesai, setDonasiSelesai] = useState(false);
+  const selesaiDonasi = useCallback(() => setDonasiSelesai(true), []);
+  // Sebelum AppMain dirender, supaya perintah pertamanya ikut terhitung.
+  pantauPerintah(getKodokTransport());
 
   // Target RPC harus benar sebelum AppMain dirender (dan efek-efeknya jalan).
   setRpcTarget(targetId);
@@ -925,7 +959,7 @@ export function AppKakas() {
     setTarget(next);
     // Tersambung lagi setelah putus: muat ulang semua data dari HP lain.
     if (prev && prev.id === next.id && prev.state === 'disconnected' && next.state === 'connected') {
-      setNotice(`Tersambung kembali ke ${targetDisplayName(next)}`);
+      setNotice(`Tersambung lagi ke ${targetDisplayName(next)}`);
       setEpoch((e) => e + 1);
     }
   }, []);
@@ -979,6 +1013,8 @@ export function AppKakas() {
           onSwitchTarget={switchTarget}
           onTargetUpdate={updateTarget}
           onBackToLocal={backToLocal}
+          donasiSelesai={donasiSelesai}
+          onDonasiSelesai={selesaiDonasi}
         />
         <RemoteConfirmSheet target={target} summary={confirmSummary} onResolve={resolveConfirm} />
       </LazyMotion>

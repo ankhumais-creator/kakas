@@ -122,7 +122,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     if (revertCountdown <= 0) {
       setRevertCountdown(null);
       void KodokApi.displayGet().then(setDisplayMetrics).catch(() => {});
-      onActionError('Waktu konfirmasi habis — DPI otomatis dikembalikan ke kondisi semula.');
+      onActionError('Waktunya habis. DPI otomatis dibalikin ke awal.');
       return;
     }
     const timer = window.setTimeout(
@@ -164,7 +164,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       const res = await KodokApi.displayReset();
       setDisplayMetrics(res);
       setRevertCountdown(null);
-      onActionSuccess('Resolusi & DPI dikembalikan ke ukuran pabrik.');
+      onActionSuccess('Resolusi & DPI dibalikin ke ukuran pabrik.');
     } catch (e) {
       if (!isSilentRpcError(e)) onActionError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -218,7 +218,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     try {
       const ops = buildOps();
       if (ops.length === 0) {
-        onActionError('Pilih minimal satu item terlebih dahulu.');
+        onActionError('Pilih minimal satu item dulu.');
         return;
       }
       await onCaptureBaseline();
@@ -356,8 +356,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       confirmVariant: 'primary',
       description: (n) => (
         <span>
-          Membekukan <strong className="text-warn-ink">{n} paket</strong> tanpa menghapus data.
-          Snapshot otomatis dibuat.
+          Bekukan <strong className="text-warn-ink">{n} paket</strong> tanpa hapus data. Snapshot otomatis dibuat.
         </span>
       ),
     },
@@ -369,11 +368,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       confirmVariant: 'danger',
       description: (n) => (
         <span>
-          Menghapus <strong className="text-danger-ink">{n} paket</strong> untuk User 0 lewat{' '}
-          <code>pm uninstall -k --user 0</code>. Snapshot otomatis dibuat dan aplikasi bawaan tetap
-          dapat dikembalikan lewat tombol <strong>Pulihkan</strong> atau tab <strong>Snapshot</strong>
-          . Pada Android 17+ tanpa root, aplikasi bawaan sistem otomatis dialihkan ke{' '}
-          <strong>Bekukan</strong> (<code>disable-user</code> / <code>suspend</code>).
+          Hapus <strong className="text-danger-ink">{n} paket</strong> buat User 0 lewat{' '} <code>pm uninstall -k --user 0</code>. Snapshot otomatis dibuat. Aplikasi bawaan tetap bisa dibalikin lewat tombol <strong>Pulihkan</strong> atau tab <strong>Snapshot</strong>. Di Android 17+ tanpa root, aplikasi sistem otomatis dialihkan ke{' '} <strong>Bekukan</strong> (<code>disable-user</code> / <code>suspend</code>).
         </span>
       ),
     },
@@ -385,7 +380,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       confirmVariant: 'primary',
       description: (n) => (
         <span>
-          Memulihkan <strong className="text-ok-ink">{n} paket</strong> ke kondisi aktif.
+          Pulihkan <strong className="text-ok-ink">{n} paket</strong> biar aktif lagi.
         </span>
       ),
     },
@@ -397,8 +392,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       confirmVariant: 'amber',
       description: (n) => (
         <span>
-          Mengunci <strong className="text-warn-ink">{n} aplikasi</strong> ke bucket restricted dan
-          mencabut izin RUN_ANY_IN_BACKGROUND + WAKE_LOCK.
+          Kunci <strong className="text-warn-ink">{n} aplikasi</strong> ke bucket restricted dan cabut izin RUN_ANY_IN_BACKGROUND + WAKE_LOCK.
         </span>
       ),
     },
@@ -410,8 +404,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       confirmVariant: 'primary',
       description: (n) => (
         <span>
-          Mengompilasi <strong className="text-brand-ink">{n} aplikasi</strong> dengan mode{' '}
-          <code>{compileMode}</code>.
+          Kompilasi <strong className="text-brand-ink">{n} aplikasi</strong> pakai mode{' '} <code>{compileMode}</code>.
         </span>
       ),
     },
@@ -459,7 +452,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
         <DmCard className="space-y-3">
           <DmSectionHeader
             title={`Debloat pintar (${matchedBloat.length})`}
-            subtitle="Bekukan (nonaktifkan) aplikasi, atau uninstall untuk User 0 lewat pm uninstall -k --user 0. Hasil uninstall tetap bisa dipulihkan."
+            subtitle="Bekukan (matikan) aplikasi, atau uninstall buat User 0 lewat pm uninstall -k --user 0. Tetap bisa dipulihkan."
             right={
               <DmButton
                 type="button"
@@ -481,21 +474,14 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
             <div className="flex items-start gap-2 rounded-2xl border border-warn/50 bg-warn-tint p-3 text-xs leading-relaxed text-warn-ink">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                <strong>Info Android 17:</strong> Android 17 membatasi uninstall aplikasi sistem
-                tanpa root (<code>only root can delete system app for a particular user</code>).
-                Kakas otomatis mengalihkannya ke <strong>Bekukan</strong> (<code>disable-user</code>{' '}
-                → <code>suspend</code> di HyperOS) dengan rollback 1-klik lewat Snapshot.
+                <strong>Info Android 17:</strong> Android 17 batasi uninstall aplikasi sistem tanpa root (<code>only root can delete system app for a particular user</code>). Kakas otomatis alihkan ke <strong>Bekukan</strong> (<code>disable-user</code>{' '} → <code>suspend</code> di HyperOS), bisa dibalikin 1 klik lewat Snapshot.
               </span>
             </div>
           ) : (
             <div className="flex items-start gap-2 rounded-2xl border border-line bg-well p-2.5 text-[11px] leading-relaxed text-muted-2">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
               <span>
-                <strong className="text-ink">Info Android 17 / HyperOS 4:</strong> Jika OS menolak
-                uninstall aplikasi sistem tanpa root (
-                <code>only root can delete system app for a particular user</code>), Kakas otomatis
-                mengalihkannya ke <strong className="text-ink">Bekukan</strong> (
-                <code>disable-user</code> → <code>suspend</code> di HyperOS) dengan rollback 1-klik.
+                <strong className="text-ink">Info Android 17 / HyperOS 4:</strong> Kalau OS tolak uninstall aplikasi sistem tanpa root ( <code>only root can delete system app for a particular user</code>), Kakas otomatis alihkan ke <strong className="text-ink">Bekukan</strong> ( <code>disable-user</code> → <code>suspend</code> di HyperOS), bisa dibalikin 1 klik.
               </span>
             </div>
           )}
@@ -526,8 +512,8 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                 )}
                 <span>
                   {packages.length === 0
-                    ? 'Hubungkan HP lewat ADB dulu untuk memindai bloatware yang terpasang.'
-                    : 'Tidak ada paket pada kategori ini.'}
+                    ? 'Sambung HP lewat ADB dulu buat pindai bloatware yang terpasang.'
+                    : 'Nggak ada paket di kategori ini.'}
                 </span>
               </div>
             ) : (
@@ -623,14 +609,14 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
         <DmCard className="space-y-3">
           <DmSectionHeader
             title="Kontrol background & baterai"
-            subtitle="Aplikasi terpilih dikunci ke bucket restricted, dan izin RUN_ANY_IN_BACKGROUND serta WAKE_LOCK dicabut."
+            subtitle="Aplikasi terpilih dikunci ke bucket restricted. Izin RUN_ANY_IN_BACKGROUND dan WAKE_LOCK dicabut."
           />
 
           <div className="rounded-2xl border border-warn/40 bg-warn-tint p-3 text-xs text-warn-ink">
             <div className="flex items-start gap-2">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Sebaiknya jangan diterapkan ke WhatsApp, Telegram, atau aplikasi alarm jika kamu butuh notifikasi langsung.
+                Jangan dipakai buat WhatsApp, Telegram, atau alarm kalau kamu butuh notifikasi langsung.
               </span>
             </div>
           </div>
@@ -703,7 +689,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
           <DmCard className="space-y-3">
             <DmSectionHeader
               title="Kompilasi ART / AOT"
-              subtitle="Mengompilasi aplikasi prioritas ke kode native sebelum dibuka."
+              subtitle="Kompilasi aplikasi prioritas ke kode native sebelum dibuka."
               right={<Sparkles className="h-4 w-4 text-brand-ink" />}
             />
 
@@ -913,7 +899,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
               >
                 <div className="text-xs font-semibold text-ink">Matikan (off)</div>
                 <div className="mt-1 text-[11px] text-muted">
-                  Kembali memakai DNS standar operator/router.
+                  Balik pakai DNS standar operator/router.
                 </div>
               </button>
             </div>
@@ -985,7 +971,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
           <DmCard className="space-y-3">
             <DmSectionHeader
               title="DPI & resolusi"
-              subtitle="Jika tidak dikonfirmasi dalam 15 detik, Kakas otomatis mengembalikan DPI awal agar layar tidak macet."
+              subtitle="Kalau nggak dikonfirmasi dalam 15 detik, Kakas balikin DPI awal biar layar nggak macet."
               right={
                 displayMetrics ? (
                   <DmBadge tone="neutral">
@@ -1049,7 +1035,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
           <DmCard className="space-y-3">
             <DmSectionHeader
               title="Anti-iklan & telemetri sistem"
-              subtitle="Kurangi iklan sistem dan saran jaringan otomatis; opsi OEM dilabeli secara terpisah."
+              subtitle="Kurangi iklan sistem dan saran jaringan otomatis. Opsi merek HP dilabeli terpisah."
             />
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded-2xl border border-line bg-well p-3 text-xs">
@@ -1060,7 +1046,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   </DmBadge>
                 </div>
                 <p className="mt-1 text-[11px] text-muted">
-                  Menonaktifkan <code>network_recommendations_enabled</code>.
+                  Matikan <code>network_recommendations_enabled</code>.
                 </p>
                 <div className="mt-2.5 flex gap-2">
                   <DmButton
@@ -1090,7 +1076,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                         'ad_netrec_on',
                         'Aktifkan rekomendasi jaringan',
                         () => buildAdTelemetryOperations('universal', false),
-                        () => 'Rekomendasi jaringan dikembalikan.',
+                        () => 'Rekomendasi jaringan dibalikin.',
                       )
                     }
                   >
@@ -1105,7 +1091,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   <DmBadge tone="amber">Khusus Xiaomi / HyperOS</DmBadge>
                 </div>
                 <p className="mt-1 text-[11px] text-muted">
-                  Mengatur <code>personalized_ad_enabled=0</code> pada Xiaomi/POCO/Redmi.
+                  Atur <code>personalized_ad_enabled=0</code> buat Xiaomi/POCO/Redmi.
                 </p>
                 <div className="mt-2.5 flex gap-2">
                   <DmButton
@@ -1135,7 +1121,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                         'ad_miui_on',
                         'Aktifkan Personalized Ads HyperOS',
                         () => buildAdTelemetryOperations('xiaomi_hyperos', false),
-                        () => 'Iklan personalisasi HyperOS dikembalikan.',
+                        () => 'Iklan personalisasi HyperOS dibalikin.',
                       )
                     }
                   >
@@ -1150,7 +1136,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
             open={revertCountdown !== null}
             onClose={() => void resetDisplay()}
             title="Konfirmasi DPI baru"
-            badge={`Kembali otomatis ${revertCountdown ?? 0} dtk`}
+            badge={`Balik otomatis ${revertCountdown ?? 0} dtk`}
             tone="amber"
             footer={
               <>
@@ -1173,8 +1159,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
               </>
             }
           >
-            DPI akan dikembalikan otomatis ke setelan pabrik dalam{' '}
-            <strong className="text-warn-ink">{revertCountdown} detik</strong>.
+            DPI bakal dibalikin otomatis ke setelan pabrik dalam{' '} <strong className="text-warn-ink">{revertCountdown} detik</strong>.
           </DmBottomSheet>
         </div>
       )}

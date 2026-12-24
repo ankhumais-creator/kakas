@@ -65,7 +65,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             Toast.makeText(
                 this,
-                "Izin notifikasi diperlukan untuk input 6 digit kode pairing.",
+                "Izin notifikasi diperlukan buat input 6 digit kode pairing.",
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -285,7 +285,7 @@ class MainActivity : AppCompatActivity() {
                     fallbackTriggered = true
                     Toast.makeText(
                         this@MainActivity,
-                        "Koneksi LAN Dev gagal — memakai UI offline APK",
+                        "Koneksi LAN Dev gagal — pakai UI offline APK",
                         Toast.LENGTH_SHORT,
                     ).show()
                     view.loadUrl("https://$BUNDLED_DOMAIN/index.html")

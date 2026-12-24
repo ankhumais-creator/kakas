@@ -412,9 +412,9 @@ class ProfileExecutor(
     ): RollbackSummary = executionMutex.withLock {
         verifySession()
         val targetId = snapshotId ?: store.getActiveSnapshotId()
-            ?: throw IllegalStateException("Tidak ada snapshot aktif untuk dipulihkan.")
+            ?: throw IllegalStateException("Nggak ada snapshot aktif buat dipulihkan.")
         val snapshot = store.load(targetId)
-            ?: throw IllegalStateException("File snapshot $targetId tidak ditemukan.")
+            ?: throw IllegalStateException("File snapshot $targetId nggak ketemu.")
 
         val results = mutableListOf<OpExecutionResult>()
         var restored = 0
@@ -824,14 +824,14 @@ class ProfileExecutor(
                             val blocked = (disObj?.miuiSecurityBlocked == true) || (susObj?.miuiSecurityBlocked == true)
                             return PackageMutationOutcome(
                                 success = false,
-                                error = "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga menolak pembekuan otomatis untuk paket ini.",
+                                error = "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga menolak pembekuan otomatis buat paket ini.",
                                 miuiSecurityBlocked = blocked,
                             )
                         }
 
                         return PackageMutationOutcome(
                             success = false,
-                            error = "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga menolak pembekuan otomatis untuk paket ini.",
+                            error = "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga menolak pembekuan otomatis buat paket ini.",
                             miuiSecurityBlocked = true,
                         )
                     }
@@ -888,7 +888,7 @@ class ProfileExecutor(
                     )
                 }
 
-                else -> throw IllegalArgumentException("Operasi paket tidak didukung oleh fallback: $op")
+                else -> throw IllegalArgumentException("Operasi paket nggak didukung oleh fallback: $op")
             }
         }
 

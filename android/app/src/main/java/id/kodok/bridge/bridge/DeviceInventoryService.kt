@@ -360,7 +360,7 @@ class DeviceInventoryService(
 
     suspend fun collectGfxInfo(packageName: String): JSONObject {
         require(SafetyGuard.isValidPackageName(packageName)) {
-            "Nama paket tidak valid: $packageName"
+            "Nama paket nggak valid: $packageName"
         }
         val raw = adb.exec("dumpsys gfxinfo $packageName", detectMiuiBlock = false).stdout
         val stats = DumpsysParser.parseGfxInfo(packageName, raw)
@@ -447,14 +447,14 @@ class DeviceInventoryService(
 
     suspend fun extractApk(packageName: String): JSONObject {
         require(SafetyGuard.isValidPackageName(packageName)) {
-            "Nama paket tidak valid: $packageName"
+            "Nama paket nggak valid: $packageName"
         }
         val pathsRaw = adb.exec("pm path $packageName", detectMiuiBlock = false).stdout
         val apkPaths = pathsRaw.lineSequence()
             .map { it.removePrefix("package:").trim() }
             .filter { it.isNotEmpty() }
             .toList()
-        require(apkPaths.isNotEmpty()) { "Path APK tidak ditemukan untuk $packageName" }
+        require(apkPaths.isNotEmpty()) { "Path APK nggak ketemu buat $packageName" }
 
         val outDir = "/sdcard/Download/Kakas/$packageName"
         val copyCmd = buildString {
@@ -662,7 +662,7 @@ class DeviceInventoryService(
                         }
                         val (label, desc) = when (path) {
                             "/sdcard/DCIM/.thumbnails", "/sdcard/Pictures/.thumbnails" ->
-                                "Cache Thumbnail Galeri" to "Cache pratinjau foto (.thumbnails); foto asli tidak tersentuh."
+                                "Cache Thumbnail Galeri" to "Cache pratinjau foto (.thumbnails); foto asli nggak tersentuh."
                             "/sdcard/MxPlayerAd" ->
                                 "Folder Iklan MX Player" to "Cache aset iklan yang dibuat oleh MX Player."
                             "/sdcard/.SHAREit" ->
@@ -741,7 +741,7 @@ class DeviceInventoryService(
                         put("category", "orphans")
                         put("scope", "universal")
                         put("sizeKb", kb)
-                        put("description", "Sisa data aplikasi yang sudah tidak terpasang di HP.")
+                        put("description", "Sisa data aplikasi yang sudah nggak terpasang di HP.")
                     })
                 }
             }
@@ -880,7 +880,7 @@ class DeviceInventoryService(
 
     suspend fun inspectPackage(packageName: String): JSONObject = withContext(Dispatchers.IO) {
         val pkg = packageName.trim()
-        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket tidak valid: $pkg" }
+        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
         if (isRemote) return@withContext inspectRemotePackage(pkg)
 
         val pm = context.packageManager

@@ -76,7 +76,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
       await navigator.clipboard.writeText(value);
       onActionSuccess(successLabel);
     } catch {
-      onActionError('Papan klip tidak tersedia di browser ini.');
+      onActionError('Nggak bisa menyalin otomatis. Salin manual aja.');
     }
   };
 
@@ -146,7 +146,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
               <p className="mt-1 text-xs text-muted">
                 {isConnected && status?.host
                   ? `${status.host}${status.port ? `:${status.port}` : ' (TLS otomatis)'} · Tanpa root (UID 2000)`
-                  : 'Aktifkan Debugging nirkabel untuk memberi kendali lokal ke Kakas.'}
+                  : 'Nyalakan Debugging nirkabel biar Kakas bisa jalan di HP ini.'}
               </p>
             </div>
           </div>
@@ -203,8 +203,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                 <DmBadge tone="amber">Xiaomi / HyperOS</DmBadge>
               </div>
               <p className="mt-1.5 text-muted-2">
-                Agar perintah ubah setting dan pembekuan aplikasi tidak ditolak sistem MIUI/HyperOS, pastikan di{' '}
-                <span className="font-semibold text-warn-ink">Opsi Developer</span> kamu menyalakan:
+                Biar perintah nggak ditolak MIUI/HyperOS, pastikan di{' '} <span className="font-semibold text-warn-ink">Opsi Developer</span> kamu sudah nyalakan:
               </p>
               <ul className="mt-1.5 list-inside list-disc space-y-1 text-ink">
                 <li>Wireless debugging (Debugging nirkabel)</li>
@@ -222,10 +221,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             <div>
               <p className="font-dot text-sm text-ink">Info Android 17 (tanpa root)</p>
               <p className="mt-1 text-muted-2">
-                Android 17 membatasi uninstall aplikasi partisi sistem tanpa root. Saat kamu memakai{' '}
-                <strong className="text-ink">Uninstall</strong> pada aplikasi sistem, Kakas
-                otomatis mengalihkannya ke <strong className="text-ink">Bekukan</strong> (
-                <code>disable-user</code> / <code>suspend</code>) dan tetap bisa dipulihkan 1-klik.
+                Android 17 membatasi uninstall aplikasi sistem tanpa root. Kalau kamu pencet{' '} <strong className="text-ink">Uninstall</strong> di aplikasi sistem, Kakas otomatis alihkan ke <strong className="text-ink">Bekukan</strong> ( <code>disable-user</code> / <code>suspend</code>) dan bisa dipulihkan 1 klik.
               </p>
             </div>
           </div>
@@ -299,8 +295,8 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
       {/* Panduan pairing 3 langkah */}
       <DmCard>
         <DmSectionHeader
-          title="Pairing sekali saja, tanpa PC"
-          subtitle="Pairing cukup 1× agar Kakas bisa menjalankan perintah ADB langsung di HP ini, tanpa PC dan tanpa root."
+          title="Pairing sekali aja, tanpa PC"
+          subtitle="Pairing cukup 1× biar Kakas bisa jalankan perintah ADB langsung di HP ini. Tanpa PC dan tanpa root."
         />
         <ol className="mt-3 space-y-2.5 text-xs text-ink-2">
           <li className="flex items-start gap-2.5">
@@ -308,7 +304,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
               1
             </span>
             <span>
-              Tekan tombol <strong className="text-ink">Mulai Pairing</strong> supaya Kakas memantau port pairing &amp; memunculkan notifikasi input kode.
+              Pencet <strong className="text-ink">Mulai Pairing</strong> biar Kakas pantau port pairing &amp; munculkan notifikasi isi kode.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
@@ -337,7 +333,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             onClick={() =>
               void runAction(async () => {
                 await KodokApi.startPairing();
-                onActionSuccess('Layanan pairing aktif. Buka Debugging nirkabel lalu masukkan 6 digit kode di notifikasi.');
+                onActionSuccess('Pairing siap. Buka Debugging nirkabel lalu isi 6 digit kode di notifikasi.');
               })
             }
           >
@@ -384,7 +380,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
               <DmBadge tone="ok">Terdeteksi</DmBadge>
             </div>
             <p className="mt-1 text-[11px] text-muted-2">
-              Cocok untuk layar terbagi atau jendela mengambang, tanpa perlu menarik notifikasi:
+              Cocok buat layar terbagi atau jendela mengambang, nggak perlu tarik notifikasi:
             </p>
             <div className="mt-2 flex gap-2">
               <input
@@ -413,7 +409,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                       onActionSuccess('Pairing & koneksi ADB lokal berhasil!');
                     } else {
                       onActionSuccess(
-                        `Pairing berhasil! Jika belum tersambung otomatis, tekan Sambung ulang atau Sambung manual.${res.connectError ? ` (${res.connectError})` : ''}`,
+                        `Pairing berhasil! Kalau belum nyambung otomatis, pencet Sambung ulang atau Sambung manual.${res.connectError ? ` (${res.connectError})` : ''}`,
                       );
                     }
                   })
@@ -426,9 +422,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
         )}
 
         <div className="mt-3 rounded-2xl border border-line bg-well p-3 text-[11px] leading-relaxed text-muted">
-          <strong className="text-ink">Penting:</strong> Android otomatis mengganti port &amp; 6 digit kode tiap kali pop-up{' '}
-          <em>Pair device with pairing code</em> ditutup. Jika reply notifikasi sering kedaluwarsa di HyperOS/MIUI, buka Pengaturan &amp; Kakas berdampingan lewat{' '}
-          <strong className="text-brand-ink">layar terbagi / jendela mengambang</strong> agar pop-up tetap terbuka, lalu isi kotak Pairing cepat atau cara manual di bawah.
+          <strong className="text-ink">Penting:</strong> Port &amp; 6 digit kode ganti tiap pop-up{' '} <em>Pair device with pairing code</em> ditutup. Kalau reply notifikasi sering kedaluwarsa di HyperOS/MIUI, buka Pengaturan &amp; Kakas bareng lewat{' '} <strong className="text-brand-ink">layar terbagi / jendela mengambang</strong> biar pop-up tetap buka, lalu isi Pairing cepat atau cara manual di bawah.
         </div>
       </DmCard>
 
@@ -439,7 +433,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
           onClick={() => setShowManual((v) => !v)}
           className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-bold text-muted hover:text-ink"
         >
-          <span>Cara manual (IP &amp; port) jika router memblokir mDNS</span>
+          <span>Cara manual (IP &amp; port) kalau router blokir mDNS</span>
           {showManual ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </button>
 
@@ -492,7 +486,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                       onActionSuccess('Pairing & koneksi ADB berhasil!');
                     } else {
                       onActionSuccess(
-                        `Pairing manual berhasil! Tekan Sambung ulang atau Sambung manual jika belum terhubung.${res.connectError ? ` (${res.connectError})` : ''}`,
+                        `Pairing manual berhasil! Pencet Sambung ulang atau Sambung manual kalau belum nyambung.${res.connectError ? ` (${res.connectError})` : ''}`,
                       );
                     }
                   })
@@ -565,7 +559,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
               </h3>
               <p className="mt-1 text-muted">
                 {latestPro?.arm64Url
-                  ? `Kirim tautan unduhan Kakas v${latestPro.version} (ARM64) atau alamat web Kodok App ke HP lain.`
+                  ? `Kirim tautan unduh Kakas v${latestPro.version} (ARM64) atau alamat web Kodok App ke HP lain.`
                   : 'Kirim alamat web Kodok App ke HP lain.'}
               </p>
             </div>

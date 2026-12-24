@@ -245,8 +245,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                 </div>
                 {app.isSystem && (
                   <p className="text-[11px] leading-relaxed text-muted">
-                    Pada Android 17+ tanpa root, Uninstall aplikasi sistem otomatis dialihkan ke
-                    Bekukan agar tetap nonaktif dan bisa dipulihkan.
+                    Di Android 17+ tanpa root, Uninstall aplikasi sistem otomatis dialihkan ke Bekukan. Tetap mati dan bisa dipulihkan.
                   </p>
                 )}
               </>

@@ -19,7 +19,7 @@ object AutopilotNotifications {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_SERVICE, "Autopilot Kakas", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "Layanan latar belakang untuk aturan otomatis dan firewall"
+                description = "Layanan latar belakang buat aturan otomatis dan firewall"
             },
         )
         nm.createNotificationChannel(

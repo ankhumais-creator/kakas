@@ -77,7 +77,7 @@ class InstallerController(
     }
 
     fun pickFiles(): JSONObject {
-        val p = picker ?: throw IllegalStateException("Buka aplikasi Kakas di HP untuk memilih file.")
+        val p = picker ?: throw IllegalStateException("Buka aplikasi Kakas di HP buat memilih file.")
         p()
         return JSONObject().put("started", true)
     }
@@ -169,7 +169,7 @@ class InstallerController(
         try {
             val src = File(dir, "source.bin")
             val input = appContext.contentResolver.openInputStream(uri)
-                ?: throw IllegalArgumentException("Tidak bisa membuka $fileName")
+                ?: throw IllegalArgumentException("Nggak bisa membuka $fileName")
             input.use { inp -> src.outputStream().use { inp.copyTo(it, 64 * 1024) } }
 
             val zipNames = runCatching { ZipFile(src).use { z -> z.entries().toList().map { it.name } } }.getOrNull()
@@ -193,7 +193,7 @@ class InstallerController(
                     }
                     val apkEntries = zipSizes.keys.filter { it.lowercase().endsWith(".apk") }.sorted()
                     val sel = InstallerLogic.selectSplits(apkEntries, Build.SUPPORTED_ABIS.toList())
-                    if (sel.isEmpty()) throw IllegalArgumentException("Tidak ada APK di dalam $fileName")
+                    if (sel.isEmpty()) throw IllegalArgumentException("Nggak ada APK di dalam $fileName")
                     z.getInputStream(z.getEntry(sel.first())).use { inp ->
                         parseFile.outputStream().use { inp.copyTo(it, 64 * 1024) }
                     }
@@ -203,13 +203,13 @@ class InstallerController(
                 sourceZip = src
                 allApkSizes = zipSizes.filterKeys { it.lowercase().endsWith(".apk") }
                 parts = selected.map { Part(src, it, zipSizes[it] ?: -1L, InstallerLogic.baseName(it)) }
-                if (parts.any { it.size < 0 }) throw IllegalArgumentException("Ukuran entri zip tidak diketahui: $fileName")
+                if (parts.any { it.size < 0 }) throw IllegalArgumentException("Ukuran entri zip nggak diketahui: $fileName")
             }
 
             val info = archiveInfo(parseFile)
-                ?: throw IllegalArgumentException("APK tidak bisa dibaca (rusak atau bukan base APK): $fileName")
+                ?: throw IllegalArgumentException("APK nggak bisa dibaca (rusak atau bukan base APK): $fileName")
             if (!SafetyGuard.isValidPackageName(info.packageName)) {
-                throw IllegalArgumentException("Nama paket tidak valid: ${info.packageName}")
+                throw IllegalArgumentException("Nama paket nggak valid: ${info.packageName}")
             }
             val obbEntries = manifestJson?.let { InstallerLogic.parseXapkObbs(it, info.packageName) }
             val obbs = obbEntries?.valid?.mapNotNull { o ->
@@ -219,12 +219,12 @@ class InstallerController(
             val extraWarnings = ArrayList<String>()
             val rejectedObb = (obbEntries?.rejected?.size ?: 0) +
                 (obbEntries?.valid?.size ?: 0) - obbs.size
-            if (rejectedObb > 0) extraWarnings.add("$rejectedObb file OBB dengan path tidak aman/tidak ada diabaikan.")
+            if (rejectedObb > 0) extraWarnings.add("$rejectedObb file OBB dengan path nggak aman/nggak ada diabaikan.")
             if (format != InstallFormat.APK) {
                 val apkNames = zipSizes.keys.filter { it.lowercase().endsWith(".apk") }
                 if (InstallerLogic.abiSplitMissing(apkNames, Build.SUPPORTED_ABIS.toList())) {
                     extraWarnings.add(
-                        "Paket ini tidak punya split untuk CPU HP ini (${Build.SUPPORTED_ABIS.firstOrNull()}); pemasangan kemungkinan gagal.",
+                        "Paket ini nggak punya split buat CPU HP ini (${Build.SUPPORTED_ABIS.firstOrNull()}); pemasangan kemungkinan gagal.",
                     )
                 }
             }
@@ -313,15 +313,15 @@ class InstallerController(
         val bypass = InstallerLogic.needsLowSdkBypass(Build.VERSION.SDK_INT, targetSdk)
         val warnings = ArrayList<String>()
         if (minSdk > Build.VERSION.SDK_INT) {
-            warnings.add("Butuh Android API $minSdk, HP ini API ${Build.VERSION.SDK_INT}: pemasangan akan gagal.")
+            warnings.add("Butuh Android API $minSdk, HP ini API ${Build.VERSION.SDK_INT}: pemasangan bakal gagal.")
         }
         warnings.addAll(extraWarnings)
         if (mismatch) {
             warnings.add(
-                "Tanda tangan berbeda dengan app yang terpasang: pemasangan akan gagal kecuali app lama di-uninstall dulu (datanya hilang).",
+                "Tanda tangan berbeda dengan app yang terpasang: pemasangan bakal gagal kecuali app lama di-uninstall dulu (datanya hilang).",
             )
         }
-        if (bypass) warnings.add("App lama (targetSdk $targetSdk): Kakas memakai bypass blokir Android 14+.")
+        if (bypass) warnings.add("App lama (targetSdk $targetSdk): Kakas pakai bypass blokir Android 14+.")
         if (obbs.isNotEmpty()) warnings.add("${obbs.size} file OBB akan disalin ke Android/obb/$pkg/.")
         val label = runCatching { app?.loadLabel(pm)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: pkg
         return InstallStagedItem(
@@ -397,7 +397,7 @@ class InstallerController(
         verifySession()
         require(stageIds.isNotEmpty()) { "Pilih minimal satu app" }
         val selected = stageIds.distinct().map { id ->
-            stages[id] ?: throw IllegalArgumentException("Item tidak ditemukan (mungkin sudah dihapus): $id")
+            stages[id] ?: throw IllegalArgumentException("Item nggak ketemu (mungkin sudah dihapus): $id")
         }
         if (!targetAdb.isConnected) {
             throw IllegalStateException(if (remote) "HP lain belum tersambung" else "ADB belum terhubung")
@@ -483,13 +483,13 @@ class InstallerController(
                         InstallOutcome(
                             false,
                             "INSTALL_FAILED_NO_MATCHING_ABIS",
-                            "Paket tidak memiliki split ABI untuk CPU HP lain (${remoteAbis.firstOrNull()}).",
+                            "Paket nggak punya split ABI buat CPU HP lain (${remoteAbis.firstOrNull()}).",
                         ),
                     )
                 }
                 InstallerLogic.selectSplits(apkList, remoteAbis).map { entry ->
                     val sz = s.allApkSizes[entry] ?: -1L
-                    if (sz < 0L) throw IllegalArgumentException("Ukuran entri zip tidak diketahui: $entry")
+                    if (sz < 0L) throw IllegalArgumentException("Ukuran entri zip nggak diketahui: $entry")
                     Part(s.sourceZip, entry, sz, InstallerLogic.baseName(entry))
                 }
             } else {
@@ -597,7 +597,7 @@ class InstallerController(
                     item.packageName,
                     false,
                     "OBB_COPY_FAILED",
-                    "APK terpasang, tetapi $obbFailed file OBB gagal disalin. Coba pasang ulang untuk menyalin OBB.",
+                    "APK terpasang, tapi $obbFailed file OBB gagal disalin. Coba pasang ulang buat menyalin OBB.",
                 )
             }
             return InstallItemResult(item.stageId, item.packageName, true, null, "Terpasang")

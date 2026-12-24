@@ -47,7 +47,7 @@ class KodokRpcRouter(
         /** Job revert tampilan sementara per target (`local` / `remote:<serial>`), dijaga [wmLock]. */
         private val wmRevertJobs = HashMap<String, Job>()
 
-        private const val MSG_LOCAL_ONLY = "Fitur ini hanya untuk HP ini (bukan HP lain)."
+        private const val MSG_LOCAL_ONLY = "Fitur ini cuma buat HP ini (bukan HP lain)."
     }
 
     init {
@@ -57,10 +57,10 @@ class KodokRpcRouter(
     }
 
     private fun installerOrThrow(): InstallerController =
-        installer ?: throw IllegalArgumentException("Fitur ini tidak tersedia.")
+        installer ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
 
     private fun pro(): ProFeaturesController =
-        proFeatures ?: throw IllegalArgumentException("Fitur ini tidak tersedia.")
+        proFeatures ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
 
     /** Sasaran satu panggilan RPC: HP ini (lokal) atau HP lain yang sedang tersambung. */
     private inner class Target(
@@ -94,7 +94,7 @@ class KodokRpcRouter(
     private fun resolveTarget(params: JSONObject, requireConnected: Boolean = true): Target {
         val raw = targetParam(params)
         if (raw == "local") return localTarget()
-        val rt = remoteTargets ?: throw IllegalArgumentException("Fitur ini tidak tersedia.")
+        val rt = remoteTargets ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
         val b = rt.bundleFor(raw, requireConnected)
         val epoch = rt.currentSessionEpoch(b.serial)
         if (requireConnected && epoch == null) {
@@ -203,7 +203,7 @@ class KodokRpcRouter(
                 val host = params.optString("host", "127.0.0.1").ifBlank { "127.0.0.1" }
                 val port = params.optInt("port", -1)
                 val code = PairingLogic.sanitizePairingCode(params.optString("code", ""))
-                require(port in 1..65535) { "Port pairing tidak valid" }
+                require(port in 1..65535) { "Port pairing nggak valid" }
                 require(code.length == 6) { "Kode pairing harus 6 digit" }
                 adb.pairDevice(
                     host,
@@ -229,7 +229,7 @@ class KodokRpcRouter(
                 requireLocalTarget(params)
                 val host = params.optString("host", "127.0.0.1").ifBlank { "127.0.0.1" }
                 val port = params.optInt("port", -1)
-                require(port in 1..65535) { "Port tidak valid" }
+                require(port in 1..65535) { "Port nggak valid" }
                 adb.connectManual(host, port).getOrThrow()
                 emitEvent("adb.stateChanged", buildStatusJson())
                 JSONObject().put("connected", true)
@@ -280,18 +280,18 @@ class KodokRpcRouter(
                 val height = if (params.isNull("height")) null else params.optInt("height", 0).takeIf { it > 0 }
                 val density = if (params.isNull("density")) null else params.optInt("density", 0).takeIf { it > 0 }
                 val revertSec = params.optInt("revertSec", 15).coerceIn(5, 60)
-                require(width != null || density != null) { "Isi resolusi atau DPI terlebih dahulu" }
+                require(width != null || density != null) { "Isi resolusi atau DPI dulu" }
                 val cmds = mutableListOf<String>()
                 val resetCmds = mutableListOf<String>()
                 if (width != null || height != null) {
                     val w = width ?: 0
                     val h = height ?: 0
-                    require(SafetyGuard.isValidDisplayDimension(w, h)) { "Resolusi tidak valid (360..4096)" }
+                    require(SafetyGuard.isValidDisplayDimension(w, h)) { "Resolusi nggak valid (360..4096)" }
                     cmds.add("wm size ${w}x${h}")
                     resetCmds.add("wm size reset")
                 }
                 if (density != null) {
-                    require(SafetyGuard.isValidDensity(density)) { "DPI tidak valid (120..720)" }
+                    require(SafetyGuard.isValidDensity(density)) { "DPI nggak valid (120..720)" }
                     cmds.add("wm density $density")
                     resetCmds.add("wm density reset")
                 }
@@ -349,7 +349,7 @@ class KodokRpcRouter(
 
             "app.openDetails" -> {
                 val pkg = params.optString("packageName", "").trim()
-                require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket tidak valid: $pkg" }
+                require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
                 val t = resolveTarget(params)
                 // HP lain: SELALU lewat adb HP itu (jangan buka layar Pengaturan HP ini).
                 val launchedLocally = if (t.isRemote) {
@@ -497,7 +497,7 @@ class KodokRpcRouter(
             "doze.appState" -> {
                 val c = pro()
                 val pkg = params.optString("packageName", "").trim()
-                require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket tidak valid: $pkg" }
+                require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
                 c.dozeAppState(pkg)
             }
 
@@ -509,12 +509,12 @@ class KodokRpcRouter(
                 val ops = buildList {
                     for (i in 0 until opsArray.length()) {
                         val parsed = SafetyGuard.parseOperation(opsArray.getJSONObject(i))
-                            ?: throw IllegalArgumentException("Operasi ke-$i tidak dikenali")
+                            ?: throw IllegalArgumentException("Operasi ke-$i nggak dikenali")
                         add(parsed)
                     }
                 }
                 if (proFeatures == null && ops.any { it is ProfileOp.SetNetworkBlocked || it is ProfileOp.SetDozeWhitelist }) {
-                    throw IllegalArgumentException("Fitur ini tidak tersedia.")
+                    throw IllegalArgumentException("Fitur ini nggak tersedia.")
                 }
                 if (t.isRemote && ops.any { it is ProfileOp.SetNetworkBlocked || it is ProfileOp.SetDozeWhitelist }) {
                     throw IllegalArgumentException(MSG_LOCAL_ONLY)
@@ -569,12 +569,12 @@ class KodokRpcRouter(
                 }
             }
 
-            else -> throw IllegalArgumentException("Method RPC tidak dikenal: $method")
+            else -> throw IllegalArgumentException("Method RPC nggak dikenal: $method")
         }
     }
 
     private suspend fun dispatchTarget(method: String, params: JSONObject): JSONObject {
-        val rt = remoteTargets ?: throw IllegalArgumentException("Fitur ini tidak tersedia.")
+        val rt = remoteTargets ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
         return when (method) {
             "target.list" -> rt.list()
 
@@ -612,7 +612,7 @@ class KodokRpcRouter(
                 rt.forget(serial)
             }
 
-            else -> throw IllegalArgumentException("Method RPC tidak dikenal: $method")
+            else -> throw IllegalArgumentException("Method RPC nggak dikenal: $method")
         }
     }
 

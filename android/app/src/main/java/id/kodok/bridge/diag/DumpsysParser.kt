@@ -207,7 +207,7 @@ object DumpsysParser {
             }
             .take(10)
             .joinToString("\n")
-            .ifBlank { "Belum ada frame UI terekam untuk paket ini (buka aplikasinya sebentar lalu ukur lagi)." }
+            .ifBlank { "Belum ada frame UI terekam buat paket ini (buka aplikasinya sebentar lalu ukur lagi)." }
 
         return GfxStats(
             packageName = packageName,

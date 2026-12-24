@@ -361,7 +361,7 @@ class PreviewMockTransport implements KodokTransport {
         signatureMismatch: true,
         needsLowSdkBypass: true,
         warnings: [
-          'Tanda tangan berbeda dari app terpasang: pasang akan gagal kecuali app lama di-uninstall dulu (data hilang).',
+          'Tanda tangan berbeda dari app terpasang: pasang bakal gagal kecuali app lama di-uninstall dulu (data hilang).',
           'Target SDK lama (< 23): Kakas menambahkan bypass blokir Android 14+.',
           'File OBB (1) akan disalin ke Android/obb/com.example.biggame/.',
         ],
@@ -495,7 +495,7 @@ class PreviewMockTransport implements KodokTransport {
           activeProfileId: this.activeProfileId,
           activeProfileName: this.activeProfileName,
           webSource: 'bundled',
-          lastError: 'Buka lewat aplikasi Kakas di HP Android untuk mengeksekusi ADB secara nyata.',
+          lastError: 'Buka lewat aplikasi Kakas di HP Android biar perintah ADB-nya beneran jalan.',
         };
         const wanted = (params as { target?: string } | undefined)?.target;
         if (wanted && this.mockActiveTarget && wanted === this.mockActiveTarget.id) {
@@ -781,7 +781,7 @@ class PreviewMockTransport implements KodokTransport {
         };
         const name = rule.name.trim();
         if (name.length < 1 || name.length > 40) throw new Error('Nama aturan harus 1-40 karakter.');
-        if (!this.apProfiles.some((x) => x.id === rule.action.profileId)) throw new Error('Profil aksi tidak ditemukan.');
+        if (!this.apProfiles.some((x) => x.id === rule.action.profileId)) throw new Error('Profil aksi nggak ketemu.');
         const existing = rule.id ? this.apRules.find((x) => x.id === rule.id) : undefined;
         if (existing) {
           existing.name = name;
@@ -810,9 +810,9 @@ class PreviewMockTransport implements KodokTransport {
       case 'autopilot.setTile': {
         const { slot, profileId } = params as { slot: 1 | 2 | 3; profileId: string | null };
         const tile = this.apTiles.find((t) => t.slot === slot);
-        if (!tile) throw new Error('Slot tile tidak valid.');
+        if (!tile) throw new Error('Slot tile nggak valid.');
         if (profileId !== null && !this.apProfiles.some((x) => x.id === profileId)) {
-          throw new Error('Profil tidak ditemukan.');
+          throw new Error('Profil nggak ketemu.');
         }
         tile.profileId = profileId;
         return this.autopilotState() as R;
@@ -826,13 +826,13 @@ class PreviewMockTransport implements KodokTransport {
       case 'autopilot.runNow': {
         const { ruleId } = params as { ruleId: string };
         const rule = this.apRules.find((x) => x.id === ruleId);
-        if (!rule) throw new Error('Aturan tidak ditemukan.');
+        if (!rule) throw new Error('Aturan nggak ketemu.');
         const prof = this.apProfiles.find((x) => x.id === rule.action.profileId);
         let message: string;
         let ok = true;
         if (!prof) {
           ok = false;
-          message = 'Profil tidak ditemukan';
+          message = 'Profil nggak ketemu';
         } else if (rule.action.type === 'apply_profile') {
           if (this.apApplied.has(prof.id)) {
             message = `${prof.name} sudah aktif`;
@@ -845,7 +845,7 @@ class PreviewMockTransport implements KodokTransport {
           message = `${prof.name} dibatalkan`;
         } else {
           ok = false;
-          message = 'Tidak ada perubahan profil ini untuk dibatalkan';
+          message = 'Nggak ada perubahan profil ini buat dibatalkan';
         }
         rule.lastFiredAt = Date.now();
         rule.lastResult = message;
@@ -899,7 +899,7 @@ class PreviewMockTransport implements KodokTransport {
         const { stageIds } = params as { stageIds: string[] };
         if (this.installBusy) throw new Error('Sedang memasang aplikasi lain');
         const items = this.installStaged.filter((i) => stageIds.includes(i.stageId));
-        if (items.length === 0) throw new Error('Tidak ada file yang dipilih.');
+        if (items.length === 0) throw new Error('Nggak ada file yang dipilih.');
         const jobId = `mock-job-${++this.installJobCounter}`;
         this.runMockInstall(jobId, items);
         return { jobId } as R;
@@ -1029,7 +1029,7 @@ async function callRemoteRpc<R>(
     const ok = await remoteActionGuard(method, params);
     // Target berganti saat menunggu konfirmasi: jangan menjalankan aksi ke HP yang salah.
     if (!ok || rpcTarget !== target) {
-      throw new RpcCallError('Dibatalkan. HP lain tidak diubah.', RPC_ERR_CANCELLED);
+      throw new RpcCallError('Dibatalkan. HP lain nggak diubah.', RPC_ERR_CANCELLED);
     }
   }
   return await getKodokTransport().call<R, unknown>(

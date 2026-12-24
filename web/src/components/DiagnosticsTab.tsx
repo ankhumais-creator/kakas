@@ -134,7 +134,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
       {!metrics ? (
         <DmCard dashed className="flex flex-col items-center gap-2 py-6 text-center text-xs text-muted">
           <PisauKakas className="h-16 w-16" />
-          <span>Hubungkan ADB lalu tekan Segarkan untuk membaca kondisi sistem.</span>
+          <span>Sambung ADB lalu pencet Segarkan buat cek kondisi sistem.</span>
         </DmCard>
       ) : (
         <>
@@ -261,7 +261,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
                 onChange={(e) => setSelectedPkg(e.target.value)}
                 className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink"
               >
-                <option value="">Pilih aplikasi untuk diukur</option>
+                <option value="">Pilih aplikasi buat diukur</option>
                 {selectableApps.map((app) => (
                   <option key={app.packageName} value={app.packageName}>
                     {app.label} ({app.packageName})
@@ -317,7 +317,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
           <DmCard className="space-y-3">
             <DmSectionHeader
               title="Audit wakelock"
-              subtitle="Aplikasi yang paling lama menahan CPU tetap bangun saat layar mati."
+              subtitle="Aplikasi yang paling lama bikin CPU bangun saat layar mati."
               right={
                 <DmButton
                   type="button"
@@ -336,7 +336,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
               <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
                 {wakelocks.entries.length === 0 ? (
                   <div className="text-xs text-muted">
-                    Tidak ada data wakelock parsial tercatat.
+                    Nggak ada data wakelock parsial tercatat.
                   </div>
                 ) : (
                   wakelocks.entries.map((w, idx) => (

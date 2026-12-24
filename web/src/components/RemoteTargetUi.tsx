@@ -51,7 +51,7 @@ export const RemoteTargetBanner: React.FC<RemoteTargetBannerProps> = ({
             <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           <span className="min-w-0 truncate">
-            {lost ? `HP lain terputus: ${name}` : `Mengendalikan HP lain: ${name} · ${target.host}`}
+            {lost ? `HP lain terputus: ${name}` : `Ngatur HP lain: ${name} · ${target.host}`}
           </span>
         </span>
         <div className="flex shrink-0 items-center gap-1.5">

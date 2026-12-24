@@ -32,8 +32,8 @@ android {
         create("full") {
             dimension = "edition"
             applicationId = "id.kodok.bridge"
-            versionCode = 21
-            versionName = "1.0.1"
+            versionCode = 22
+            versionName = "1.0.2"
             resValue("string", "app_name", "Kakas")
             proguardFile("proguard-rules-full.pro")
         }

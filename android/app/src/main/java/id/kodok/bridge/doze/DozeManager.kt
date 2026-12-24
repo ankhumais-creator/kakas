@@ -57,7 +57,7 @@ object DozeLogic {
     fun parseBucketCode(output: String): Int? = Regex("""-?\d+""").find(output.trim())?.value?.toIntOrNull()
 
     fun whitelistCommand(pkg: String, exempt: Boolean): String {
-        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket tidak valid: $pkg" }
+        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
         return "cmd deviceidle whitelist ${if (exempt) "+" else "-"}$pkg"
     }
 }
@@ -78,7 +78,7 @@ class DozeManager(private val adb: KodokAdbManager) {
     }
 
     suspend fun appStateJson(pkg: String): JSONObject {
-        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket tidak valid: $pkg" }
+        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
         val w = whitelist()
         val exempt = pkg in w.user || pkg in w.system
         val runAny = runCatching {

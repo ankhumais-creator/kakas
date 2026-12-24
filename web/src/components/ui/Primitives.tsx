@@ -86,7 +86,7 @@ export const DmBottomSheet: React.FC<DmBottomSheetProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup dialog"
-                className="rounded-full bg-sunken p-1.5 text-muted transition hover:bg-line hover:text-ink"
+                className="relative rounded-full bg-sunken p-1.5 text-muted transition after:absolute after:-inset-2 hover:bg-line hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
