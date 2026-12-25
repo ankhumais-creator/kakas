@@ -4,6 +4,7 @@ import type { RemoteTargetInfo } from '@shared/rpc';
 import { KodokApi } from '../bridge/transport';
 import { targetDisplayName } from '../logic/target';
 import { DmBottomSheet, DmButton, cn } from './ui/Primitives';
+import { t } from '../logic/bahasa';
 
 interface RemoteTargetBannerProps {
   target: RemoteTargetInfo;
@@ -51,7 +52,7 @@ export const RemoteTargetBanner: React.FC<RemoteTargetBannerProps> = ({
             <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           <span className="min-w-0 truncate">
-            {lost ? `HP lain terputus: ${name}` : `Ngatur HP lain: ${name} · ${target.host}`}
+            {lost ? t(`HP lain terputus: ${name}`, `Other phone disconnected: ${name}`) : t(`Ngatur HP lain: ${name} · ${target.host}`, `Managing the other phone: ${name} · ${target.host}`)}
           </span>
         </span>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -63,11 +64,11 @@ export const RemoteTargetBanner: React.FC<RemoteTargetBannerProps> = ({
               disabled={reconnecting}
               onClick={() => void reconnect()}
             >
-              {reconnecting ? 'Menyambung...' : 'Sambungkan ulang'}
+              {reconnecting ? t('Menyambung...', 'Connecting...') : t('Sambungkan ulang', 'Reconnect')}
             </DmButton>
           )}
           <DmButton type="button" size="sm" variant="secondary" onClick={onBackToLocal}>
-            Kembali ke HP ini
+            {t('Kembali ke HP ini', 'Back to this phone')}
           </DmButton>
         </div>
       </div>
@@ -93,31 +94,32 @@ export const RemoteConfirmSheet: React.FC<RemoteConfirmSheetProps> = ({
   const lastName = useRef('');
   if (summary !== null) lastSummary.current = summary;
   if (target) lastName.current = targetDisplayName(target);
-  const name = lastName.current || 'HP lain';
+  const name = lastName.current || t('HP lain', 'Other phone');
 
   return (
     <DmBottomSheet
       open={summary !== null}
       onClose={() => onResolve(false)}
-      title={`Ubah ${name}?`}
-      badge="HP lain"
+      title={t(`Ubah ${name}?`, `Change ${name}?`)}
+      badge={t('HP lain', 'Other phone')}
       tone="amber"
       footer={
         <>
           <DmButton type="button" variant="secondary" className="flex-1" onClick={() => onResolve(false)}>
-            Batal
+            {t('Batal', 'Cancel')}
           </DmButton>
-          <DmButton type="button" variant="amber" className="flex-1" onClick={() => onResolve(true)}>
+          <DmButton type="button" variant="amber" className="flex-1" onClick={() => onResolve(true)}>{t(<>
             Jalankan di {name}
-          </DmButton>
+          </>, <>Run on {name}</>)}</DmButton>
         </>
       }
     >
       <p className="text-[13px] font-semibold text-ink">{lastSummary.current}</p>
-      <p className="mt-1.5">
+      <p className="mt-1.5">{t(<>
         Aksi ini dijalankan di <strong className="text-warn-ink">{name}</strong>
         {target ? ` (${target.host})` : ''}, bukan di HP ini.
-      </p>
+      </>, <>This runs on <strong className="text-warn-ink">{name}</strong>
+        {target ? ` (${target.host})` : ''}, not on this phone.</>)}</p>
     </DmBottomSheet>
   );
 };

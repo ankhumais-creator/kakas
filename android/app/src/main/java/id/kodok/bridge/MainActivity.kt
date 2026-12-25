@@ -66,7 +66,10 @@ class MainActivity : AppCompatActivity() {
         } else {
             Toast.makeText(
                 this,
-                "Izin notifikasi diperlukan buat input 6 digit kode pairing.",
+                t(
+                    "Izinkan notifikasi biar kamu bisa ketik kode pairing 6 digit.",
+                    "Allow notifications so you can type the 6-digit pairing code.",
+                ),
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -81,6 +84,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Bahasa atau zona waktu HP bisa berubah selama prosesnya masih hidup.
+        Bahasa.muat(this)
+        KodokApp.createNotificationChannels(this)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
@@ -134,25 +140,32 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupTopBar() {
         refreshNativeTopBar()
+        binding.ivKodokLogo.contentDescription = t("Logo Kakas", "Kakas logo")
+        binding.btnMenu.contentDescription = t("Menu Sumber Web", "Web source menu")
 
         binding.btnPanicRestore.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Panic Restore Offline")
-                .setMessage("Pulihkan semua aplikasi yang dibekukan dan kembalikan layar ke kondisi sebelum Dumbphone Mode?")
-                .setPositiveButton("Pulihkan Sekarang") { _, _ ->
+                .setTitle(t("Panic Restore Offline", "Offline Panic Restore"))
+                .setMessage(
+                    t(
+                        "Pulihkan semua aplikasi yang dibekukan dan kembalikan layar ke kondisi sebelum Dumbphone Mode?",
+                        "Unfreeze every frozen app and put the screen back the way it was before Dumbphone mode?",
+                    ),
+                )
+                .setPositiveButton(t("Pulihkan Sekarang", "Restore now")) { _, _ ->
                     executePanicRestore()
                 }
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(t("Batal", "Cancel"), null)
                 .show()
         }
 
         binding.btnMenu.setOnClickListener { anchor ->
             val popup = PopupMenu(this, anchor)
             if (BuildConfig.DEBUG) {
-                popup.menu.add(0, 1, 0, "Sumber Web: Offline Bundled")
-                popup.menu.add(0, 3, 2, "Sumber Web: LAN Dev (${BuildConfig.LAN_DEV_URL})")
+                popup.menu.add(0, 1, 0, t("Sumber Web: Offline Bundled", "Web source: Offline bundled"))
+                popup.menu.add(0, 3, 2, t("Sumber Web: LAN Dev (${BuildConfig.LAN_DEV_URL})", "Web source: LAN Dev (${BuildConfig.LAN_DEV_URL})"))
             }
-            popup.menu.add(0, 4, 3, "Buka Opsi Developer")
+            popup.menu.add(0, 4, 3, t("Buka Opsi Pengembang", "Open Developer options"))
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> {
@@ -185,9 +198,15 @@ class MainActivity : AppCompatActivity() {
                 refreshNativeTopBar()
                 result.onSuccess { summary ->
                     val msg = if (summary.failedCount > 0) {
-                        "Sebagian pulih (${summary.restoredCount} kembali, ${summary.failedCount} gagal)."
+                        t(
+                            "Sebagian pulih (${summary.restoredCount} kembali, ${summary.failedCount} gagal).",
+                            "Partly restored (${summary.restoredCount} back, ${summary.failedCount} failed).",
+                        )
                     } else {
-                        "Pulih! ${summary.restoredCount} item dikembalikan."
+                        t(
+                            "Pulih! ${summary.restoredCount} item dikembalikan.",
+                            "Restored. ${summary.restoredCount} ${if (summary.restoredCount == 1) "item" else "items"} put back.",
+                        )
                     }
                     Toast.makeText(
                         this@MainActivity,
@@ -207,7 +226,10 @@ class MainActivity : AppCompatActivity() {
                 }.onFailure { err ->
                     Toast.makeText(
                         this@MainActivity,
-                        "Panic Restore butuh Wireless Debugging aktif: ${err.message}",
+                        t(
+                            "Panic Restore butuh Debugging nirkabel aktif: ${err.message}",
+                            "Panic Restore needs Wireless debugging on: ${err.message}",
+                        ),
                         Toast.LENGTH_LONG,
                     ).show()
                 }
@@ -297,10 +319,10 @@ class MainActivity : AppCompatActivity() {
                     fallbackTriggered = true
                     Toast.makeText(
                         this@MainActivity,
-                        "Koneksi LAN Dev gagal — pakai UI offline APK",
+                        t("Koneksi LAN Dev gagal. Pakai UI offline dari APK.", "LAN Dev connection failed. Using the offline UI in the APK."),
                         Toast.LENGTH_SHORT,
                     ).show()
-                    view.loadUrl("https://$BUNDLED_DOMAIN/index.html")
+                    view.loadUrl("https://$BUNDLED_DOMAIN/index.html$parameterBahasa")
                 }
             }
         }
@@ -356,12 +378,15 @@ class MainActivity : AppCompatActivity() {
         return if (mode == "lan" && BuildConfig.DEBUG) "lan" else "bundled"
     }
 
+    /** Dibaca web/src/logic/bahasa.ts. */
+    private val parameterBahasa get() = "?bahasa=${Bahasa.kode}&pilihan=${Bahasa.pilihan}"
+
     private fun loadConfiguredWebSource() {
         fallbackTriggered = false
         val targetUrl = when (currentWebSource()) {
             "lan" -> "${BuildConfig.LAN_DEV_URL}/app.html"
             else -> "https://$BUNDLED_DOMAIN/index.html"
-        }
+        } + parameterBahasa
         binding.webView.loadUrl(targetUrl)
     }
 
@@ -404,12 +429,12 @@ class MainActivity : AppCompatActivity() {
             AdbState.CONNECTED -> {
                 val addr = st.host ?: "127.0.0.1"
                 val suffix = st.port?.let { ":$it" } ?: ""
-                R.drawable.kodok_dot_online to "$brandTitle · Terhubung ($addr$suffix)"
+                R.drawable.kodok_dot_online to t("$brandTitle · Terhubung ($addr$suffix)", "$brandTitle · Connected ($addr$suffix)")
             }
             AdbState.PAIRING, AdbState.DISCOVERING ->
-                R.drawable.kodok_dot_away to "$brandTitle · Pairing Aktif"
+                R.drawable.kodok_dot_away to t("$brandTitle · Pairing Aktif", "$brandTitle · Pairing on")
             AdbState.DISCONNECTED ->
-                R.drawable.kodok_dot_offline to "$brandTitle · Terputus"
+                R.drawable.kodok_dot_offline to t("$brandTitle · Terputus", "$brandTitle · Disconnected")
         }
         binding.statusDot.setBackgroundResource(dotRes)
         binding.tvBridgeStatus.text = text
@@ -432,7 +457,8 @@ class MainActivity : AppCompatActivity() {
 
         /** Menekan tombol tutup lembar teratas; true kalau memang ada lembar yang terbuka. */
         private const val TUTUP_LEMBAR_JS =
-            "(function(){var t=document.querySelectorAll('[role=dialog] button[aria-label=\"Tutup dialog\"]');" +
+            "(function(){var t=document.querySelectorAll('[role=dialog] button[aria-label=\"Tutup dialog\"]," +
+                "[role=dialog] button[aria-label=\"Close dialog\"]');" +
                 "if(!t.length)return false;t[t.length-1].click();return true})()"
     }
 }

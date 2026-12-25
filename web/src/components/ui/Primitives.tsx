@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { X } from 'lucide-react';
 import { DmBadge, cn } from './BasicPrimitives';
+import { t } from '../../logic/bahasa';
 
 export * from './BasicPrimitives';
 
@@ -89,7 +90,7 @@ export const DmBottomSheet: React.FC<DmBottomSheetProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Tutup dialog"
+                aria-label={t('Tutup dialog', 'Close dialog')}
                 className="relative rounded-full bg-sunken p-1.5 text-muted transition after:absolute after:-inset-2 hover:bg-line hover:text-ink"
               >
                 <X className="h-4 w-4" />

@@ -56,7 +56,7 @@ describe('describeRemoteAction', () => {
     expect(describeRemoteAction('display.applyTemp', { density: 440, revertSec: 15 })).toBe(
       'Ubah sementara DPI 440 (kembali otomatis dalam 15 dtk)',
     );
-    expect(describeRemoteAction('display.reset', undefined)).toBe('Reset resolusi & DPI ke ukuran pabrik');
+    expect(describeRemoteAction('display.reset', undefined)).toBe('Reset resolusi & DPI ke bawaan pabrik');
     expect(describeRemoteAction('foo.bar', {})).toBe('foo.bar');
   });
 });

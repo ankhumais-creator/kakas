@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.widget.Toast
 import id.kodok.bridge.MainActivity
 import id.kodok.bridge.remote.KodokBridgeRuntime
+import id.kodok.bridge.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,10 +27,10 @@ class InstallReceiveActivity : Activity() {
             openMain()
             return
         }
-        Toast.makeText(this, "Menyiapkan file buat dipasang…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, t("Menyiapkan file buat dipasang…", "Getting files ready to install…"), Toast.LENGTH_SHORT).show()
         runtime.scope.launch {
             runCatching { installer.stage(uris) }.onFailure { err ->
-                val msg = err.message ?: "Gagal menyiapkan file"
+                val msg = err.message ?: t("Gagal menyiapkan file", "Couldn't prepare the file")
                 android.util.Log.w("KodokInstaller", "Receive stage failed", err)
                 installer.recordStageError(msg)
                 withContext(Dispatchers.Main) {

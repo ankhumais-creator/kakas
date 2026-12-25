@@ -10,22 +10,37 @@
   "Jaringan",
   "Halaman"
  ],
+ "grupEn": [
+  "Screen",
+  "Status bar",
+  "Notifications",
+  "Battery",
+  "System",
+  "Apps",
+  "Network",
+  "Pages"
+ ],
  "daftar": [
   {
    "grup": "Layar",
    "judul": "Layar ekstra redup",
+   "judulEn": "Extra dim screen",
    "ket": "Lebih gelap dari batas paling redup. Enak buat main HP di kamar gelap.",
+   "ketEn": "Darker than the lowest brightness. Nice for using your phone in a dark room.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put secure reduce_bright_colors_activated 0"
     },
     {
      "label": "Redup",
+     "labelEn": "Dim",
      "perintah": "settings put secure reduce_bright_colors_activated 1; settings put secure reduce_bright_colors_level 50"
     },
     {
      "label": "Redup banget",
+     "labelEn": "Very dim",
      "perintah": "settings put secure reduce_bright_colors_activated 1; settings put secure reduce_bright_colors_level 90"
     }
    ],
@@ -34,34 +49,43 @@
   {
    "grup": "Layar",
    "judul": "Ukuran huruf",
+   "judulEn": "Font size",
    "ket": "Bisa lebih kecil atau lebih besar dari pilihan di Pengaturan.",
+   "ketEn": "Can go smaller or bigger than the choices in Settings.",
    "pilihan": [
     {
      "label": "0,7×",
+     "labelEn": "0.7×",
      "perintah": "settings put system font_scale 0.7"
     },
     {
      "label": "0,8×",
+     "labelEn": "0.8×",
      "perintah": "settings put system font_scale 0.8"
     },
     {
      "label": "0,9×",
+     "labelEn": "0.9×",
      "perintah": "settings put system font_scale 0.9"
     },
     {
      "label": "Biasa",
+     "labelEn": "Default",
      "perintah": "settings put system font_scale 1.0"
     },
     {
      "label": "1,3×",
+     "labelEn": "1.3×",
      "perintah": "settings put system font_scale 1.3"
     },
     {
      "label": "1,6×",
+     "labelEn": "1.6×",
      "perintah": "settings put system font_scale 1.6"
     },
     {
      "label": "2×",
+     "labelEn": "2×",
      "perintah": "settings put system font_scale 2.0"
     }
    ]
@@ -69,26 +93,33 @@
   {
    "grup": "Layar",
    "judul": "Layar mati otomatis",
+   "judulEn": "Screen timeout",
    "ket": "Bisa lebih lama dari pilihan di Pengaturan. Awas, baterai jadi boros.",
+   "ketEn": "Can go longer than the choices in Settings. Watch out, it drains the battery.",
    "pilihan": [
     {
      "label": "1 menit",
+     "labelEn": "1 min",
      "perintah": "settings put system screen_off_timeout 60000"
     },
     {
      "label": "10 menit",
+     "labelEn": "10 min",
      "perintah": "settings put system screen_off_timeout 600000"
     },
     {
      "label": "30 menit",
+     "labelEn": "30 min",
      "perintah": "settings put system screen_off_timeout 1800000"
     },
     {
      "label": "1 jam",
+     "labelEn": "1 hour",
      "perintah": "settings put system screen_off_timeout 3600000"
     },
     {
      "label": "Nggak pernah",
+     "labelEn": "Never",
      "perintah": "settings put system screen_off_timeout 2147483647"
     }
    ]
@@ -96,14 +127,18 @@
   {
    "grup": "Layar",
    "judul": "Efek blur",
+   "judulEn": "Blur effects",
    "ket": "Matikan biar HP kentang lebih enteng.",
+   "ketEn": "Turn off to make a slow phone run smoother.",
    "pilihan": [
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put global disable_window_blurs 0"
     },
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global disable_window_blurs 1"
     }
    ],
@@ -112,26 +147,33 @@
   {
    "grup": "Layar",
    "judul": "Kunci posisi layar",
+   "judulEn": "Lock screen orientation",
    "ket": "Layar bisa dikunci miring atau terbalik. Aplikasi yang wajib tegak tetap tegak.",
+   "ketEn": "Lock the screen sideways or upside down. Apps that must stay upright still do.",
    "pilihan": [
     {
      "label": "Ikut HP",
+     "labelEn": "Follow phone",
      "perintah": "settings put system accelerometer_rotation 1"
     },
     {
      "label": "Tegak",
+     "labelEn": "Portrait",
      "perintah": "settings put system accelerometer_rotation 0; settings put system user_rotation 0"
     },
     {
      "label": "Miring kiri",
+     "labelEn": "Rotate left",
      "perintah": "settings put system accelerometer_rotation 0; settings put system user_rotation 1"
     },
     {
      "label": "Terbalik",
+     "labelEn": "Upside down",
      "perintah": "settings put system accelerometer_rotation 0; settings put system user_rotation 2"
     },
     {
      "label": "Miring kanan",
+     "labelEn": "Rotate right",
      "perintah": "settings put system accelerometer_rotation 0; settings put system user_rotation 3"
     }
    ]
@@ -139,18 +181,23 @@
   {
    "grup": "Layar",
    "judul": "Kepadatan layar (DPI)",
+   "judulEn": "Screen density (DPI)",
    "ket": "Di sini nggak balik sendiri. Biar aman, ubah lewat tab Optim, bagian Tampilan.",
+   "ketEn": "This one doesn’t revert on its own. To be safe, change it in the Optimizer tab, Display section.",
    "pilihan": [
     {
      "label": "Lihat",
+     "labelEn": "View",
      "perintah": "wm density"
     },
     {
      "label": "Ubah",
+     "labelEn": "Change",
      "perintah": "wm density 420"
     },
     {
      "label": "Balikin",
+     "labelEn": "Reset",
      "perintah": "wm density reset"
     }
    ]
@@ -158,31 +205,38 @@
   {
    "grup": "Layar",
    "judul": "Resolusi",
+   "judulEn": "Resolution",
    "pilihan": [
     {
      "label": "Lihat",
+     "labelEn": "View",
      "perintah": "wm size"
     },
     {
      "label": "Ubah",
+     "labelEn": "Change",
      "perintah": "wm size 1080x2400"
     },
     {
      "label": "Balikin",
+     "labelEn": "Reset",
      "perintah": "wm size reset"
     }
    ]
   },
   {
    "grup": "Layar",
-   "judul": "Rekam dan foto layar",
+   "judul": "Rekam & screenshot layar",
+   "judulEn": "Record and screenshot",
    "pilihan": [
     {
-     "label": "Foto",
+     "label": "Screenshot",
+     "labelEn": "Screenshot",
      "perintah": "screencap -p /sdcard/Pictures/layar.png"
     },
     {
      "label": "Rekam 30 detik",
+     "labelEn": "Record 30 s",
      "perintah": "screenrecord --time-limit 30 /sdcard/Movies/layar.mp4"
     }
    ]
@@ -190,14 +244,18 @@
   {
    "grup": "Status bar",
    "judul": "Detik di jam",
-   "ket": "Jam di status bar tampil sampai detik.",
+   "judulEn": "Seconds on the clock",
+   "ket": "Jam di status bar nampilin detik.",
+   "ketEn": "The status bar clock shows seconds.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put secure clock_seconds 0"
     },
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put secure clock_seconds 1"
     }
    ],
@@ -206,22 +264,28 @@
   {
    "grup": "Status bar",
    "judul": "Sembunyikan ikon status bar",
+   "judulEn": "Hide status bar icons",
    "ket": "Tulis nama ikonnya, pisah pakai koma.",
+   "ketEn": "Type the icon names, separated by commas.",
    "pilihan": [
     {
      "label": "Wi-Fi",
+     "labelEn": "Wi-Fi",
      "perintah": "settings put secure icon_blacklist wifi"
     },
     {
      "label": "Sinyal",
+     "labelEn": "Signal",
      "perintah": "settings put secure icon_blacklist mobile"
     },
     {
      "label": "Wi-Fi + sinyal",
+     "labelEn": "Wi-Fi + signal",
      "perintah": "settings put secure icon_blacklist wifi,mobile"
     },
     {
      "label": "Tampilkan semua",
+     "labelEn": "Show all",
      "perintah": "settings delete secure icon_blacklist"
     }
    ]
@@ -229,14 +293,18 @@
   {
    "grup": "Notifikasi",
    "judul": "Riwayat notifikasi",
+   "judulEn": "Notification history",
    "ket": "Notifikasi yang sudah dihapus masih bisa dibaca. Yang masuk sebelum dinyalakan nggak ikut tercatat.",
+   "ketEn": "Read notifications you already cleared. Ones that arrived before you turned this on aren’t recorded.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put secure notification_history_enabled 0"
     },
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put secure notification_history_enabled 1"
     }
    ]
@@ -244,14 +312,18 @@
   {
    "grup": "Notifikasi",
    "judul": "Notifikasi mengambang",
+   "judulEn": "Pop-up notifications",
    "ket": "Matikan biar nggak ada yang nongol di atas layar pas nonton atau main game. Notifikasinya tetap masuk.",
+   "ketEn": "Turn off so nothing pops up while you watch or play. Notifications still arrive.",
    "pilihan": [
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put global heads_up_notifications_enabled 1"
     },
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global heads_up_notifications_enabled 0"
     }
    ]
@@ -259,30 +331,38 @@
   {
    "grup": "Baterai",
    "judul": "Hemat baterai otomatis",
+   "judulEn": "Auto battery saver",
    "ket": "Mode hemat nyala sendiri begitu baterai turun ke angka ini.",
+   "ketEn": "Battery saver turns itself on when the battery drops to this level.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global low_power_trigger_level 0"
     },
     {
      "label": "15%",
+     "labelEn": "15%",
      "perintah": "settings put global low_power_trigger_level 15"
     },
     {
      "label": "20%",
+     "labelEn": "20%",
      "perintah": "settings put global low_power_trigger_level 20"
     },
     {
      "label": "30%",
+     "labelEn": "30%",
      "perintah": "settings put global low_power_trigger_level 30"
     },
     {
      "label": "40%",
+     "labelEn": "40%",
      "perintah": "settings put global low_power_trigger_level 40"
     },
     {
      "label": "50%",
+     "labelEn": "50%",
      "perintah": "settings put global low_power_trigger_level 50"
     }
    ]
@@ -290,14 +370,18 @@
   {
    "grup": "Baterai",
    "judul": "Mode hemat tetap nyala",
+   "judulEn": "Keep battery saver on",
    "ket": "Biasanya mode hemat mati sendiri pas baterai hampir penuh. Ini bikin tetap nyala.",
+   "ketEn": "Battery saver usually turns off by itself near a full charge. This keeps it on.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global low_power_sticky_auto_disable_enabled 1"
     },
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put global low_power_sticky_auto_disable_enabled 0"
     }
    ]
@@ -305,29 +389,37 @@
   {
    "grup": "Baterai",
    "judul": "Data seluler siaga saat Wi-Fi",
+   "judulEn": "Mobile data on standby with Wi-Fi",
    "ket": "Matikan biar lebih hemat baterai. Pindah dari Wi-Fi ke data jadi sedikit lebih lama.",
+   "ketEn": "Turn off to save battery. Switching from Wi-Fi to data takes a bit longer.",
    "pilihan": [
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put global mobile_data_always_on 1"
     },
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global mobile_data_always_on 0"
     }
    ]
   },
   {
    "grup": "Baterai",
-   "judul": "Bluetooth diam-diam memindai",
+   "judul": "Scan Bluetooth di background",
+   "judulEn": "Background Bluetooth scanning",
    "ket": "Bluetooth dimatikan pun HP masih mencari perangkat buat lokasi. Matikan kalau nggak perlu.",
+   "ketEn": "Even with Bluetooth off, your phone scans for devices for location. Turn off if you don’t need it.",
    "pilihan": [
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put global ble_scan_always_enabled 1"
     },
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global ble_scan_always_enabled 0"
     }
    ]
@@ -335,9 +427,11 @@
   {
    "grup": "Baterai",
    "judul": "Info baterai",
+   "judulEn": "Battery info",
    "pilihan": [
     {
      "label": "Lihat",
+     "labelEn": "View",
      "perintah": "dumpsys battery"
     }
    ]
@@ -345,13 +439,16 @@
   {
    "grup": "Baterai",
    "judul": "Paksa tidur (Doze)",
+   "judulEn": "Force sleep (Doze)",
    "pilihan": [
     {
      "label": "Paksa",
+     "labelEn": "Force",
      "perintah": "dumpsys deviceidle force-idle"
     },
     {
      "label": "Normal",
+     "labelEn": "Normal",
      "perintah": "dumpsys deviceidle unforce"
     }
    ]
@@ -359,18 +456,23 @@
   {
    "grup": "Sistem",
    "judul": "Kelas HP",
+   "judulEn": "Device class",
    "ket": "HyperOS menyetel efek tampilan dari kelas ini. Kelas bawah lebih enteng tapi polos, flagship efeknya lebih banyak tapi bisa lebih boros. Restart HP biar kerasa.",
+   "ketEn": "HyperOS sets visual effects based on this class. Low end is simpler but plain. Flagship has more effects but may use more battery. Restart to see the change.",
    "pilihan": [
     {
      "label": "Kelas bawah",
+     "labelEn": "Low end",
      "perintah": "settings put system deviceLevelList v:1,c:1,g:1"
     },
     {
      "label": "Menengah",
+     "labelEn": "Mid range",
      "perintah": "settings put system deviceLevelList v:1,c:2,g:2"
     },
     {
      "label": "Flagship",
+     "labelEn": "Flagship",
      "perintah": "settings put system deviceLevelList v:1,c:3,g:3"
     }
    ],
@@ -379,41 +481,52 @@
   {
    "grup": "Sistem",
    "judul": "Lama tekan tahan",
+   "judulEn": "Touch and hold delay",
    "ket": "Makin kecil, makin cepat menu tekan tahan muncul.",
+   "ketEn": "The shorter it is, the faster the long-press menu shows up.",
    "pilihan": [
     {
      "label": "0,25 dtk",
+     "labelEn": "0.25 s",
      "perintah": "settings put secure long_press_timeout 250"
     },
     {
      "label": "0,3 dtk",
+     "labelEn": "0.3 s",
      "perintah": "settings put secure long_press_timeout 300"
     },
     {
      "label": "0,4 dtk",
+     "labelEn": "0.4 s",
      "perintah": "settings put secure long_press_timeout 400"
     },
     {
      "label": "0,5 dtk",
+     "labelEn": "0.5 s",
      "perintah": "settings put secure long_press_timeout 500"
     },
     {
      "label": "1 dtk",
+     "labelEn": "1 s",
      "perintah": "settings put secure long_press_timeout 1000"
     }
    ]
   },
   {
    "grup": "Sistem",
-   "judul": "Paksa semua aplikasi bisa dibagi layar",
-   "ket": "Aplikasi yang nolak layar ganda jadi bisa. Tampilannya kadang berantakan.",
+   "judul": "Paksa semua aplikasi bisa split screen",
+   "judulEn": "Force split screen for all apps",
+   "ket": "Aplikasi yang nolak split screen jadi bisa. Tampilannya kadang berantakan.",
+   "ketEn": "Apps that refuse split screen will allow it. They may look messy.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global force_resizable_activities 0"
     },
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put global force_resizable_activities 1"
     }
    ]
@@ -421,14 +534,18 @@
   {
    "grup": "Sistem",
    "judul": "Jangan bunuh proses Termux",
-   "ket": "Android suka mematikan proses anak aplikasi kayak Termux. Ini mencegahnya.",
+   "judulEn": "Don’t kill Termux processes",
+   "ket": "Android suka mematikan subproses aplikasi kayak Termux. Ini mencegahnya.",
+   "ketEn": "Android likes to kill child processes of apps like Termux. This stops it.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put global settings_enable_monitor_phantom_procs true"
     },
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put global settings_enable_monitor_phantom_procs false"
     }
    ],
@@ -437,14 +554,18 @@
   {
    "grup": "Sistem",
    "judul": "Tampilkan titik sentuh",
+   "judulEn": "Show taps",
    "ket": "Ada titik putih di tempat jarimu. Pas buat rekam layar.",
+   "ketEn": "A white dot appears where your finger is. Handy for screen recordings.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put system show_touches 0"
     },
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put system show_touches 1"
     }
    ]
@@ -452,14 +573,18 @@
   {
    "grup": "Sistem",
    "judul": "Garis lacak sentuhan",
+   "judulEn": "Pointer location",
    "ket": "Jejak jari dan angkanya kelihatan. Buat ngecek layar sentuh yang error.",
+   "ketEn": "Shows your finger trail and coordinates. For checking a faulty touchscreen.",
    "pilihan": [
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "settings put system pointer_location 0"
     },
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "settings put system pointer_location 1"
     }
    ]
@@ -467,13 +592,16 @@
   {
    "grup": "Sistem",
    "judul": "Proses yang jalan",
+   "judulEn": "Running processes",
    "pilihan": [
     {
      "label": "Langsung",
+     "labelEn": "Live",
      "perintah": "top -m 15"
     },
     {
      "label": "Sekali",
+     "labelEn": "Once",
      "perintah": "top -b -n 1 -m 15"
     }
    ]
@@ -481,21 +609,26 @@
   {
    "grup": "Sistem",
    "judul": "Log sistem",
+   "judulEn": "System log",
    "pilihan": [
     {
      "label": "Langsung",
+     "labelEn": "Live",
      "perintah": "logcat"
     },
     {
      "label": "100 baris terakhir",
+     "labelEn": "Last 100 lines",
      "perintah": "logcat -d -t 100"
     },
     {
      "label": "Yang error aja",
+     "labelEn": "Errors only",
      "perintah": "logcat -d -t 100 '*:E'"
     },
     {
      "label": "Cari kata",
+     "labelEn": "Find a word",
      "perintah": "logcat -d | grep -i '<kata>'"
     }
    ]
@@ -503,21 +636,26 @@
   {
    "grup": "Sistem",
    "judul": "Info HP",
+   "judulEn": "Phone info",
    "pilihan": [
     {
      "label": "Semua properti",
+     "labelEn": "All properties",
      "perintah": "getprop"
     },
     {
      "label": "RAM",
+     "labelEn": "RAM",
      "perintah": "cat /proc/meminfo"
     },
     {
      "label": "Penyimpanan",
+     "labelEn": "Storage",
      "perintah": "df -h /data"
     },
     {
      "label": "Suhu",
+     "labelEn": "Temperature",
      "perintah": "dumpsys thermalservice"
     }
    ]
@@ -525,17 +663,21 @@
   {
    "grup": "Sistem",
    "judul": "Nyalakan ulang",
+   "judulEn": "Restart",
    "pilihan": [
     {
      "label": "Biasa",
+     "labelEn": "Normal",
      "perintah": "reboot"
     },
     {
      "label": "Recovery",
+     "labelEn": "Recovery",
      "perintah": "reboot recovery"
     },
     {
      "label": "Fastboot",
+     "labelEn": "Fastboot",
      "perintah": "reboot bootloader"
     }
    ]
@@ -543,17 +685,21 @@
   {
    "grup": "Aplikasi",
    "judul": "Daftar aplikasi",
+   "judulEn": "App list",
    "pilihan": [
     {
      "label": "Yang dipasang",
+     "labelEn": "Installed by you",
      "perintah": "pm list packages -3"
     },
     {
      "label": "Yang dibekukan",
+     "labelEn": "Frozen",
      "perintah": "pm list packages -d"
     },
     {
      "label": "Semua",
+     "labelEn": "All",
      "perintah": "pm list packages"
     }
    ]
@@ -561,13 +707,16 @@
   {
    "grup": "Aplikasi",
    "judul": "Bekukan aplikasi",
+   "judulEn": "Freeze an app",
    "pilihan": [
     {
      "label": "Bekukan",
+     "labelEn": "Freeze",
      "perintah": "pm disable-user --user 0 <paket>"
     },
     {
      "label": "Aktifkan lagi",
+     "labelEn": "Unfreeze",
      "perintah": "pm enable <paket>"
     }
    ]
@@ -575,13 +724,16 @@
   {
    "grup": "Aplikasi",
    "judul": "Copot aplikasi bawaan",
+   "judulEn": "Remove a preinstalled app",
    "pilihan": [
     {
      "label": "Copot",
+     "labelEn": "Remove",
      "perintah": "pm uninstall -k --user 0 <paket>"
     },
     {
      "label": "Pasang lagi",
+     "labelEn": "Reinstall",
      "perintah": "cmd package install-existing --user 0 <paket>"
     }
    ]
@@ -589,9 +741,11 @@
   {
    "grup": "Aplikasi",
    "judul": "Paksa berhenti",
+   "judulEn": "Force stop",
    "pilihan": [
     {
      "label": "Hentikan",
+     "labelEn": "Stop",
      "perintah": "am force-stop <paket>"
     }
    ]
@@ -599,10 +753,13 @@
   {
    "grup": "Aplikasi",
    "judul": "Hapus semua data aplikasi",
+   "judulEn": "Clear all app data",
    "ket": "Kayak baru dipasang. Nggak bisa dibalikin.",
+   "ketEn": "Like a fresh install. Can’t be undone.",
    "pilihan": [
     {
      "label": "Hapus",
+     "labelEn": "Clear",
      "perintah": "pm clear <paket>"
     }
    ]
@@ -610,31 +767,38 @@
   {
    "grup": "Aplikasi",
    "judul": "Izin aplikasi",
+   "judulEn": "App permissions",
    "pilihan": [
     {
      "label": "Beri",
+     "labelEn": "Grant",
      "perintah": "pm grant <paket> android.permission.<IZIN>"
     },
     {
      "label": "Cabut",
+     "labelEn": "Revoke",
      "perintah": "pm revoke <paket> android.permission.<IZIN>"
     },
     {
      "label": "Lihat",
+     "labelEn": "View",
      "perintah": "cmd appops get <paket>"
     }
    ]
   },
   {
    "grup": "Aplikasi",
-   "judul": "Larang jalan di latar",
+   "judul": "Larang jalan di background",
+   "judulEn": "Block background activity",
    "pilihan": [
     {
      "label": "Larang",
+     "labelEn": "Block",
      "perintah": "cmd appops set <paket> RUN_ANY_IN_BACKGROUND ignore"
     },
     {
      "label": "Izinkan",
+     "labelEn": "Allow",
      "perintah": "cmd appops set <paket> RUN_ANY_IN_BACKGROUND allow"
     }
    ]
@@ -642,9 +806,11 @@
   {
    "grup": "Aplikasi",
    "judul": "Info lengkap aplikasi",
+   "judulEn": "Full app info",
    "pilihan": [
     {
      "label": "Lihat",
+     "labelEn": "View",
      "perintah": "dumpsys package <paket>"
     }
    ]
@@ -652,18 +818,23 @@
   {
    "grup": "Jaringan",
    "judul": "Wi-Fi",
+   "judulEn": "Wi-Fi",
    "ket": "Kakas nyambung lewat Wi-Fi. Kalau dimatikan, terminal bisa putus.",
+   "ketEn": "Kakas connects over Wi-Fi. Turning it off may drop the terminal.",
    "pilihan": [
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "svc wifi enable"
     },
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "svc wifi disable"
     },
     {
      "label": "Status",
+     "labelEn": "Status",
      "perintah": "cmd wifi status"
     }
    ]
@@ -671,13 +842,16 @@
   {
    "grup": "Jaringan",
    "judul": "Data seluler",
+   "judulEn": "Mobile data",
    "pilihan": [
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "svc data enable"
     },
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "svc data disable"
     }
    ]
@@ -685,13 +859,16 @@
   {
    "grup": "Jaringan",
    "judul": "Mode pesawat",
+   "judulEn": "Airplane mode",
    "pilihan": [
     {
      "label": "Nyala",
+     "labelEn": "On",
      "perintah": "cmd connectivity airplane-mode enable"
     },
     {
      "label": "Mati",
+     "labelEn": "Off",
      "perintah": "cmd connectivity airplane-mode disable"
     }
    ]
@@ -699,13 +876,16 @@
   {
    "grup": "Jaringan",
    "judul": "Tes koneksi",
+   "judulEn": "Connection test",
    "pilihan": [
     {
      "label": "Ping",
+     "labelEn": "Ping",
      "perintah": "ping -c 4 1.1.1.1"
     },
     {
      "label": "Alamat IP",
+     "labelEn": "IP address",
      "perintah": "ip -4 addr show wlan0"
     }
    ]
@@ -713,10 +893,13 @@
   {
    "grup": "Halaman",
    "judul": "Riwayat notifikasi",
+   "judulEn": "Notification history",
    "ket": "Baca lagi notifikasi yang sudah dihapus.",
+   "ketEn": "Read notifications you already cleared.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -a android.settings.NOTIFICATION_HISTORY"
     }
    ]
@@ -724,10 +907,13 @@
   {
    "grup": "Halaman",
    "judul": "Info jaringan (4G/5G)",
+   "judulEn": "Network info (4G/5G)",
    "ket": "Kunci jaringan ke 4G atau 5G aja. Lihat juga kuat sinyalnya.",
+   "ketEn": "Lock the network to 4G or 5G only. Shows signal strength too.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n com.android.phone/.settings.RadioInfo"
     }
    ]
@@ -735,10 +921,13 @@
   {
    "grup": "Halaman",
    "judul": "Lama pemakaian aplikasi",
+   "judulEn": "App usage time",
    "ket": "Kapan aplikasi terakhir dibuka dan berapa lama dipakai.",
+   "ketEn": "When each app was last opened and how long you used it.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n com.android.settings/.UsageStatsActivity"
     }
    ]
@@ -746,10 +935,13 @@
   {
    "grup": "Halaman",
    "judul": "Pemakaian memori",
+   "judulEn": "Memory use",
    "ket": "Aplikasi mana yang paling banyak makan RAM.",
+   "ketEn": "Which apps use the most RAM.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$MemorySettingsActivity'"
     }
    ]
@@ -757,10 +949,13 @@
   {
    "grup": "Halaman",
    "judul": "Izin baterai aplikasi",
-   "ket": "Atur aplikasi mana yang boleh jalan bebas di latar.",
+   "judulEn": "App battery permissions",
+   "ket": "Atur aplikasi mana yang boleh jalan bebas di background.",
+   "ketEn": "Choose which apps can run freely in the background.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -a android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"
     }
    ]
@@ -768,10 +963,13 @@
   {
    "grup": "Halaman",
    "judul": "Screensaver",
+   "judulEn": "Screensaver",
    "ket": "Foto atau jam yang muncul pas HP dicas.",
+   "ketEn": "Photos or a clock shown while your phone charges.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -a android.settings.DREAM_SETTINGS"
     }
    ]
@@ -779,10 +977,13 @@
   {
    "grup": "Halaman",
    "judul": "Ekstra redup",
-   "ket": "Atur tingkat redupnya pakai geseran.",
+   "judulEn": "Extra dim",
+   "ket": "Atur tingkat redupnya pakai slider.",
+   "ketEn": "Set the dim level with a slider.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -a android.settings.REDUCE_BRIGHT_COLORS_SETTINGS"
     }
    ]
@@ -790,10 +991,13 @@
   {
    "grup": "Halaman",
    "judul": "Gambar dalam gambar",
+   "judulEn": "Picture-in-picture",
    "ket": "Aplikasi mana yang boleh muncul di jendela kecil.",
+   "ketEn": "Which apps can show in a small window.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -a android.settings.PICTURE_IN_PICTURE_SETTINGS"
     }
    ]
@@ -801,10 +1005,13 @@
   {
    "grup": "Halaman",
    "judul": "Izin alarm",
+   "judulEn": "Alarm permissions",
    "ket": "Aplikasi mana yang boleh pasang alarm dan pengingat.",
+   "ketEn": "Which apps can set alarms and reminders.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -a android.settings.REQUEST_SCHEDULE_EXACT_ALARM"
     }
    ]
@@ -812,10 +1019,13 @@
   {
    "grup": "Halaman",
    "judul": "Suhu dan hari pertama",
+   "judulEn": "Temperature and first day",
    "ket": "Pilih Celsius atau Fahrenheit, dan awal minggu.",
+   "ketEn": "Pick Celsius or Fahrenheit, and the first day of the week.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -a android.settings.REGIONAL_PREFERENCES_SETTINGS"
     }
    ]
@@ -823,10 +1033,13 @@
   {
    "grup": "Halaman",
    "judul": "Mode performa",
+   "judulEn": "Performance mode",
    "ket": "Pilih Performa atau Seimbang.",
+   "ketEn": "Pick Performance or Balanced.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n com.android.settings/.fuelgauge.PowerModeSettings"
     }
    ],
@@ -835,10 +1048,13 @@
   {
    "grup": "Halaman",
    "judul": "Tes hardware (CIT)",
+   "judulEn": "Hardware test (CIT)",
    "ket": "Cek layar, getar, tombol, flash, dan lainnya satu-satu.",
+   "ketEn": "Test the screen, vibration, buttons, flash, and more one by one.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n com.miui.cit/.home.HomeActivity"
     }
    ],
@@ -847,10 +1063,13 @@
   {
    "grup": "Halaman",
    "judul": "Refresh rate per aplikasi",
+   "judulEn": "Per-app refresh rate",
    "ket": "Pilih aplikasi mana yang jalan di refresh rate tinggi.",
+   "ketEn": "Choose which apps run at a high refresh rate.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n com.xiaomi.misettings/.display.RefreshRate.HighRefreshOptionsActivity"
     }
    ],
@@ -859,10 +1078,13 @@
   {
    "grup": "Halaman",
    "judul": "Video lebih halus (MEMC)",
-   "ket": "Nambah bingkai di video. Baterai sedikit lebih boros.",
+   "judulEn": "Smoother video (MEMC)",
+   "ket": "Nambah frame di video. Baterai sedikit lebih boros.",
+   "ketEn": "Adds frames to video. Uses a bit more battery.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n com.android.settings/.display.ScreenEnhanceEngineMemcActivity"
     }
    ],
@@ -871,10 +1093,13 @@
   {
    "grup": "Halaman",
    "judul": "Gamut warna layar",
+   "judulEn": "Screen color gamut",
    "ket": "Pilih warna asli, sRGB, atau lainnya.",
+   "ketEn": "Pick original color, sRGB, or others.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n com.xiaomi.misettings/.display.ScreenExpertActivity"
     }
    ],
@@ -883,10 +1108,13 @@
   {
    "grup": "Halaman",
    "judul": "Flash saat ada notifikasi",
+   "judulEn": "Flash for notifications",
    "ket": "Flash kamera atau layar berkedip pas ada notifikasi.",
+   "ketEn": "The camera flash or screen blinks when a notification arrives.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$FlashNotificationsActivity'"
     }
    ],
@@ -895,10 +1123,13 @@
   {
    "grup": "Halaman",
    "judul": "Rasio layar per aplikasi",
+   "judulEn": "Per-app aspect ratio",
    "ket": "Buat aplikasi yang tampilannya kepotong.",
+   "ketEn": "For apps that look cut off.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$UserAspectRatioAppListActivity'"
     }
    ],
@@ -907,10 +1138,13 @@
   {
    "grup": "Halaman",
    "judul": "Izin menyalakan layar",
+   "judulEn": "Turn screen on permission",
    "ket": "Aplikasi mana yang boleh nyalain layar sendiri.",
+   "ketEn": "Which apps can wake the screen on their own.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$TurnScreenOnSettingsActivity'"
     }
    ],
@@ -918,11 +1152,14 @@
   },
   {
    "grup": "Halaman",
-   "judul": "Tugas latar yang lama",
-   "ket": "Aplikasi mana yang boleh jalan lama di latar.",
+   "judul": "Tugas background yang lama",
+   "judulEn": "Long background tasks",
+   "ket": "Aplikasi mana yang boleh jalan lama di background.",
+   "ketEn": "Which apps can run for a long time in the background.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$LongBackgroundTasksActivity'"
     }
    ],
@@ -931,10 +1168,13 @@
   {
    "grup": "Halaman",
    "judul": "Kontras warna",
+   "judulEn": "Color contrast",
    "ket": "Bikin teks dan tombol lebih tegas.",
+   "ketEn": "Makes text and buttons stand out more.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$ColorContrastActivity'"
     }
    ],
@@ -943,10 +1183,13 @@
   {
    "grup": "Halaman",
    "judul": "Kepekaan gestur kembali",
+   "judulEn": "Back gesture sensitivity",
    "ket": "Atur seberapa peka tepi kiri dan kanan.",
+   "ketEn": "Set how sensitive the left and right edges are.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$GestureNavigationSettingsActivity'"
     }
    ]
@@ -954,10 +1197,13 @@
   {
    "grup": "Halaman",
    "judul": "Keamanan jaringan seluler",
-   "ket": "Setelan pelindung panggilan dan data.",
+   "judulEn": "Mobile network security",
+   "ket": "Pengaturan pelindung panggilan dan data.",
+   "ketEn": "Protection settings for calls and data.",
    "pilihan": [
     {
      "label": "Buka",
+     "labelEn": "Open",
      "perintah": "am start --activity-clear-task -n 'com.android.settings/.Settings$CellularSecuritySettingsActivity'"
     }
    ],

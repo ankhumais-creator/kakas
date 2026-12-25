@@ -12,15 +12,19 @@ import {
   buildAnimationScaleOperations,
   buildPrivateDnsOperations,
 } from './optimizer';
+import { t } from './bahasa';
 
 /** Indeks 0 = Senin (ISO hari 1) ... 6 = Minggu (ISO hari 7). */
-export const DAY_LABELS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
+export const DAY_LABELS: readonly string[] = t(
+  ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+);
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 function describeDays(days: number[]): string {
   const sorted = [...new Set(days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b);
-  if (sorted.length === 0 || sorted.length === 7) return 'Setiap hari';
+  if (sorted.length === 0 || sorted.length === 7) return t('Setiap hari', 'Every day');
   const parts: string[] = [];
   let i = 0;
   while (i < sorted.length) {
@@ -37,14 +41,16 @@ function describeDays(days: number[]): string {
   return parts.join(', ');
 }
 
-export function describeTrigger(t: AutopilotTrigger): string {
-  switch (t.type) {
+export function describeTrigger(pemicu: AutopilotTrigger): string {
+  switch (pemicu.type) {
     case 'time':
-      return `${describeDays(t.days)} ${pad2(t.hour)}:${pad2(t.minute)}`;
+      return `${describeDays(pemicu.days)} ${pad2(pemicu.hour)}:${pad2(pemicu.minute)}`;
     case 'battery_below':
-      return `Baterai < ${t.percent}%`;
+      return t(`Baterai < ${pemicu.percent}%`, `Battery < ${pemicu.percent}%`);
     case 'charging':
-      return t.state === 'start' ? 'Saat mulai mengisi daya' : 'Saat berhenti mengisi daya';
+      return pemicu.state === 'start'
+        ? t('Saat mulai dicas', 'When charging starts')
+        : t('Saat berhenti dicas', 'When charging stops');
   }
 }
 
@@ -54,21 +60,23 @@ export function describeAction(
   scripts: AutopilotScript[] = [],
 ): string {
   if (a.type === 'run_script') {
-    return `Jalankan ${scripts.find((s) => s.id === a.scriptId)?.name ?? 'skrip terhapus'}`;
+    const skrip = scripts.find((s) => s.id === a.scriptId)?.name ?? t('skrip terhapus', 'deleted script');
+    return t(`Jalankan ${skrip}`, `Run ${skrip}`);
   }
-  const name = profiles.find((p) => p.id === a.profileId)?.name ?? 'profil terhapus';
-  return a.type === 'apply_profile' ? `Terapkan ${name}` : `Batalkan ${name}`;
+  const name = profiles.find((p) => p.id === a.profileId)?.name ?? t('profil terhapus', 'deleted profile');
+  return a.type === 'apply_profile' ? t(`Terapkan ${name}`, `Apply ${name}`) : t(`Batalkan ${name}`, `Undo ${name}`);
 }
 
 /** "5 mnt lalu", "2 jam lalu", dst. Untuk lastFiredAt di daftar aturan. */
 export function describeRelativeTime(ts: number, now: number = Date.now()): string {
   const diff = Math.max(0, now - ts);
   const min = Math.floor(diff / 60_000);
-  if (min < 1) return 'baru saja';
-  if (min < 60) return `${min} mnt lalu`;
+  if (min < 1) return t('baru saja', 'just now');
+  if (min < 60) return t(`${min} mnt lalu`, `${min} min ago`);
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr} jam lalu`;
-  return `${Math.floor(hr / 24)} hari lalu`;
+  if (hr < 24) return t(`${hr} jam lalu`, `${hr} h ago`);
+  const hari = Math.floor(hr / 24);
+  return t(`${hari} hari lalu`, `${hari} ${hari === 1 ? 'day' : 'days'} ago`);
 }
 
 /** Kejadian jam berikutnya (ms epoch) setelah `now`; pakai zona waktu perangkat. days [] = setiap hari. */
@@ -92,9 +100,9 @@ export function computeNextFireAt(
 export type DozeMode = 'unrestricted' | 'optimized' | 'restricted';
 
 export const DOZE_MODE_LABELS: Record<DozeMode, string> = {
-  unrestricted: 'Tanpa batas',
-  optimized: 'Optimal',
-  restricted: 'Dibatasi',
+  unrestricted: t('Tanpa batas', 'Unrestricted'),
+  optimized: t('Optimal', 'Optimized'),
+  restricted: t('Dibatasi', 'Restricted'),
 };
 
 export function dozeModeOps(packageName: string, mode: DozeMode, hpLain = false): ProfileOperation[] {
@@ -129,11 +137,26 @@ export interface ProfileTemplateMeta {
   needsInventory: boolean;
 }
 
+/** Nama profil bawaan dalam dua bahasa: [Indonesia, Inggris]. */
+export const NAMA_TEMPLATE: Record<ProfileTemplateId, [string, string]> = {
+  fokus: ['Fokus', 'Focus'],
+  monokrom: ['Monokrom', 'Monochrome'],
+  dns_antiiklan: ['DNS Anti-Iklan', 'Ad-blocking DNS'],
+  animasi_cepat: ['Animasi Cepat', 'Fast animations'],
+};
+
+const namaTemplate = (id: ProfileTemplateId): string => t(...NAMA_TEMPLATE[id]);
+
 export const PROFILE_TEMPLATES: ProfileTemplateMeta[] = [
-  { id: 'fokus', name: 'Fokus', hint: 'Bekukan sosmed, game, & belanja (preset Deep Work).', needsInventory: true },
-  { id: 'monokrom', name: 'Monokrom', hint: 'Layar hitam-putih.', needsInventory: false },
-  { id: 'dns_antiiklan', name: 'DNS Anti-Iklan', hint: 'Private DNS AdGuard.', needsInventory: false },
-  { id: 'animasi_cepat', name: 'Animasi Cepat', hint: 'Animasi sistem 0.5x.', needsInventory: false },
+  {
+    id: 'fokus',
+    name: namaTemplate('fokus'),
+    hint: t('Bekukan sosmed, game, & belanja (preset Deep Work).', 'Freezes social media, games, and shopping (Deep Work preset).'),
+    needsInventory: true,
+  },
+  { id: 'monokrom', name: namaTemplate('monokrom'), hint: t('Layar hitam-putih.', 'Black-and-white screen.'), needsInventory: false },
+  { id: 'dns_antiiklan', name: namaTemplate('dns_antiiklan'), hint: t('Private DNS AdGuard.', 'AdGuard Private DNS.'), needsInventory: false },
+  { id: 'animasi_cepat', name: namaTemplate('animasi_cepat'), hint: t('Animasi sistem 0.5x.', 'System animations at 0.5x.'), needsInventory: false },
 ];
 
 export interface BuiltProfileTemplate {
@@ -149,16 +172,16 @@ export function buildProfileTemplate(
   switch (id) {
     case 'monokrom':
       return {
-        name: 'Monokrom',
+        name: namaTemplate(id),
         operations: [
           { type: 'set_setting', namespace: 'secure', key: 'accessibility_display_daltonizer_enabled', value: '1' },
           { type: 'set_setting', namespace: 'secure', key: 'accessibility_display_daltonizer', value: '0' },
         ],
       };
     case 'dns_antiiklan':
-      return { name: 'DNS Anti-Iklan', operations: buildPrivateDnsOperations('adguard') };
+      return { name: namaTemplate(id), operations: buildPrivateDnsOperations('adguard') };
     case 'animasi_cepat':
-      return { name: 'Animasi Cepat', operations: buildAnimationScaleOperations('0.5') };
+      return { name: namaTemplate(id), operations: buildAnimationScaleOperations('0.5') };
     case 'fokus': {
       if (!inventory) return null;
       const preset = DUMBPHONE_PRESETS.deep_work;
@@ -170,7 +193,7 @@ export function buildProfileTemplate(
         restrictBackground: preset.restrictBackground,
         includeSystemDistractions: false,
       });
-      return { name: 'Fokus', operations: plan.operations };
+      return { name: namaTemplate(id), operations: plan.operations };
     }
   }
 }

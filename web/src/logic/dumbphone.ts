@@ -5,6 +5,7 @@ import {
   type ProfileOperation,
   STATIC_PROTECTED_PACKAGES,
 } from '@shared/rpc';
+import { t } from './bahasa';
 
 export type DumbphonePresetId = 'strict' | 'deep_work' | 'night_detox';
 
@@ -23,7 +24,7 @@ export const DUMBPHONE_PRESETS: Record<DumbphonePresetId, DumbphonePreset> = {
   strict: {
     id: 'strict',
     name: 'Strict Dumbphone',
-    tagline: 'Cuma telepon, chat inti, kamera, peta, & bank. Layar hitam-putih aktif.',
+    tagline: t('Cuma telepon, chat penting, kamera, peta, & bank. Layar hitam-putih aktif.', 'Just calls, main chat apps, camera, maps, and banking. Black-and-white screen.'),
     grayscale: true,
     disableAnimations: true,
     restrictBackground: true,
@@ -47,8 +48,8 @@ export const DUMBPHONE_PRESETS: Record<DumbphonePresetId, DumbphonePreset> = {
   },
   deep_work: {
     id: 'deep_work',
-    name: 'Deep Work / Belajar',
-    tagline: 'Bekukan sosmed, video pendek, game, & belanja. Sisakan chat & alat penting.',
+    name: t('Deep Work / Belajar', 'Deep Work / Study'),
+    tagline: t('Bekukan sosmed, video pendek, game, & belanja. Sisakan chat & alat penting.', 'Freezes social media, short video, games, and shopping. Keeps chat and key tools.'),
     grayscale: false,
     disableAnimations: true,
     restrictBackground: true,
@@ -58,7 +59,7 @@ export const DUMBPHONE_PRESETS: Record<DumbphonePresetId, DumbphonePreset> = {
   night_detox: {
     id: 'night_detox',
     name: 'Night Detox',
-    tagline: 'Layar hitam-putih, bekukan sosmed, game, & video buat istirahat tanpa gangguan.',
+    tagline: t('Layar hitam-putih, bekukan sosmed, game, & video buat istirahat tanpa gangguan.', 'Black-and-white screen. Social media, games, and video frozen so you can rest.'),
     grayscale: true,
     disableAnimations: true,
     restrictBackground: true,

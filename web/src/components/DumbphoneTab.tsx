@@ -22,6 +22,7 @@ import {
   buildDumbphoneOperations,
   computeInitialWhitelist,
 } from '../logic/dumbphone';
+import { labelKategori } from '../logic/kategori';
 import { KodokApi, getKodokTransport, getRpcTarget, isSilentRpcError } from '../bridge/transport';
 import {
   DmBadge,
@@ -32,6 +33,7 @@ import {
   cn,
 } from './ui/Primitives';
 import { PisauKakas } from './ui/PisauKakas';
+import { t } from '../logic/bahasa';
 
 interface DumbphoneTabProps {
   status: BridgeStatusResult | null;
@@ -168,11 +170,11 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       await onAppliedOrRolledBack();
       if (res.miuiSecurityBlocked) {
         onActionError(
-          'Sebagian aksi ditolak MIUI/HyperOS. Nyalakan "USB debugging (Security settings)" di Opsi Developer.',
+          t('Sebagian aksi ditolak MIUI/HyperOS. Nyalakan "USB debugging (Security settings)" di Opsi Pengembang.', 'MIUI/HyperOS blocked some actions. Turn on "USB debugging (Security settings)" in Developer options.'),
         );
       } else {
         onActionSuccess(
-          `${preset.name} aktif! ${res.appliedCount} aksi berhasil (${res.failedCount} gagal). Snapshot: ${res.snapshotId}`,
+          t(`${preset.name} aktif! ${res.appliedCount} aksi berhasil (${res.failedCount} gagal). Snapshot: ${res.snapshotId}`, `${preset.name} is on. ${res.appliedCount} ${res.appliedCount === 1 ? 'action' : 'actions'} done (${res.failedCount} failed). Snapshot: ${res.snapshotId}`),
         );
       }
     } catch (e) {
@@ -190,7 +192,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       if (getRpcTarget() !== startTarget) return;
       await onAppliedOrRolledBack();
       onActionSuccess(
-        `Mode normal pulih! ${res.restoredCount} item dibalikin (${res.failedCount} gagal).`,
+        t(`Mode normal pulih! ${res.restoredCount} item dibalikin (${res.failedCount} gagal).`, `Back to normal. ${res.restoredCount} ${res.restoredCount === 1 ? 'item' : 'items'} restored (${res.failedCount} failed).`),
       );
     } catch (e) {
       if (!isSilentRpcError(e)) onActionError(e instanceof Error ? e.message : String(e));
@@ -218,14 +220,14 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-ok-ink" />
                 <span className="font-dot text-sm text-ok-ink">
-                  Mode Dumbphone aktif
+                  {t('Mode Dumbphone aktif', 'Dumbphone mode is on')}
                 </span>
               </div>
-              <p className="mt-1 text-sm font-semibold text-ink">
+              <p className="mt-1 text-sm font-semibold text-ink">{t(<>
                 {disabledNowCount} aplikasi dibekukan · Layar {isGrayscaleNow ? 'monokrom' : 'berwarna'}
-              </p>
+              </>, <>{disabledNowCount} {disabledNowCount === 1 ? 'app' : 'apps'} frozen · Screen {isGrayscaleNow ? 'monochrome' : 'in color'}</>)}</p>
               <p className="mt-0.5 text-[11px] text-muted">
-                Snapshot: <code className="break-all">{status.activeSnapshotId}</code> (data tetap utuh)
+                Snapshot: <code className="break-all">{status.activeSnapshotId}</code>{t(' (data tetap utuh)', ' (your data stays)')}
               </p>
             </div>
             <DmButton
@@ -235,7 +237,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
               onClick={() => void handleRollback()}
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Keluar &amp; Pulihkan</span>
+              <span>{t('Keluar & Pulihkan', 'Exit and restore')}</span>
             </DmButton>
           </div>
         </DmCard>
@@ -244,10 +246,10 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       {/* Preset Selector */}
       <DmCard>
         <DmSectionHeader
-          title="Pilih preset fokus"
+          title={t('Pilih preset fokus', 'Pick a focus preset')}
           right={
             loadingInventory ? (
-              <DmBadge tone="neutral">Memuat paket...</DmBadge>
+              <DmBadge tone="neutral">{t('Memuat paket...', 'Loading packages...')}</DmBadge>
             ) : (
               <DmBadge tone="neutral">Universal</DmBadge>
             )
@@ -290,30 +292,30 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
 
       {/* System Toggles */}
       <DmCard>
-        <DmSectionHeader title="Efek sistem" />
+        <DmSectionHeader title={t('Efek sistem', 'System effects')} />
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {[
             {
-              label: 'Layar monokrom (grayscale)',
-              desc: 'Hilangkan warna yang bikin betah scroll',
+              label: t('Layar monokrom (grayscale)', 'Monochrome screen (grayscale)'),
+              desc: t('Hilangkan warna yang bikin betah scroll', 'Removes the colors that keep you scrolling'),
               checked: grayscale,
               onChange: setGrayscale,
             },
             {
-              label: 'Matikan animasi (0x)',
-              desc: 'Transisi instan tanpa efek',
+              label: t('Matikan animasi (0x)', 'Turn off animations (0x)'),
+              desc: t('Transisi instan tanpa efek', 'Instant transitions, no effects'),
               checked: disableAnimations,
               onChange: setDisableAnimations,
             },
             {
-              label: 'Batasi background (restricted)',
-              desc: 'Standby bucket ketat buat aplikasi yang tetap aktif',
+              label: t('Batasi background (restricted)', 'Limit background (restricted)'),
+              desc: t('Standby bucket ketat buat aplikasi yang tetap aktif', 'A strict standby bucket for apps that stay on'),
               checked: restrictBackground,
               onChange: setRestrictBackground,
             },
             {
-              label: 'Bekukan Browser/YouTube bawaan',
-              desc: 'Ikut dibekukan. Hapus centang biar tetap aktif.',
+              label: t('Bekukan Browser/YouTube bawaan', 'Freeze preinstalled browser/YouTube'),
+              desc: t('Ikut dibekukan. Hapus centang biar tetap aktif.', 'Frozen too. Uncheck to keep them on.'),
               checked: includeSystemDistractions,
               onChange: setIncludeSystemDistractions,
             },
@@ -341,15 +343,15 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       <DmCard>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <DmSectionHeader
-            title="Whitelist (centang = tetap aktif)"
-            subtitle={`Yang nggak dicentang akan dibekukan. Total beku: ${planPreview.packagesToFreeze.length} aplikasi.`}
+            title={t('Whitelist (centang = tetap aktif)', 'Whitelist (checked = stays on)')}
+            subtitle={t(`Yang nggak dicentang bakal dibekukan. Total dibekukan: ${planPreview.packagesToFreeze.length} aplikasi.`, `Unchecked apps get frozen. Total to freeze: ${planPreview.packagesToFreeze.length} ${planPreview.packagesToFreeze.length === 1 ? 'app' : 'apps'}.`)}
           />
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari aplikasi..."
+              placeholder={t('Cari aplikasi...', 'Search apps...')}
               className="w-full rounded-xl border border-line bg-canvas py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-muted sm:w-48"
             />
           </div>
@@ -369,7 +371,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
                   : 'border-line bg-well text-muted hover:text-ink',
               )}
             >
-              {cat}
+              {labelKategori(cat)}
             </button>
           ))}
         </div>
@@ -383,8 +385,8 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
               )}
               <span>
                 {loadingInventory
-                  ? 'Mengambil daftar aplikasi dari HP...'
-                  : 'Nggak ada aplikasi cocok, atau sambung HP lewat ADB dulu.'}
+                  ? t('Mengambil daftar aplikasi dari HP...', 'Getting the app list from your phone...')
+                  : t('Nggak ada aplikasi yang cocok, atau sambung HP lewat ADB dulu.', 'No matching apps, or connect your phone over ADB first.')}
               </span>
             </div>
           ) : (
@@ -410,8 +412,8 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
                       <span className="truncate text-xs font-semibold text-ink">
                         {app.label}
                       </span>
-                      <DmBadge tone="neutral">{app.category}</DmBadge>
-                      {!app.isEnabled && <DmBadge tone="amber">Beku</DmBadge>}
+                      <DmBadge tone="neutral">{labelKategori(app.category)}</DmBadge>
+                      {!app.isEnabled && <DmBadge tone="amber">{t('Beku', 'Frozen')}</DmBadge>}
                     </div>
                     <code className="mt-0.5 block truncate text-[11px] text-muted">
                       {app.packageName}
@@ -422,7 +424,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
                     {app.isProtected ? (
                       <DmBadge tone="neutral">
                         <Lock className="h-3 w-3" />
-                        <span>Dilindungi</span>
+                        <span>{t('Dilindungi', 'Protected')}</span>
                       </DmBadge>
                     ) : (
                       <div
@@ -454,12 +456,13 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       <DmCard className="sticky bottom-20 z-20 border-line bg-surface/95 p-3 shadow-[0_10px_30px_rgba(20,66,84,0.16)] backdrop-blur-md">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 text-xs">
-            <div className="font-bold text-ink">
+            <div className="font-bold text-ink">{t(<>
               {planPreview.packagesToFreeze.length} beku · {planPreview.settingChangesCount} setelan ·{' '}
               {planPreview.bucketChangesCount} bucket
-            </div>
+            </>, <>{planPreview.packagesToFreeze.length} frozen · {planPreview.settingChangesCount} {planPreview.settingChangesCount === 1 ? 'setting' : 'settings'} ·{' '}
+              {planPreview.bucketChangesCount} {planPreview.bucketChangesCount === 1 ? 'bucket' : 'buckets'}</>)}</div>
             <div className="text-[11px] text-muted">
-              Snapshot otomatis dibuat sebelum eksekusi
+              {t('Snapshot otomatis dibuat sebelum jalan', 'A snapshot is saved before it runs')}
             </div>
           </div>
           <DmButton
@@ -473,7 +476,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
             onClick={() => setShowPreviewModal(true)}
           >
             <Sparkles className="h-4 w-4" />
-            <span>{applying ? 'Memproses...' : 'Aktifkan'}</span>
+            <span>{applying ? t('Memproses...', 'Working...') : t('Aktifkan', 'Turn on')}</span>
           </DmButton>
         </div>
       </DmCard>
@@ -482,8 +485,8 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       <DmBottomSheet
         open={showPreviewModal}
         onClose={() => setShowPreviewModal(false)}
-        title={`Konfirmasi ${DUMBPHONE_PRESETS[presetId].name}`}
-        badge="Snapshot otomatis"
+        title={t(`Konfirmasi ${DUMBPHONE_PRESETS[presetId].name}`, `Confirm ${DUMBPHONE_PRESETS[presetId].name}`)}
+        badge={t('Snapshot otomatis', 'Auto snapshot')}
         tone="lime"
         footer={
           <>
@@ -493,7 +496,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
               className="flex-1"
               onClick={() => setShowPreviewModal(false)}
             >
-              Batal
+              {t('Batal', 'Cancel')}
             </DmButton>
             <DmButton
               type="button"
@@ -501,22 +504,22 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
               className="flex-1"
               onClick={() => void handleApply()}
             >
-              Jalankan
+              {t('Jalankan', 'Run')}
             </DmButton>
           </>
         }
       >
-        <p>Kakas bakal simpan Snapshot kondisi sekarang sebelum jalan:</p>
+        <p>{t('Kakas bakal simpan Snapshot kondisi sekarang sebelum jalan:', 'Before it runs, Kakas saves a snapshot of how things are now:')}</p>
         <ul className="mt-3 space-y-1.5 rounded-2xl border border-line bg-well p-3">
-          <li>
+          <li>{t(<>
             • Bekukan sementara{' '} <strong className="text-brand-ink"> {planPreview.packagesToFreeze.length} aplikasi </strong>{' '} (aman, data nggak hilang)
-          </li>
-          <li>
+          </>, <>• Temporarily freeze{' '} <strong className="text-brand-ink"> {planPreview.packagesToFreeze.length} {planPreview.packagesToFreeze.length === 1 ? 'app' : 'apps'} </strong>{' '} (safe, no data lost)</>)}</li>
+          <li>{t(<>
             • Ubah{' '} <strong className="text-brand-ink"> {planPreview.settingChangesCount} pengaturan sistem </strong>{' '} (grayscale / animasi)
-          </li>
-          <li>
+          </>, <>• Change{' '} <strong className="text-brand-ink"> {planPreview.settingChangesCount} system {planPreview.settingChangesCount === 1 ? 'setting' : 'settings'} </strong>{' '} (grayscale / animations)</>)}</li>
+          <li>{t(<>
             • Batasi background{' '} <strong className="text-brand-ink"> {planPreview.bucketChangesCount} aplikasi whitelist </strong>
-          </li>
+          </>, <>• Limit background for{' '} <strong className="text-brand-ink"> {planPreview.bucketChangesCount} whitelisted {planPreview.bucketChangesCount === 1 ? 'app' : 'apps'} </strong></>)}</li>
         </ul>
         {planPreview.packagesToFreeze.length > 0 && (
           <div className="mt-2 max-h-28 overflow-y-auto rounded-xl bg-canvas p-2.5 text-[11px] text-muted">

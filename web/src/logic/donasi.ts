@@ -1,21 +1,23 @@
 import type { KodokTransport } from '../bridge/transport';
+import { t } from './bahasa';
+import { tautanSitus } from './tautanSitus';
 
 /** Semua teks dan tautan donasi/saran Kakas ada di sini. */
 export const TEKS_DONASI = {
-  judul: 'Aplikasi ini gratis',
-  isi: 'Kalau kepake, boleh dukung pakai donasi. Jumlahnya bebas.',
-  qris: 'Donasi lewat QRIS',
-  nanti: 'Nanti aja',
-  sudah: 'Aku sudah donasi',
-  saran: 'Kirim saran',
-  dukung: 'Dukung pakai donasi',
+  judul: t('Aplikasi ini gratis', 'This app is free'),
+  isi: t('Kalau kepake, boleh dukung pakai donasi. Jumlahnya bebas.', 'If it helps you, you can chip in. Any amount.'),
+  qris: t('Donasi lewat QRIS', 'Donate with QRIS'),
+  nanti: t('Nanti aja', 'Not now'),
+  sudah: t('Aku sudah donasi', 'I already donated'),
+  saran: t('Kirim saran', 'Send feedback'),
+  dukung: t('Dukung pakai donasi', 'Support with a donation'),
 };
 
-export const TAUTAN_DUKUNG = 'https://kodokapp.com/dukung';
+export const TAUTAN_DUKUNG = tautanSitus('https://kodokapp.com/dukung');
 
 export function tautanSaran(versi: string | undefined): string {
   const v = (versi ?? '').replace(/^v/, '');
-  return `https://kodokapp.com/saran?app=kakas&v=${encodeURIComponent(v)}`;
+  return tautanSitus(`https://kodokapp.com/saran?app=kakas&v=${encodeURIComponent(v)}`);
 }
 
 const KUNCI = 'sudah_donasi';

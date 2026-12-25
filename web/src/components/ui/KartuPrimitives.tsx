@@ -2,6 +2,7 @@ import React from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { Check, X } from 'lucide-react';
+import { t } from '../../logic/bahasa';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -104,9 +105,9 @@ export const DmBadge: React.FC<DmBadgeProps> = ({
 
 /** Label ramah untuk tingkat risiko katalog (nilai aslinya tetap Safe/Moderate/Caution). */
 export const RISK_LABEL: Record<string, string> = {
-  Safe: 'Aman',
-  Moderate: 'Sedang',
-  Caution: 'Hati-hati',
+  Safe: t('Aman', 'Safe'),
+  Moderate: t('Sedang', 'Moderate'),
+  Caution: t('Hati-hati', 'Caution'),
 };
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'amber';
@@ -263,7 +264,7 @@ export const LiteBottomSheet: React.FC<LiteBottomSheetProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog"
+            aria-label={t('Tutup dialog', 'Close dialog')}
             className="shrink-0 rounded-full bg-sunken p-2 text-muted transition hover:bg-line hover:text-ink"
           >
             <X className="h-4 w-4" />

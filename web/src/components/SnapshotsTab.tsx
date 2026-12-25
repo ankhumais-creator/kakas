@@ -4,6 +4,7 @@ import type { SnapshotSummary } from '@shared/rpc';
 import { KodokApi } from '../bridge/transport';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
 import { PisauKakas } from './ui/PisauKakas';
+import { LOKAL, t } from '../logic/bahasa';
 
 interface SnapshotsTabProps {
   snapshots: SnapshotSummary[];
@@ -26,7 +27,7 @@ export const SnapshotsTab: React.FC<SnapshotsTabProps> = ({
       const res = await KodokApi.rollbackProfile({ snapshotId });
       await onRefresh();
       onActionSuccess(
-        `Snapshot ${snapshotId} dipulihkan (${res.restoredCount} item kembali, ${res.failedCount} gagal).`,
+        t(`Snapshot ${snapshotId} dipulihkan (${res.restoredCount} item kembali, ${res.failedCount} gagal).`, `Restored snapshot ${snapshotId}: ${res.restoredCount} ${res.restoredCount === 1 ? 'item' : 'items'} (${res.failedCount} failed).`),
       );
     } catch (e) {
       onActionError(e instanceof Error ? e.message : String(e));
@@ -42,21 +43,21 @@ export const SnapshotsTab: React.FC<SnapshotsTabProps> = ({
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn-ink" />
           <div>
             <p className="font-dot text-sm text-ink">
-              Tombol darurat Panic Restore
+              {t('Tombol darurat Panic Restore', 'Panic Restore emergency button')}
             </p>
-            <p className="mt-1 leading-relaxed text-ink-2">
+            <p className="mt-1 leading-relaxed text-ink-2">{t(<>
               Kalau web nggak kebuka atau internet mati saat mode Dumbphone aktif, tombol{' '} <strong className="text-danger-ink">Panic Restore</strong> di bar atas tetap bisa balikin semuanya tanpa internet.
-            </p>
+            </>, <>If the web view won’t open or the internet is off while Dumbphone mode is on, the{' '} <strong className="text-danger-ink">Panic Restore</strong> button in the top bar still undoes everything offline.</>)}</p>
           </div>
         </div>
       </DmCard>
 
       <DmCard>
         <DmSectionHeader
-          title="Riwayat snapshot lokal"
+          title={t('Riwayat snapshot lokal', 'Local snapshot history')}
           right={
             <DmButton type="button" size="sm" variant="secondary" onClick={() => void onRefresh()}>
-              Muat ulang
+              {t('Muat ulang', 'Reload')}
             </DmButton>
           }
         />
@@ -64,7 +65,7 @@ export const SnapshotsTab: React.FC<SnapshotsTabProps> = ({
         {snapshots.length === 0 ? (
           <div className="mt-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong px-4 py-6 text-center text-xs text-muted">
             <PisauKakas className="h-16 w-16" />
-            <span>Belum ada Snapshot tersimpan. Snapshot otomatis dibuat sebelum Dumbphone atau Debloat.</span>
+            <span>{t('Belum ada Snapshot tersimpan. Snapshot otomatis dibuat sebelum Dumbphone atau Debloat.', 'No snapshots yet. One is saved automatically before Dumbphone or Debloat.')}</span>
           </div>
         ) : (
           <div className="mt-3 space-y-2.5">
@@ -84,12 +85,13 @@ export const SnapshotsTab: React.FC<SnapshotsTabProps> = ({
                     <span className="truncate font-semibold text-ink">
                       {snap.profileName}
                     </span>
-                    {snap.isActive && <DmBadge tone="ok">Aktif</DmBadge>}
+                    {snap.isActive && <DmBadge tone="ok">{t('Aktif', 'Active')}</DmBadge>}
                   </div>
-                  <div className="mt-1 text-[11px] text-muted">
-                    {new Date(snap.createdAt).toLocaleString('id-ID')} · {snap.packageCount} paket ·{' '}
+                  <div className="mt-1 text-[11px] text-muted">{t(<>
+                    {new Date(snap.createdAt).toLocaleString(LOKAL)} · {snap.packageCount} paket ·{' '}
                     {snap.settingCount} setelan
-                  </div>
+                  </>, <>{new Date(snap.createdAt).toLocaleString(LOKAL)} · {snap.packageCount} {snap.packageCount === 1 ? 'package' : 'packages'} ·{' '}
+                      {snap.settingCount} {snap.settingCount === 1 ? 'setting' : 'settings'}</>)}</div>
                 </div>
 
                 <DmButton
@@ -100,7 +102,7 @@ export const SnapshotsTab: React.FC<SnapshotsTabProps> = ({
                   onClick={() => void handleRestore(snap.snapshotId)}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{restoringId === snap.snapshotId ? 'Pulih...' : 'Pulihkan'}</span>
+                  <span>{restoringId === snap.snapshotId ? t('Memulihkan...', 'Restoring...') : t('Pulihkan', 'Restore')}</span>
                 </DmButton>
               </div>
             ))}

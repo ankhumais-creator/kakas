@@ -4,6 +4,7 @@ import type { AdbLanService, BridgeStatusResult, RemoteTargetInfo, TargetListRes
 import { KodokApi } from '../bridge/transport';
 import { targetDisplayName } from '../logic/target';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
+import { t } from '../logic/bahasa';
 
 const INPUT_CLS = 'rounded-xl border border-line bg-canvas px-2.5 py-2 text-xs text-ink';
 
@@ -13,9 +14,9 @@ function parsePort(value: string): number | null {
 }
 
 const STEPS = [
-  'Kedua HP di Wi-Fi atau hotspot yang sama.',
-  'Di HP lain: Opsi Developer → Wireless debugging → Pair device with pairing code.',
-  'Masukkan kode 6 digit di sini.',
+  t('Kedua HP di Wi-Fi atau hotspot yang sama.', 'Both phones on the same Wi-Fi or hotspot.'),
+  t('Di HP lain: Opsi Pengembang → Debugging nirkabel → Pair device with pairing code.', 'On the other phone: Developer options → Wireless debugging → Pair device with pairing code.'),
+  t('Masukkan kode 6 digit di sini.', 'Enter the 6-digit code here.'),
 ];
 
 interface RemoteModeCardProps {
@@ -109,9 +110,9 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
       } else if (res.needConnectPort) {
         setCode('');
         setNeedConnectPort(true);
-        onActionSuccess('Pairing berhasil. Isi port koneksi buat nyambung.');
+        onActionSuccess(t('Pairing berhasil. Isi port koneksi buat nyambung.', 'Paired. Enter the connection port to connect.'));
       } else {
-        onActionError('Pairing berhasil, tapi HP lain belum nyambung. Coba sambung langsung.');
+        onActionError(t('Pairing berhasil, tapi HP lain belum nyambung. Coba sambung langsung.', 'Paired, but the other phone isn’t connected yet. Try connecting directly.'));
       }
     });
 
@@ -144,21 +145,21 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
   return (
     <DmCard>
       <DmSectionHeader
-        title="Mode HP Lain"
-        subtitle="Kakas di HP ini ngatur HP lain lewat Wi-Fi. HP lain nggak perlu pasang Kakas."
+        title={t('Mode HP Lain', 'Other phone')}
+        subtitle={t('Kakas di HP ini ngatur HP lain lewat Wi-Fi. HP lain nggak perlu pasang Kakas.', 'Kakas on this phone manages another phone over Wi-Fi. The other phone doesn’t need Kakas.')}
       />
 
       {active && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warn/60 bg-warn-tint p-3 text-xs">
           <div className="min-w-0">
-            <div className="font-bold text-warn-ink">Tersambung: {targetDisplayName(active)}</div>
+            <div className="font-bold text-warn-ink">{t(<>Tersambung: {targetDisplayName(active)}</>, <>Connected: {targetDisplayName(active)}</>)}</div>
             <div className="text-[11px] text-muted">
               {active.host}:{active.port}
             </div>
           </div>
           <div className="flex gap-1.5">
             <DmButton type="button" size="sm" variant="amber" onClick={() => connected(active)}>
-              Kendalikan
+              {t('Atur', 'Control')}
             </DmButton>
             <DmButton
               type="button"
@@ -167,7 +168,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
               disabled={working}
               onClick={() => void doDisconnectActive()}
             >
-              Putuskan
+              {t('Putuskan', 'Disconnect')}
             </DmButton>
           </div>
         </div>
@@ -192,14 +193,14 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
         onClick={() => void discover()}
       >
         <Radar className={cn('h-4 w-4', discovering && 'animate-pulse')} />
-        <span>{discovering ? 'Mencari...' : 'Cari HP di Wi-Fi'}</span>
+        <span>{discovering ? t('Mencari...', 'Searching...') : t('Cari HP di Wi-Fi', 'Find phones on Wi-Fi')}</span>
       </DmButton>
 
       {services && (
         <div className="mt-2 space-y-1.5">
           {services.length === 0 && (
             <p className="rounded-2xl border border-dashed border-line-strong p-3 text-center text-xs text-muted">
-              Belum ada HP yang muncul. Buka &quot;Pair device with pairing code&quot; di HP lain, lalu cari lagi atau isi IP &amp; port manual.
+              {t('Belum ada HP yang muncul. Buka "Pair device with pairing code" di HP lain, lalu cari lagi atau isi IP & port manual.', 'No phones showing up yet. Open "Pair device with pairing code" on the other phone, then search again or enter the IP and port by hand.')}
             </p>
           )}
           {services.map((s) => (
@@ -224,7 +225,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
                   <span className="block truncate text-[11px] text-muted">{s.name}</span>
                 </span>
               </span>
-              {s.isSelf && <DmBadge tone="neutral">HP ini — pakai tab Koneksi</DmBadge>}
+              {s.isSelf && <DmBadge tone="neutral">{t('HP ini. Pakai tab Koneksi', 'This phone. Use the Connection tab.')}</DmBadge>}
             </button>
           ))}
         </div>
@@ -234,7 +235,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
         <input
           value={host}
           onChange={(e) => setHost(e.target.value)}
-          placeholder="IP HP lain"
+          placeholder={t('IP HP lain', 'Other phone IP')}
           inputMode="decimal"
           autoCapitalize="none"
           className={INPUT_CLS}
@@ -242,14 +243,14 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
         <input
           value={pairPort}
           onChange={(e) => setPairPort(e.target.value.replace(/\D/g, '').slice(0, 5))}
-          placeholder="Port pairing"
+          placeholder={t('Port pairing', 'Pairing port')}
           inputMode="numeric"
           className={INPUT_CLS}
         />
         <input
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          placeholder="Kode 6 digit"
+          placeholder={t('Kode 6 digit', '6-digit code')}
           inputMode="numeric"
           maxLength={6}
           className={INPUT_CLS}
@@ -262,19 +263,19 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
         disabled={working || !canPair}
         onClick={() => void doPair()}
       >
-        {working && !needConnectPort ? 'Memproses...' : 'Pasangkan & Sambungkan'}
+        {working && !needConnectPort ? t('Memproses...', 'Working...') : t('Pairing & sambungkan', 'Pair and connect')}
       </DmButton>
 
       {needConnectPort && (
         <div className="mt-3 rounded-2xl border border-warn/60 bg-warn-tint p-3 text-xs">
           <label className="block text-[11px] font-bold text-warn-ink">
-            Port koneksi (angka di layar Wireless debugging → IP address &amp; Port)
+            {t('Port koneksi (angka di layar Debugging nirkabel → IP address & Port)', 'Connection port (the number under Wireless debugging → IP address & Port)')}
           </label>
           <div className="mt-2 flex gap-2">
             <input
               value={connectPort}
               onChange={(e) => setConnectPort(e.target.value.replace(/\D/g, '').slice(0, 5))}
-              placeholder="Port koneksi"
+              placeholder={t('Port koneksi', 'Connection port')}
               inputMode="numeric"
               className={cn(INPUT_CLS, 'min-w-0 flex-1')}
             />
@@ -285,7 +286,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
               disabled={working || pairHost === '' || connectPortNum === null}
               onClick={() => void doConnect(pairHost, connectPortNum!)}
             >
-              Sambungkan
+              {t('Sambungkan', 'Connect')}
             </DmButton>
           </div>
         </div>
@@ -297,7 +298,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
           onClick={() => setShowDirect((v) => !v)}
           className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-bold text-muted hover:text-ink"
         >
-          <span>Sudah pernah pairing? Sambung langsung</span>
+          <span>{t('Sudah pernah pairing? Sambung langsung', 'Already paired? Connect directly')}</span>
           {showDirect ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </button>
         {showDirect && (
@@ -306,7 +307,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
               <input
                 value={directHost}
                 onChange={(e) => setDirectHost(e.target.value)}
-                placeholder="IP HP lain"
+                placeholder={t('IP HP lain', 'Other phone IP')}
                 inputMode="decimal"
                 autoCapitalize="none"
                 className={INPUT_CLS}
@@ -314,7 +315,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
               <input
                 value={directPort}
                 onChange={(e) => setDirectPort(e.target.value.replace(/\D/g, '').slice(0, 5))}
-                placeholder="Port koneksi"
+                placeholder={t('Port koneksi', 'Connection port')}
                 inputMode="numeric"
                 className={INPUT_CLS}
               />
@@ -327,7 +328,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
               disabled={working || directHost.trim() === '' || parsePort(directPort) === null}
               onClick={() => void doConnect(directHost.trim(), parsePort(directPort)!)}
             >
-              Sambung
+              {t('Sambung', 'Connect')}
             </DmButton>
           </div>
         )}
@@ -335,7 +336,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
 
       {known.length > 0 && (
         <div className="mt-4">
-          <div className="mb-1.5 text-xs font-bold text-ink">HP yang dikenal</div>
+          <div className="mb-1.5 text-xs font-bold text-ink">{t('HP tersimpan', 'Known phones')}</div>
           <div className="space-y-1.5">
             {known.map((k) => (
               <div
@@ -358,7 +359,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
                     disabled={working}
                     onClick={() => void doReconnect(k.serial)}
                   >
-                    Sambungkan
+                    {t('Sambungkan', 'Connect')}
                   </DmButton>
                   <DmButton
                     type="button"
@@ -367,7 +368,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
                     disabled={working}
                     onClick={() => void doForget(k.serial)}
                   >
-                    Lupakan
+                    {t('Lupakan', 'Forget')}
                   </DmButton>
                 </div>
               </div>
@@ -431,11 +432,11 @@ export const RemoteConnectionView: React.FC<RemoteConnectionViewProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-dot text-base text-ink">{targetDisplayName(target)}</h2>
-              <DmBadge tone={lost ? 'red' : 'ok'}>{lost ? 'Terputus' : 'Tersambung'}</DmBadge>
+              <DmBadge tone={lost ? 'red' : 'ok'}>{lost ? t('Terputus', 'Disconnected') : t('Tersambung', 'Connected')}</DmBadge>
             </div>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-muted">{t(<>
               HP lain · {target.host}:{target.port}
-            </p>
+            </>, <>Other phone · {target.host}:{target.port}</>)}</p>
           </div>
           <DmButton
             type="button"
@@ -444,7 +445,7 @@ export const RemoteConnectionView: React.FC<RemoteConnectionViewProps> = ({
             disabled={working || busy}
             onClick={() => void refresh()}
           >
-            Cek ulang
+            {t('Cek ulang', 'Check again')}
           </DmButton>
         </div>
 
@@ -459,7 +460,7 @@ export const RemoteConnectionView: React.FC<RemoteConnectionViewProps> = ({
             <div className="text-[11px] text-muted">ROM / UI</div>
             <div className="mt-0.5 font-semibold text-ink">
               {status?.device.miuiVersionName ||
-                (target.isMiuiOrHyperOs ? 'MIUI / HyperOS' : 'Standar / AOSP')}
+                (target.isMiuiOrHyperOs ? 'MIUI / HyperOS' : t('Standar / AOSP', 'Stock / AOSP'))}
             </div>
           </div>
           <div className="col-span-2 rounded-2xl border border-line bg-well p-2.5">
@@ -481,7 +482,7 @@ export const RemoteConnectionView: React.FC<RemoteConnectionViewProps> = ({
           disabled={working}
           onClick={() => void disconnect()}
         >
-          Putuskan
+          {t('Putuskan', 'Disconnect')}
         </DmButton>
       </DmCard>
 
@@ -489,9 +490,11 @@ export const RemoteConnectionView: React.FC<RemoteConnectionViewProps> = ({
         <DmCard tone={status?.miuiSecurityBlocked ? 'red' : 'amber'}>
           <div className="flex items-start gap-3 text-xs leading-relaxed text-ink-2">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warn-ink" />
-            <p>
-              Di HP lain (Xiaomi / POCO / Redmi), nyalakan juga{' '} <strong className="text-ink">USB debugging (Security settings)</strong> di Opsi Developer biar ubah Pengaturan dan Bekukan nggak ditolak.
-            </p>
+            <p>{t(<>
+              Di HP lain (Xiaomi / POCO / Redmi), nyalakan juga{' '} <strong className="text-ink">USB debugging (Security settings)</strong> di Opsi Pengembang biar ubah setelan dan Bekukan nggak ditolak.
+            </>, <>On the other phone (Xiaomi / POCO / Redmi), also turn on{' '}
+              <strong className="text-ink">USB debugging (Security settings)</strong> in Developer options so changing
+              settings and Freeze don’t get blocked.</>)}</p>
           </div>
         </DmCard>
       )}

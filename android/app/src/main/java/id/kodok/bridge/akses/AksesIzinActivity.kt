@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import id.kodok.bridge.t
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED
 import rikka.shizuku.ShizukuApiConstants.REQUEST_PERMISSION_REPLY_IS_ONETIME
@@ -34,14 +35,17 @@ class AksesIzinActivity : AppCompatActivity() {
         }.getOrDefault(packages[0])
 
         dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Izinkan $label pakai akses ADB?")
+            .setTitle(t("Izinkan $label pakai akses ADB?", "Let $label use ADB access?"))
             .setMessage(
-                "Aplikasi ini jadi bisa mengubah setelan, memasang, dan menghapus aplikasi tanpa nanya lagi. " +
-                    "Izinkan cuma kalau kamu percaya. Bisa dicabut kapan aja di Kakas.\n\n" +
-                    packages.joinToString("\n"),
+                t(
+                    "Aplikasi ini jadi bisa mengubah pengaturan, memasang, dan menghapus aplikasi tanpa nanya lagi. " +
+                        "Izinkan cuma kalau kamu percaya. Bisa dicabut kapan aja di Kakas.",
+                    "This app will be able to change settings, install apps, and uninstall them without asking again. " +
+                        "Allow it only if you trust it. You can revoke it anytime in Kakas.",
+                ) + "\n\n" + packages.joinToString("\n"),
             )
-            .setPositiveButton("Izinkan") { _, _ -> answer(true) }
-            .setNegativeButton("Jangan") { _, _ -> answer(false) }
+            .setPositiveButton(t("Izinkan", "Allow")) { _, _ -> answer(true) }
+            .setNegativeButton(t("Jangan", "Don't allow")) { _, _ -> answer(false) }
             .setCancelable(false)
             .setOnDismissListener { finish() }
             .show()

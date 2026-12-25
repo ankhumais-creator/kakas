@@ -1,9 +1,10 @@
 import type { RemoteTargetInfo } from '@shared/rpc';
+import { t } from './bahasa';
 
 /** Nama HP lain untuk ditampilkan: "{brand} {model}" tanpa mengulang merek bila model sudah memuatnya. */
-export function targetDisplayName(t: Pick<RemoteTargetInfo, 'brand' | 'model'>): string {
-  const brand = t.brand.trim();
-  const model = t.model.trim();
+export function targetDisplayName(info: Pick<RemoteTargetInfo, 'brand' | 'model'>): string {
+  const brand = info.brand.trim();
+  const model = info.model.trim();
   if (!brand) return model;
   if (!model) return brand;
   return model.toLowerCase().startsWith(brand.toLowerCase()) ? model : `${brand} ${model}`;
@@ -38,22 +39,32 @@ export function describeRemoteAction(method: string, params: unknown): string {
   };
   switch (method) {
     case 'profile.apply':
-      return `Terapkan "${p.profileName || 'profil'}" (${p.operations?.length ?? 0} aksi)`;
+      {
+      const nama = p.profileName || t('profil', 'profile');
+      const n = p.operations?.length ?? 0;
+      return t(`Terapkan "${nama}" (${n} aksi)`, `Apply "${nama}" (${n} ${n === 1 ? 'action' : 'actions'})`);
+    }
     case 'junk.clean':
-      return `Hapus ${p.paths?.length ?? 0} item sampah`;
+      {
+      const n = p.paths?.length ?? 0;
+      return t(`Hapus ${n} item sampah`, `Delete ${n} junk ${n === 1 ? 'item' : 'items'}`);
+    }
     case 'app.forceStop':
-      return `Hentikan paksa ${p.packageName ?? 'aplikasi'}`;
+      return t(`Hentikan paksa ${p.packageName ?? 'aplikasi'}`, `Force stop ${p.packageName ?? 'app'}`);
     case 'app.trimCaches':
-      return 'Bersihkan cache semua aplikasi';
+      return t('Bersihkan cache semua aplikasi', 'Clear cache for all apps');
     case 'display.applyTemp': {
       const parts: string[] = [];
-      if (p.width && p.height) parts.push(`resolusi ${p.width}×${p.height}`);
+      if (p.width && p.height) parts.push(t(`resolusi ${p.width}×${p.height}`, `resolution ${p.width}×${p.height}`));
       if (p.density) parts.push(`DPI ${p.density}`);
-      const detail = parts.length > 0 ? parts.join(', ') : 'tampilan';
-      return `Ubah sementara ${detail} (kembali otomatis dalam ${p.revertSec ?? 15} dtk)`;
+      const detail = parts.length > 0 ? parts.join(', ') : t('tampilan', 'display');
+      return t(
+        `Ubah sementara ${detail} (kembali otomatis dalam ${p.revertSec ?? 15} dtk)`,
+        `Change ${detail} for now (reverts on its own in ${p.revertSec ?? 15} s)`,
+      );
     }
     case 'display.reset':
-      return 'Reset resolusi & DPI ke ukuran pabrik';
+      return t('Reset resolusi & DPI ke bawaan pabrik', 'Reset resolution and DPI to factory defaults');
     default:
       return method;
   }

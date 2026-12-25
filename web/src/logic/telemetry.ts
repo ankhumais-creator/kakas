@@ -99,7 +99,8 @@ export function captureAttributionRef(
 
 /** Nama halaman untuk statistik: "/hayolo" jadi "hayolo", "/" jadi "beranda". */
 export function namaHalaman(path: string): string {
-  return path.replace(/^\/+|\/+$/g, '').replace(/\.html$/, '') || 'beranda';
+  // /en/kakas dicatat sebagai en-kakas: server hanya menerima huruf, angka, dan tanda hubung.
+  return path.replace(/^\/+|\/+$/g, '').replace(/\.html$/, '').replace(/\//g, '-') || 'beranda';
 }
 
 const ROBOT = /bot|crawl|spider|slurp|lighthouse|headless|inspectiontool/i;

@@ -18,12 +18,13 @@ import { PilihAplikasi } from './PilihAplikasi';
 import { TerminalSkrip } from './TerminalSkrip';
 import { useKotakTampak } from './useKotakTampak';
 import { DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
+import { t } from '../logic/bahasa';
 
 const KUNCI_PAHAM = 'kakas_terminal_paham';
 const KUNCI_HURUF = 'kakas_terminal_huruf';
 const UKURAN_HURUF = [9, 10, 11, 12, 13, 14, 16];
 const SIMBOL = ['/', '-', '|', '>', '<', '$', '~', '*', '&', ';', '"', "'", '`'];
-const PAKET = '<paket>';
+const PAKET = t('<paket>', '<package>');
 
 function sudahPaham(): boolean {
   try {
@@ -78,16 +79,16 @@ const BlokLayar = React.memo(function BlokLayar({
         {blok.keluaran && (
           <div className="flex shrink-0 gap-1">
             <button type="button" onClick={() => void onSalin(blok.keluaran).then(setTersalin)} className={tombol}>
-              {tersalin ? 'Tersalin' : 'Salin'}
+              {tersalin ? t('Tersalin', 'Copied') : t('Salin', 'Copy')}
             </button>
             <button type="button" onClick={() => void onSimpan(`${blok.perintah}\n${blok.keluaran}`)} className={tombol}>
-              Simpan
+              {t('Simpan', 'Save')}
             </button>
           </div>
         )}
       </div>
       {blok.keluaran && <div>{blok.keluaran}</div>}
-      {blok.kode !== null && blok.kode !== 0 && <div className="text-[10px] text-warn">kode {blok.kode}</div>}
+      {blok.kode !== null && blok.kode !== 0 && <div className="text-[10px] text-warn">{t(<>kode {blok.kode}</>, <>code {blok.kode}</>)}</div>}
     </div>
   );
 });
@@ -118,17 +119,15 @@ export const TerminalTab: React.FC<TerminalTabProps> = (props) => {
   if (paham) return <Terminal {...props} />;
   return (
     <DmCard tone="amber" className="space-y-3">
-      <h2 className="font-dot text-base text-ink">Sebelum mulai</h2>
+      <h2 className="font-dot text-base text-ink">{t('Sebelum mulai', 'Before you start')}</h2>
       <div className="space-y-2 text-xs leading-relaxed text-ink-2">
         <p>
-          Terminal ini buat yang sudah paham perintah ADB. Semua perintah langsung jalan, nggak ada yang diblokir dan
-          nggak ditanya lagi.
+          {t('Terminal ini buat yang sudah paham perintah ADB. Semua perintah langsung jalan, nggak ada yang diblokir dan nggak ditanya lagi.', 'This terminal is for people who know ADB commands. Every command runs right away. Nothing is blocked, and it won’t ask to confirm.')}
         </p>
         <p>
-          Salah perintah bisa menghapus data, bikin aplikasi rusak, atau HP nggak bisa nyala. Jangan jalankan perintah
-          yang nggak kamu paham.
+          {t('Salah perintah bisa menghapus data, bikin aplikasi rusak, atau HP nggak bisa nyala. Jangan jalankan perintah yang nggak kamu paham.', 'A wrong command can delete data, break apps, or stop your phone from booting. Don’t run commands you don’t understand.')}
         </p>
-        <p>Risikonya kamu tanggung sendiri.</p>
+        <p>{t('Risikonya kamu tanggung sendiri.', 'Use at your own risk.')}</p>
       </div>
       <DmButton
         type="button"
@@ -143,7 +142,7 @@ export const TerminalTab: React.FC<TerminalTabProps> = (props) => {
           setPaham(true);
         }}
       >
-        Aku paham, buka
+        {t('Aku paham, buka', 'I understand, open it')}
       </DmButton>
     </DmCard>
   );
@@ -325,7 +324,7 @@ function Terminal({
       await navigator.clipboard.writeText(isi);
       return true;
     } catch {
-      onActionError('Nggak bisa nyalin. Tahan teksnya buat salin manual.');
+      onActionError(t('Nggak bisa nyalin. Tahan teksnya buat salin manual.', 'Couldn’t copy. Hold the text to copy it manually.'));
       return false;
     }
   }, []);
@@ -333,7 +332,7 @@ function Terminal({
   const simpanKeluaran = useCallback(async (isi: string) => {
     try {
       const { path } = await KodokApi.terminalSaveOutput(isi);
-      onActionSuccess(`Tersimpan di ${path}.`);
+      onActionSuccess(t(`Tersimpan di ${path}.`, `Saved to ${path}.`));
     } catch (e) {
       lapor(e);
     }
@@ -354,12 +353,12 @@ function Terminal({
             <div className="flex items-start gap-2.5 text-xs">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-warn-ink" />
               <div>
-                <div className="font-dot text-sm text-ink">ADB belum terhubung</div>
-                <p className="mt-0.5 text-xs text-muted-2">Terminal butuh Debugging nirkabel.</p>
+                <div className="font-dot text-sm text-ink">{t('ADB belum terhubung', 'ADB not connected')}</div>
+                <p className="mt-0.5 text-xs text-muted-2">{t('Terminal butuh Debugging nirkabel.', 'Terminal needs Wireless debugging.')}</p>
               </div>
             </div>
             <DmButton type="button" size="sm" variant="amber" onClick={onGoToConnection}>
-              Hubungkan
+              {t('Hubungkan', 'Connect')}
             </DmButton>
           </div>
         </DmCard>
@@ -369,13 +368,13 @@ function Terminal({
       <DmCard
         role={penuh ? 'dialog' : undefined}
         aria-modal={penuh || undefined}
-        aria-label={penuh ? 'Terminal layar penuh' : undefined}
+        aria-label={penuh ? t('Terminal layar penuh', 'Full screen terminal') : undefined}
         style={kotak}
         className={cn('flex flex-col gap-2 p-3', penuh && 'fixed inset-0 z-50 m-0 rounded-none border-0 p-2')}
       >
         <div className="flex shrink-0 items-center gap-1" {...tahanFokus}>
           <DmButton type="button" size="sm" variant="ghost" className="px-2" onClick={() => sesiTerminal.bersihkan()}>
-            Bersihkan
+            {t('Bersihkan', 'Clear')}
           </DmButton>
           <DmButton
             type="button"
@@ -388,14 +387,14 @@ function Terminal({
               sesiTerminal.mulaiUlang(ukurCols).catch(lapor);
             }}
           >
-            Mulai ulang
+            {t('Mulai ulang', 'Restart')}
           </DmButton>
           <DmButton
             type="button"
             size="sm"
             variant="ghost"
             className="ml-auto px-2"
-            aria-label="Kecilkan huruf"
+            aria-label={t('Kecilkan huruf', 'Smaller text')}
             disabled={huruf === UKURAN_HURUF[0]}
             onClick={() => ubahHuruf(-1)}
           >
@@ -406,7 +405,7 @@ function Terminal({
             size="sm"
             variant="ghost"
             className="px-2"
-            aria-label="Besarkan huruf"
+            aria-label={t('Besarkan huruf', 'Bigger text')}
             disabled={huruf === UKURAN_HURUF[UKURAN_HURUF.length - 1]}
             onClick={() => ubahHuruf(1)}
           >
@@ -418,7 +417,7 @@ function Terminal({
             size="sm"
             variant="ghost"
             className="px-2"
-            aria-label={penuh ? 'Tutup dialog' : 'Layar penuh'}
+            aria-label={penuh ? t('Tutup dialog', 'Close dialog') : t('Layar penuh', 'Full screen')}
             onClick={() => setPenuh(!penuh)}
           >
             {penuh ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -441,7 +440,7 @@ function Terminal({
             MMMMMMMMMM
           </span>
           {sesi.blok.length === 0 ? (
-            <div className="break-normal text-white/60">Ketik perintah di bawah, atau pilih yang siap pakai.</div>
+            <div className="break-normal text-white/60">{t('Ketik perintah di bawah, atau pilih yang siap pakai.', 'Type a command below, or pick a ready-made one.')}</div>
           ) : (
             sesi.blok.map((b) => <BlokLayar key={b.id} blok={b} onSalin={salin} onSimpan={simpanKeluaran} />)
           )}
@@ -466,13 +465,13 @@ function Terminal({
           <TombolBantu aktif={jalan} onClick={() => kirimMentah('\u001b')}>
             Esc
           </TombolBantu>
-          <TombolBantu label="Perintah sebelumnya" onClick={() => telusuri(-1)}>
+          <TombolBantu label={t('Perintah sebelumnya', 'Previous command')} onClick={() => telusuri(-1)}>
             <ArrowUp className="h-4 w-4" />
           </TombolBantu>
-          <TombolBantu label="Perintah berikutnya" onClick={() => telusuri(1)}>
+          <TombolBantu label={t('Perintah berikutnya', 'Next command')} onClick={() => telusuri(1)}>
             <ArrowDown className="h-4 w-4" />
           </TombolBantu>
-          <TombolBantu label="Sisipkan aplikasi" onClick={() => setPilihBuka(true)}>
+          <TombolBantu label={t('Sisipkan aplikasi', 'Insert app')} onClick={() => setPilihBuka(true)}>
             <LayoutGrid className="h-4 w-4" />
           </TombolBantu>
           {SIMBOL.map((s) => (
@@ -504,7 +503,7 @@ function Terminal({
 
         {teks.includes(PAKET) && (
           <DmButton type="button" size="sm" variant="amber" className="shrink-0" onClick={() => setPilihBuka(true)}>
-            Pilih aplikasi
+            {t('Pilih aplikasi', 'Pick an app')}
           </DmButton>
         )}
 
@@ -522,8 +521,8 @@ function Terminal({
             e.preventDefault();
             jalankan();
           }}
-          placeholder="Ketik perintah"
-          aria-label="Ketik perintah"
+          placeholder={t('Ketik perintah', 'Type a command')}
+          aria-label={t('Ketik perintah', 'Type a command')}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -539,7 +538,7 @@ function Terminal({
             disabled={!adbReady || membuka || (!jalan && !teks.trim())}
             onClick={jalankan}
           >
-            {jalan ? 'Kirim' : 'Jalankan'}
+            {jalan ? t('Kirim', 'Send') : t('Jalankan', 'Run')}
           </DmButton>
           {jalan && (
             <DmButton type="button" variant="danger" onClick={hentikan}>
@@ -548,7 +547,7 @@ function Terminal({
           )}
         </div>
 
-        {!penuh && <p className="text-[11px] text-muted">Nilai lama dari settings put dicatat di tab Snapshot.</p>}
+        {!penuh && <p className="text-[11px] text-muted">{t('Nilai lama dari settings put dicatat di tab Snapshot.', 'Old values from settings put are recorded in the Snapshot tab.')}</p>}
       </DmCard>
 
       <TerminalSkrip
@@ -560,16 +559,16 @@ function Terminal({
 
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title="Siap pakai"
-          subtitle="Pencet satu, perintahnya masuk ke kotak. Ubah dulu kalau perlu, lalu jalankan. Kalau nggak ngefek, berarti HP-mu nggak mendukung."
+          title={t('Siap pakai', 'Ready-made')}
+          subtitle={t('Pencet satu, perintahnya masuk ke kotak. Ubah dulu kalau perlu, lalu jalankan. Kalau nggak ngefek, berarti HP-mu nggak bisa.', 'Tap one and the command goes into the box. Edit it if needed, then run it. If nothing happens, your phone doesn’t support it.')}
         />
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
           <input
             value={cari}
             onChange={(e) => setCari(e.target.value)}
-            placeholder="Cari perintah"
-            aria-label="Cari perintah"
+            placeholder={t('Cari perintah', 'Search commands')}
+            aria-label={t('Cari perintah', 'Search commands')}
             className="w-full rounded-xl border border-line bg-canvas py-2 pl-8 pr-3 text-xs text-ink"
           />
         </div>
@@ -585,13 +584,13 @@ function Terminal({
                 grup === g ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted hover:bg-sunken',
               )}
             >
-              {g ?? 'Semua'}
+              {g ?? t('Semua', 'All')}
             </button>
           ))}
         </div>
 
         {daftar.length === 0 ? (
-          <p className="text-xs text-muted">Nggak ketemu. Coba kata lain.</p>
+          <p className="text-xs text-muted">{t('Nggak ketemu. Coba kata lain.', 'Nothing found. Try another word.')}</p>
         ) : (
           <div className="space-y-2">
             {daftar.map((i) => (

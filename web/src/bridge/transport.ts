@@ -59,6 +59,7 @@ import type {
   WmApplyResult,
 } from '@shared/rpc';
 import { computeNextFireAt } from '../logic/autopilot';
+import { type Bahasa, type PilihanBahasa, bahasa, t } from '../logic/bahasa';
 import { POLA_ISIAN } from '../logic/isian';
 
 export class RpcCallError extends Error {
@@ -174,7 +175,7 @@ class NativeBridgeTransport implements KodokTransport {
     return new Promise<R>((resolve, reject) => {
       const timer = window.setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error(`Timeout memanggil ${method} (${timeoutMs}ms)`));
+        reject(new Error(t(`Timeout memanggil ${method} (${timeoutMs}ms)`, `Timed out calling ${method} (${timeoutMs}ms)`)));
       }, timeoutMs);
 
       this.pending.set(id, {
@@ -244,7 +245,7 @@ class PreviewMockTransport implements KodokTransport {
   private apRules: AutopilotRule[] = [
     {
       id: 'mock-rule-night',
-      name: 'Monokrom malam',
+      name: t('Monokrom malam', 'Night monochrome'),
       enabled: true,
       trigger: { type: 'time', hour: 22, minute: 0, days: [] },
       action: { type: 'apply_profile', profileId: 'mock-prof-mono' },
@@ -254,7 +255,7 @@ class PreviewMockTransport implements KodokTransport {
     },
     {
       id: 'mock-rule-battery',
-      name: 'Hemat saat baterai tipis',
+      name: t('Hemat saat baterai tipis', 'Save when battery is low'),
       enabled: false,
       trigger: { type: 'battery_below', percent: 20 },
       action: { type: 'apply_profile', profileId: 'mock-prof-dns' },
@@ -266,7 +267,7 @@ class PreviewMockTransport implements KodokTransport {
   private apScripts: AutopilotScript[] = [
     {
       id: 'mock-script-anim',
-      name: 'Animasi cepat',
+      name: t('Animasi cepat', 'Fast animations'),
       body: 'settings put global window_animation_scale 0.5\nsettings put global transition_animation_scale 0.5',
       createdAt: Date.now() - 86_400_000,
     },
@@ -382,7 +383,7 @@ class PreviewMockTransport implements KodokTransport {
         fileName: 'Game-Besar.xapk',
         format: 'xapk',
         packageName: 'com.example.biggame',
-        label: 'Game Besar',
+        label: t('Game Besar', 'Big Game'),
         versionName: '2.0.1',
         versionCode: 2001,
         installedVersionCode: 1900,
@@ -396,9 +397,9 @@ class PreviewMockTransport implements KodokTransport {
         signatureMismatch: true,
         needsLowSdkBypass: true,
         warnings: [
-          'Tanda tangan berbeda dari app terpasang: pasang bakal gagal kecuali app lama di-uninstall dulu (data hilang).',
+          t('Signature beda dari aplikasi terpasang. Bakal gagal dipasang kalau aplikasi lama belum di-uninstall dulu (data hilang).', 'The signature doesn’t match the installed app. Installing will fail unless you uninstall the old one first (you’ll lose its data).'),
           'Target SDK lama (< 23): Kakas menambahkan bypass blokir Android 14+.',
-          'File OBB (1) akan disalin ke Android/obb/com.example.biggame/.',
+          t('File OBB (1) akan disalin ke Android/obb/com.example.biggame/.', 'The OBB file (1) will be copied to Android/obb/com.example.biggame/.'),
         ],
       },
     ];
@@ -418,7 +419,7 @@ class PreviewMockTransport implements KodokTransport {
           jobId,
           stageId: it.stageId,
           step: done >= 1 ? 'commit' : 'write',
-          label: done >= 1 ? 'Commit' : `Menulis ${it.splitNames[0] ?? it.fileName}`,
+          label: done >= 1 ? 'Commit' : t(`Menyalin ${it.splitNames[0] ?? it.fileName}`, `Writing ${it.splitNames[0] ?? it.fileName}`),
           bytesDone: Math.round(it.sizeBytes * done),
           bytesTotal: it.sizeBytes,
         };
@@ -435,9 +436,9 @@ class PreviewMockTransport implements KodokTransport {
                 ok: false,
                 code: 'INSTALL_FAILED_UPDATE_INCOMPATIBLE',
                 message:
-                  'Tanda tangan berbeda dari app terpasang. Uninstall app lama dulu (data app hilang), lalu pasang lagi.',
+                  t('Signature beda dari aplikasi terpasang. Uninstall aplikasi lama dulu (data app hilang), lalu pasang lagi.', 'The signature doesn’t match the installed app. Uninstall the old app first (app data is lost), then install again.'),
               }
-            : { stageId: it.stageId, packageName: it.packageName, ok: true, code: null, message: 'Terpasang' },
+            : { stageId: it.stageId, packageName: it.packageName, ok: true, code: null, message: t('Terpasang', 'Installed') },
         );
         const okIds = new Set(results.filter((r) => r.ok).map((r) => r.stageId));
         this.installStaged = this.installStaged.filter((s) => !okIds.has(s.stageId));
@@ -498,7 +499,7 @@ class PreviewMockTransport implements KodokTransport {
     { packageName: 'com.mi.android.globallauncher', label: 'POCO Launcher', isSystem: true, isEnabled: true, isProtected: true, category: 'Sistem' },
     { packageName: 'com.miui.msa.global', label: 'MSA (MIUI System Ads)', isSystem: true, isEnabled: true, isProtected: false, category: 'Sistem' },
     { packageName: 'com.miui.analytics', label: 'MIUI Analytics', isSystem: true, isEnabled: true, isProtected: false, category: 'Sistem' },
-    { packageName: 'com.miui.weather2', label: 'Cuaca HyperOS', isSystem: true, isEnabled: true, isProtected: false, category: 'Sistem' },
+    { packageName: 'com.miui.weather2', label: t('Cuaca HyperOS', 'HyperOS Weather'), isSystem: true, isEnabled: true, isProtected: false, category: 'Sistem' },
     { packageName: 'com.whatsapp', label: 'WhatsApp', isSystem: false, isEnabled: true, isProtected: false, category: 'Chat' },
     { packageName: 'org.telegram.messenger', label: 'Telegram', isSystem: false, isEnabled: true, isProtected: false, category: 'Chat' },
     { packageName: 'com.instagram.android', label: 'Instagram', isSystem: false, isEnabled: true, isProtected: false, category: 'Sosmed' },
@@ -520,7 +521,7 @@ class PreviewMockTransport implements KodokTransport {
           state: 'disconnected',
           device: {
             brand: 'Preview Browser',
-            model: 'Mode Preview UI',
+            model: t('Mode Preview UI', 'UI Preview Mode'),
             manufacturer: 'Browser',
             release: '-',
             sdkInt: 0,
@@ -534,7 +535,7 @@ class PreviewMockTransport implements KodokTransport {
           activeProfileId: this.activeProfileId,
           activeProfileName: this.activeProfileName,
           webSource: 'bundled',
-          lastError: 'Buka lewat aplikasi Kakas di HP Android biar perintah ADB-nya beneran jalan.',
+          lastError: t('Buka lewat aplikasi Kakas di HP Android biar perintah ADB-nya beneran jalan.', 'Open this in the Kakas app on an Android phone so the ADB commands actually run.'),
         };
         const wanted = (params as { target?: string } | undefined)?.target;
         if (wanted && this.mockActiveTarget && wanted === this.mockActiveTarget.id) {
@@ -640,7 +641,7 @@ class PreviewMockTransport implements KodokTransport {
           drainMah: 397,
           entries: [
             { uid: 'u0a620', packageName: 'com.instagram.android', label: 'Instagram', mah: 134, backgroundMah: 6, wakelockMs: 730_000, wakelockTag: 'AudioMix', wakelockCount: 14 },
-            { uid: '1000', packageName: null, label: 'Sistem Android', mah: 82.8, backgroundMah: null, wakelockMs: 13_710, wakelockTag: 'DozeHost', wakelockCount: 39 },
+            { uid: '1000', packageName: null, label: t('Sistem Android', 'Android System'), mah: 82.8, backgroundMah: null, wakelockMs: 13_710, wakelockTag: 'DozeHost', wakelockCount: 39 },
             { uid: 'u0a147', packageName: 'com.whatsapp', label: 'WhatsApp', mah: 3.7, backgroundMah: 3.7, wakelockMs: 0, wakelockTag: null, wakelockCount: 0 },
           ],
         };
@@ -649,7 +650,7 @@ class PreviewMockTransport implements KodokTransport {
       case 'diag.memory': {
         const res: DiagMemoryResult = {
           entries: [
-            { packageName: null, label: 'Sistem Android', mb: 626 },
+            { packageName: null, label: t('Sistem Android', 'Android System'), mb: 626 },
             { packageName: 'com.whatsapp', label: 'WhatsApp', mb: 412 },
             { packageName: 'com.android.chrome', label: 'Chrome', mb: 262 },
           ],
@@ -716,6 +717,11 @@ class PreviewMockTransport implements KodokTransport {
         const { packageName } = params as { packageName: string };
         return { packageName, stopped: true, miuiSecurityBlocked: false, output: '' } as R;
       }
+      case 'app.setBahasa': {
+        const { pilihan } = params as { pilihan: PilihanBahasa };
+        return { bahasa: pilihan === 'auto' ? bahasa : pilihan } as R;
+      }
+
       case 'app.openDetails': {
         const { packageName } = params as { packageName: string };
         return { opened: true, packageName } as R;
@@ -757,16 +763,16 @@ class PreviewMockTransport implements KodokTransport {
               category: 'temp',
               scope: 'universal',
               sizeKb: 206848,
-              description: 'File/folder sementara ADB di /data/local/tmp.',
+              description: t('File/folder sementara ADB di /data/local/tmp.', 'Temporary ADB file/folder in /data/local/tmp.'),
             },
             {
               id: 'known:/sdcard/MIUI/debug_log',
               path: '/sdcard/MIUI/debug_log',
-              label: 'Log Debug MIUI / HyperOS',
+              label: t('Log Debug MIUI / HyperOS', 'MIUI / HyperOS debug log'),
               category: 'oem_logs',
               scope: 'xiaomi_hyperos',
               sizeKb: 4096,
-              description: 'Log diagnostik sistem bawaan Xiaomi/POCO.',
+              description: t('Log diagnostik sistem bawaan Xiaomi/POCO.', 'Built-in Xiaomi/POCO system diagnostic log.'),
             },
           ],
           totalJunkKb: 210944,
@@ -848,7 +854,7 @@ class PreviewMockTransport implements KodokTransport {
       case 'autopilot.saveProfile': {
         const { profile } = params as { profile: { id?: string; name: string; operations: ProfileOperation[] } };
         const name = profile.name.trim();
-        if (name.length < 1 || name.length > 40) throw new Error('Nama profil harus 1-40 karakter.');
+        if (name.length < 1 || name.length > 40) throw new Error(t('Nama profil harus 1-40 karakter.', 'The profile name must be 1-40 characters.'));
         const existing = profile.id ? this.apProfiles.find((x) => x.id === profile.id) : undefined;
         if (existing) {
           existing.name = name;
@@ -876,16 +882,16 @@ class PreviewMockTransport implements KodokTransport {
           rule: { id?: string; name: string; enabled: boolean; trigger: AutopilotTrigger; action: AutopilotAction };
         };
         const name = rule.name.trim();
-        if (name.length < 1 || name.length > 40) throw new Error('Nama aturan harus 1-40 karakter.');
+        if (name.length < 1 || name.length > 40) throw new Error(t('Nama aturan harus 1-40 karakter.', 'The rule name must be 1-40 characters.'));
         const { action } = rule;
         if (action.type === 'run_script') {
           const script = this.apScripts.find((x) => x.id === action.scriptId);
-          if (!script) throw new Error('Skrip buat aksi nggak ketemu.');
+          if (!script) throw new Error(t('Skrip buat aksi ini nggak ketemu.', 'The script for this action wasn’t found.'));
           if (rule.enabled && POLA_ISIAN.test(script.body)) {
-            throw new Error('Skrip ini masih punya isian. Isi dulu sebelum dijadwalkan.');
+            throw new Error(t('Di skrip ini masih ada bagian yang kosong. Isi dulu sebelum dijadwalkan.', 'This script still has blanks to fill in. Fill them in before scheduling it.'));
           }
         } else if (!this.apProfiles.some((x) => x.id === action.profileId)) {
-          throw new Error('Profil aksi nggak ketemu.');
+          throw new Error(t('Profil buat aksi ini nggak ketemu.', 'The profile for this action wasn’t found.'));
         }
         const existing = rule.id ? this.apRules.find((x) => x.id === rule.id) : undefined;
         if (existing) {
@@ -915,14 +921,14 @@ class PreviewMockTransport implements KodokTransport {
       case 'autopilot.saveScript': {
         const { script } = params as { script: { id?: string; name: string; body: string } };
         const name = script.name.trim();
-        if (name.length < 1 || name.length > 40) throw new Error('Nama harus 1-40 karakter');
-        if (!script.body.trim() || script.body.length > 8000) throw new Error('Isi skrip harus 1-8000 karakter');
+        if (name.length < 1 || name.length > 40) throw new Error(t('Nama harus 1-40 karakter', 'The name must be 1-40 characters'));
+        if (!script.body.trim() || script.body.length > 8000) throw new Error(t('Isi skrip harus 1-8000 karakter', 'The script content must be 1-8000 characters'));
         const existing = this.apScripts.find((x) => x.id === script.id);
         if (existing) {
           existing.name = name;
           existing.body = script.body;
         } else {
-          if (this.apScripts.length >= 100) throw new Error('Maksimal 100 skrip');
+          if (this.apScripts.length >= 100) throw new Error(t('Maksimal 100 skrip', '100 scripts max'));
           const id = `mock-script-${Date.now()}-${this.apScripts.length}`;
           this.apScripts.push({ id, name, body: script.body, createdAt: Date.now() });
         }
@@ -942,13 +948,13 @@ class PreviewMockTransport implements KodokTransport {
           scriptId?: string | null;
         };
         const tile = this.apTiles.find((t) => t.slot === slot);
-        if (!tile) throw new Error('Slot tile nggak valid.');
-        if (profileId !== null && scriptId !== null) throw new Error('Pilih profil atau skrip, jangan dua-duanya.');
+        if (!tile) throw new Error(t('Slot tile nggak valid.', 'That tile slot isn’t valid.'));
+        if (profileId !== null && scriptId !== null) throw new Error(t('Pilih profil atau skrip, jangan dua-duanya.', 'Pick a profile or a script, not both.'));
         if (profileId !== null && !this.apProfiles.some((x) => x.id === profileId)) {
-          throw new Error('Profil nggak ketemu.');
+          throw new Error(t('Profil nggak ketemu.', 'Profile not found.'));
         }
         if (scriptId !== null && !this.apScripts.some((x) => x.id === scriptId)) {
-          throw new Error('Skrip nggak ketemu.');
+          throw new Error(t('Skrip nggak ketemu.', 'Script not found.'));
         }
         tile.profileId = profileId;
         tile.scriptId = scriptId;
@@ -963,7 +969,7 @@ class PreviewMockTransport implements KodokTransport {
       case 'autopilot.runNow': {
         const { ruleId } = params as { ruleId: string };
         const rule = this.apRules.find((x) => x.id === ruleId);
-        if (!rule) throw new Error('Aturan nggak ketemu.');
+        if (!rule) throw new Error(t('Aturan nggak ketemu.', 'Rule not found.'));
         const { action } = rule;
         const prof = this.apProfiles.find((x) => 'profileId' in action && x.id === action.profileId);
         let message: string;
@@ -971,23 +977,23 @@ class PreviewMockTransport implements KodokTransport {
         if (action.type === 'run_script') {
           const script = this.apScripts.find((x) => x.id === action.scriptId);
           ok = script !== undefined;
-          message = script ? `${script.name} selesai` : 'Skrip sudah dihapus';
+          message = script ? t(`${script.name} selesai`, `${script.name} finished`) : t('Skrip sudah dihapus', 'The script was deleted');
         } else if (!prof) {
           ok = false;
-          message = 'Profil nggak ketemu';
+          message = t('Profil nggak ketemu', 'Profile not found');
         } else if (rule.action.type === 'apply_profile') {
           if (this.apApplied.has(prof.id)) {
-            message = `${prof.name} sudah aktif`;
+            message = t(`${prof.name} sudah aktif`, `${prof.name} is already on`);
           } else {
             this.mockApplyOps(prof.operations);
             this.apApplied.add(prof.id);
-            message = `${prof.name} diterapkan (${prof.operations.length} ok, 0 gagal)`;
+            message = t(`${prof.name} diterapkan (${prof.operations.length} ok, 0 gagal)`, `${prof.name} applied (${prof.operations.length} ok, 0 failed)`);
           }
         } else if (this.apApplied.delete(prof.id)) {
-          message = `${prof.name} dibatalkan`;
+          message = t(`${prof.name} dibatalkan`, `${prof.name} undone`);
         } else {
           ok = false;
-          message = 'Nggak ada perubahan profil ini buat dibatalkan';
+          message = t('Nggak ada perubahan dari profil ini buat dibatalkan', 'No changes from this profile to undo');
         }
         rule.lastFiredAt = Date.now();
         rule.lastResult = message;
@@ -995,13 +1001,13 @@ class PreviewMockTransport implements KodokTransport {
       }
       case 'system.grantSecureSettings': {
         this.canWriteSecure = true;
-        return { granted: true, message: 'Izin WRITE_SECURE_SETTINGS diberikan (preview).' } as R;
+        return { granted: true, message: t('Izin WRITE_SECURE_SETTINGS diberikan (preview).', 'WRITE_SECURE_SETTINGS permission granted (preview).') } as R;
       }
       case 'firewall.status': {
         const res: FirewallStatusResult = {
           backend: 'chain3',
           label:
-            'Blokir total internet app (Wi-Fi & data). Aturan hilang saat HP restart; Kakas memasangnya lagi saat tersambung.',
+            t('Blokir total internet app (Wi-Fi & data). Aturan hilang saat HP restart. Kakas pasang lagi saat nyambung.', 'Blocks all internet for an app (Wi-Fi and data). The rule is lost when the phone restarts. Kakas applies it again once ADB reconnects.'),
           blockedPackages: [...this.fwBlocked],
         };
         return res as R;
@@ -1039,9 +1045,9 @@ class PreviewMockTransport implements KodokTransport {
       }
       case 'installer.install': {
         const { stageIds } = params as { stageIds: string[] };
-        if (this.installBusy) throw new Error('Sedang memasang aplikasi lain');
+        if (this.installBusy) throw new Error(t('Sedang memasang aplikasi lain', 'Another app is being installed'));
         const items = this.installStaged.filter((i) => stageIds.includes(i.stageId));
-        if (items.length === 0) throw new Error('Nggak ada file yang dipilih.');
+        if (items.length === 0) throw new Error(t('Nggak ada file yang dipilih.', 'No files selected.'));
         const jobId = `mock-job-${++this.installJobCounter}`;
         this.runMockInstall(jobId, items);
         return { jobId } as R;
@@ -1058,7 +1064,7 @@ class PreviewMockTransport implements KodokTransport {
       }
       case 'target.pair': {
         const p = params as TargetPairParams;
-        if (!/^\d{6}$/.test(p.code ?? '')) throw new Error('Kode pairing harus 6 digit.');
+        if (!/^\d{6}$/.test(p.code ?? '')) throw new Error(t('Kode pairing harus 6 digit.', 'The pairing code must be 6 digits.'));
         const res: TargetPairResult = {
           paired: true,
           target: this.mockConnectTarget(p.host, p.connectPort ?? 40123),
@@ -1074,7 +1080,7 @@ class PreviewMockTransport implements KodokTransport {
       case 'target.reconnect': {
         const { serial } = params as { serial: string };
         const known = this.mockKnownTargets.find((k) => k.serial === serial);
-        if (!known) throw new Error('HP itu belum pernah dipasangkan.');
+        if (!known) throw new Error(t('HP itu belum pernah di-pairing.', 'That phone was never paired.'));
         const res: TargetConnectResult = { target: this.mockConnectTarget(known.lastHost, known.lastPort) };
         return res as R;
       }
@@ -1122,7 +1128,7 @@ class PreviewMockTransport implements KodokTransport {
         const contoh =
           command && !word.includes('/')
             ? ['cat', 'cd', 'cmd', 'echo', 'getprop', 'logcat', 'ls', 'pm', 'settings']
-            : ['Download/', 'Documents/', 'catatan hari ini.txt', 'com.whatsapp'];
+            : ['Download/', 'Documents/', t('catatan hari ini.txt', 'notes today.txt'), 'com.whatsapp'];
         return { candidates: contoh.filter((x) => x.startsWith(word)).sort() } as R;
       }
       case 'terminal.saveOutput':
@@ -1135,7 +1141,7 @@ class PreviewMockTransport implements KodokTransport {
       case 'terminal.close':
         return { closed: true } as R;
       default:
-        throw new Error(`Aksi "${method}" hanya tersedia saat dibuka di aplikasi Kakas.`);
+        throw new Error(t(`Aksi "${method}" cuma jalan kalau dibuka lewat aplikasi Kakas.`, `"${method}" only works when opened in the Kakas app.`));
     }
   }
 
@@ -1225,7 +1231,7 @@ async function callRemoteRpc<R>(
     const ok = await remoteActionGuard(method, params);
     // Target berganti saat menunggu konfirmasi: jangan menjalankan aksi ke HP yang salah.
     if (!ok || rpcTarget !== target) {
-      throw new RpcCallError('Dibatalkan. HP lain nggak diubah.', RPC_ERR_CANCELLED);
+      throw new RpcCallError(t('Dibatalkan. HP lain nggak diubah.', 'Canceled. The other phone wasn’t changed.'), RPC_ERR_CANCELLED);
     }
   }
   return await getKodokTransport().call<R, unknown>(
@@ -1249,6 +1255,7 @@ export const KodokApi = {
   status: () => callRpc<BridgeStatusResult>('bridge.status'),
   startPairing: () => callRpc<{ started: boolean }>('adb.startPairing'),
   stopPairing: () => callRpc<{ stopped: boolean }>('adb.stopPairing'),
+  setBahasa: (pilihan: PilihanBahasa) => callRpc<{ bahasa: Bahasa }>('app.setBahasa', { pilihan }),
   pairManual: (params: ManualPairParams) =>
     callRpc<{ paired: boolean; connected?: boolean; connectError?: string }>('adb.pairManual', params),
   connectManual: (params: ManualConnectParams) =>

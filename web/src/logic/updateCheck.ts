@@ -1,3 +1,5 @@
+import { tautanSitus } from './tautanSitus';
+
 function parseVersion(v: string): number[] | null {
   if (typeof v !== 'string') return null;
   const core = v.trim().split('-')[0];
@@ -23,7 +25,7 @@ export const LATEST_PRO_URL = 'https://kodokapp.com/downloads/latest-pro.json';
 const SITE_ORIGIN = 'https://kodokapp.com';
 
 /** Riwayat versi Kakas di situs. */
-export const YANG_BARU_URL = `${SITE_ORIGIN}/kakas#perubahan`;
+export const YANG_BARU_URL = tautanSitus(`${SITE_ORIGIN}/kakas#perubahan`);
 
 export interface LatestRelease {
   version: string;

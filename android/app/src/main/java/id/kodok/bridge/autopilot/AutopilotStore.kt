@@ -1,6 +1,7 @@
 package id.kodok.bridge.autopilot
 
 import android.content.Context
+import id.kodok.bridge.t
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -90,14 +91,14 @@ class AutopilotStore(private val file: File) {
             val existing = d.profiles.firstOrNull { it.id == inputId }
             val p = AutopilotCodec.parseProfileInput(input, existing, nowMillis)
             if (d.profiles.any { it.id == p.id && it !== existing }) {
-                throw IllegalArgumentException("ID profil sudah dipakai")
+                throw IllegalArgumentException(t("ID profil sudah dipakai", "That profile ID is already used"))
             }
             val list = if (existing != null) d.profiles.map { if (it.id == p.id) p else it } else d.profiles + p
             d.copy(profiles = list)
         }
 
     fun deleteProfile(id: String): AutopilotData = mutate(true) { d ->
-        if (d.profiles.none { it.id == id }) throw IllegalArgumentException("Profil nggak ketemu")
+        if (d.profiles.none { it.id == id }) throw IllegalArgumentException(t("Profil nggak ketemu", "Profile not found"))
         d.copy(
             profiles = d.profiles.filter { it.id != id },
             rules = d.rules.map { if (it.action.profileId == id) it.copy(enabled = false) else it },
@@ -112,14 +113,14 @@ class AutopilotStore(private val file: File) {
             val existing = d.scripts.firstOrNull { it.id == inputId }
             val s = AutopilotCodec.parseScriptInput(input, existing, nowMillis)
             if (existing == null && d.scripts.size >= AutopilotCodec.MAX_SCRIPTS) {
-                throw IllegalArgumentException("Maksimal ${AutopilotCodec.MAX_SCRIPTS} skrip")
+                throw IllegalArgumentException(t("Maksimal ${AutopilotCodec.MAX_SCRIPTS} skrip", "Up to ${AutopilotCodec.MAX_SCRIPTS} scripts"))
             }
             val list = if (existing != null) d.scripts.map { if (it.id == s.id) s else it } else d.scripts + s
             d.copy(scripts = list)
         }
 
     fun deleteScript(id: String): AutopilotData = mutate(true) { d ->
-        if (d.scripts.none { it.id == id }) throw IllegalArgumentException("Skrip nggak ketemu")
+        if (d.scripts.none { it.id == id }) throw IllegalArgumentException(t("Skrip nggak ketemu", "Script not found"))
         d.copy(
             scripts = d.scripts.filter { it.id != id },
             rules = d.rules.map { if (it.action.scriptId == id) it.copy(enabled = false) else it },
@@ -136,20 +137,20 @@ class AutopilotStore(private val file: File) {
     }
 
     fun deleteRule(id: String): AutopilotData = mutate(true) { d ->
-        if (d.rules.none { it.id == id }) throw IllegalArgumentException("Aturan nggak ketemu")
+        if (d.rules.none { it.id == id }) throw IllegalArgumentException(t("Aturan nggak ketemu", "Rule not found"))
         d.copy(rules = d.rules.filter { it.id != id })
     }
 
     fun setTile(slot: Int, profileId: String?, scriptId: String? = null): AutopilotData = mutate(true) { d ->
-        if (slot !in 1..3) throw IllegalArgumentException("Slot tile harus 1-3")
+        if (slot !in 1..3) throw IllegalArgumentException(t("Slot tile harus 1-3", "Tile slot must be 1-3"))
         if (profileId != null && scriptId != null) {
-            throw IllegalArgumentException("Tile cuma bisa pegang profil atau skrip, jangan dua-duanya")
+            throw IllegalArgumentException(t("Tile cuma bisa diisi profil atau skrip, jangan dua-duanya", "A tile can hold a profile or a script, not both"))
         }
         if (profileId != null && d.profiles.none { it.id == profileId }) {
-            throw IllegalArgumentException("Profil nggak ketemu")
+            throw IllegalArgumentException(t("Profil nggak ketemu", "Profile not found"))
         }
         if (scriptId != null && d.scripts.none { it.id == scriptId }) {
-            throw IllegalArgumentException("Skrip nggak ketemu")
+            throw IllegalArgumentException(t("Skrip nggak ketemu", "Script not found"))
         }
         val tile = scriptId?.let { AutopilotCodec.SCRIPT_TILE + it } ?: profileId
         d.copy(tiles = d.tiles.mapIndexed { i, v -> if (i == slot - 1) tile else v })

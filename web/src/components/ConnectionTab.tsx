@@ -18,6 +18,9 @@ import { compareVersions, fetchLatest, formatAppVersion, YANG_BARU_URL, type Lat
 import { RemoteConnectionView, RemoteModeCard } from './RemoteModeCard';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
 import { PisauKakas } from './ui/PisauKakas';
+import { DmChip } from './ui/KartuPrimitives';
+import { tautanSitus } from '../logic/tautanSitus';
+import { type PilihanBahasa, pilihanBahasa, t } from '../logic/bahasa';
 
 interface ConnectionTabProps {
   status: BridgeStatusResult | null;
@@ -75,7 +78,19 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
       await navigator.clipboard.writeText(value);
       onActionSuccess(successLabel);
     } catch {
-      onActionError('Nggak bisa menyalin otomatis. Salin manual aja.');
+      onActionError(t('Nggak bisa menyalin otomatis. Salin manual aja.', 'Couldn’t copy. Copy it manually.'));
+    }
+  };
+
+  const pilihBahasa = async (pilihan: PilihanBahasa) => {
+    try {
+      const r = await KodokApi.setBahasa(pilihan);
+      const u = new URL(location.href);
+      u.searchParams.set('bahasa', r.bahasa);
+      u.searchParams.set('pilihan', pilihan);
+      location.replace(u.toString());
+    } catch (e) {
+      onActionError(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -130,22 +145,22 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-dot text-base text-ink">
                   {isConnected
-                    ? 'ADB lokal terhubung'
+                    ? t('ADB lokal terhubung', 'Local ADB connected')
                     : isPairing
-                      ? 'Mencari pairing ADB...'
-                      : 'ADB belum terhubung'}
+                      ? t('Mencari pairing ADB...', 'Looking for ADB pairing...')
+                      : t('ADB belum terhubung', 'ADB not connected')}
                 </h2>
                 {isConnected && (
                   <DmBadge tone="ok">
                     <span className="h-1.5 w-1.5 rounded-full bg-ok" />
-                    Aktif
+                    {t('Aktif', 'Active')}
                   </DmBadge>
                 )}
               </div>
               <p className="mt-1 text-xs text-muted">
                 {isConnected && status?.host
-                  ? `${status.host}${status.port ? `:${status.port}` : ' (TLS otomatis)'} · Tanpa root (UID 2000)`
-                  : 'Nyalakan Debugging nirkabel biar Kakas bisa jalan di HP ini.'}
+                  ? t(`${status.host}${status.port ? `:${status.port}` : ' (TLS otomatis)'} · Tanpa root (UID 2000)`, `${status.host}${status.port ? `:${status.port}` : ' (auto TLS)'} · No root (UID 2000)`)
+                  : t('Nyalakan Debugging nirkabel biar Kakas bisa jalan di HP ini.', 'Turn on Wireless debugging so Kakas can run on this phone.')}
               </p>
             </div>
           </div>
@@ -157,7 +172,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             disabled={working || busy}
             onClick={() => void runAction(onRefresh)}
           >
-            Cek ulang
+            {t('Cek ulang', 'Check again')}
           </DmButton>
         </div>
 
@@ -170,7 +185,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
 
         {!isConnected && status?.debugTrace && status.debugTrace.length > 0 && (
           <div className="mt-3 rounded-2xl border border-line bg-canvas p-3">
-            <div className="mb-1.5 text-[11px] font-bold text-muted">Log koneksi</div>
+            <div className="mb-1.5 text-[11px] font-bold text-muted">{t('Log koneksi', 'Connection log')}</div>
             <div className="max-h-28 space-y-0.5 overflow-y-auto font-mono text-[11px] text-muted-2">
               {status.debugTrace.slice(-6).map((line, i) => (
                 <div key={i} className="break-all">
@@ -196,17 +211,18 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-dot text-sm text-ink">
                   {status.miuiSecurityBlocked
-                    ? 'Diblokir keamanan HyperOS / MIUI'
-                    : 'Panduan khusus Xiaomi / POCO / Redmi'}
+                    ? t('Diblokir keamanan HyperOS / MIUI', 'Blocked by HyperOS / MIUI security')
+                    : t('Panduan khusus Xiaomi / POCO / Redmi', 'Tips for Xiaomi / POCO / Redmi')}
                 </p>
                 <DmBadge tone="amber">Xiaomi / HyperOS</DmBadge>
               </div>
-              <p className="mt-1.5 text-muted-2">
-                Biar perintah nggak ditolak MIUI/HyperOS, pastikan di{' '} <span className="font-semibold text-warn-ink">Opsi Developer</span> kamu sudah nyalakan:
-              </p>
+              <p className="mt-1.5 text-muted-2">{t(<>
+                Biar perintah nggak ditolak MIUI/HyperOS, nyalakan opsi ini di{' '} <span className="font-semibold text-warn-ink">Opsi Pengembang</span>:
+              </>, <>So MIUI/HyperOS doesn’t block commands, turn these on in{' '}
+                <span className="font-bold text-ink">Developer options</span>:</>)}</p>
               <ul className="mt-1.5 list-inside list-disc space-y-1 text-ink">
-                <li>Wireless debugging (Debugging nirkabel)</li>
-                <li>USB debugging (Security settings) / Setelan keamanan</li>
+                <li>{t('Debugging nirkabel (Wireless debugging)', 'Wireless debugging')}</li>
+                <li>{t('USB debugging (Security settings) / Setelan keamanan', 'USB debugging (Security settings)')}</li>
               </ul>
             </div>
           </div>
@@ -217,12 +233,12 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
       {status?.device && (
         <DmCard>
           <DmSectionHeader
-            title="Identitas perangkat"
+            title={t('Info perangkat', 'Device info')}
             right={<Smartphone className="h-4 w-4 text-brand-ink" />}
           />
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-2xl border border-line bg-well p-2.5">
-              <div className="text-[11px] text-muted">Merek / Model</div>
+              <div className="text-[11px] text-muted">{t('Merek / Model', 'Brand / model')}</div>
               <div className="mt-0.5 font-semibold text-ink">
                 {status.device.brand} {status.device.model}
               </div>
@@ -236,19 +252,19 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             <div className="rounded-2xl border border-line bg-well p-2.5">
               <div className="text-[11px] text-muted">ROM / UI</div>
               <div className="mt-0.5 font-semibold text-ink">
-                {status.device.miuiVersionName || (status.device.isMiuiOrHyperOs ? 'MIUI / HyperOS' : 'Standar / AOSP')}
+                {status.device.miuiVersionName || (status.device.isMiuiOrHyperOs ? t('MIUI / HyperOS', 'MIUI / HyperOS') : t('Standar / AOSP', 'Stock / AOSP'))}
               </div>
             </div>
             <div className="rounded-2xl border border-line bg-well p-2.5">
-              <div className="text-[11px] text-muted">Sumber tampilan</div>
+              <div className="text-[11px] text-muted">{t('Sumber tampilan', 'Interface source')}</div>
               <div className="mt-0.5 flex items-center gap-1.5 font-bold text-brand-ink">
                 <Cpu className="h-3.5 w-3.5" />
-                <span>{status.webSource === 'bundled' ? 'Offline (dalam APK)' : 'Jaringan lokal (LAN)'}</span>
+                <span>{status.webSource === 'bundled' ? t('Offline (dalam APK)', 'Offline (inside the APK)') : t('Jaringan lokal (LAN)', 'Local network (LAN)')}</span>
               </div>
             </div>
             {status.keyFingerprint && (
               <div className="col-span-2 rounded-2xl border border-line bg-well p-2.5">
-                <div className="text-[11px] text-muted">Kunci RSA ADB lokal</div>
+                <div className="text-[11px] text-muted">{t('Kunci RSA ADB lokal', 'Local ADB RSA key')}</div>
                 <code className="mt-0.5 block text-xs font-bold text-ink">
                   Kakas-{status.keyFingerprint}
                 </code>
@@ -257,7 +273,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             {formatAppVersion(status.appVersion, status.appVersionCode) && (
               <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-well p-2.5">
                 <div>
-                  <div className="text-[11px] text-muted">Versi aplikasi</div>
+                  <div className="text-[11px] text-muted">{t('Versi aplikasi', 'App version')}</div>
                   <div className="mt-0.5 font-mono text-xs font-bold text-ink">
                     Kakas {formatAppVersion(status.appVersion, status.appVersionCode)}
                   </div>
@@ -267,7 +283,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                     rel="noopener noreferrer"
                     className="mt-1 inline-block text-[11px] font-bold text-brand-ink underline"
                   >
-                    Yang baru di tiap versi
+                    {t('Yang baru di tiap versi', 'What’s new in each version')}
                   </a>
                 </div>
                 {latestPro?.version && status.appVersion && (
@@ -276,7 +292,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                   >
                     {compareVersions(latestPro.version, status.appVersion) > 0
                       ? `Update v${latestPro.version}`
-                      : 'Terbaru'}
+                      : t('Terbaru', 'Up to date')}
                   </DmBadge>
                 )}
               </div>
@@ -288,33 +304,33 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
       {/* Panduan pairing 3 langkah */}
       <DmCard>
         <DmSectionHeader
-          title="Pairing sekali aja, tanpa PC"
-          subtitle="Pairing cukup 1× biar Kakas bisa jalankan perintah ADB langsung di HP ini. Tanpa PC dan tanpa root."
+          title={t('Pairing sekali aja, tanpa PC', 'Pair once, no PC')}
+          subtitle={t('Pairing cukup 1× biar Kakas bisa jalankan perintah ADB langsung di HP ini. Tanpa PC dan tanpa root.', 'Pair once so Kakas can run ADB commands right on this phone. No PC, no root.')}
         />
         <ol className="mt-3 space-y-2.5 text-xs text-ink-2">
           <li className="flex items-start gap-2.5">
             <span className="font-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] text-on-brand">
               1
             </span>
-            <span>
-              Pencet <strong className="text-ink">Mulai Pairing</strong> biar Kakas pantau port pairing &amp; munculkan notifikasi isi kode.
-            </span>
+            <span>{t(<>
+              Pencet <strong className="text-ink">Mulai Pairing</strong> biar Kakas pantau port pairing &amp; munculkan notifikasi buat isi kode.
+            </>, <>Tap <strong className="text-ink">Start pairing</strong> so Kakas watches for the pairing port and shows a notification for the code.</>)}</span>
           </li>
           <li className="flex items-start gap-2.5">
             <span className="font-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] text-on-brand">
               2
             </span>
-            <span>
-              Buka <strong className="text-ink">Opsi Developer → Debugging nirkabel (Wireless debugging) → Pair device with pairing code</strong>.
-            </span>
+            <span>{t(<>
+              Buka <strong className="text-ink">Opsi Pengembang → Debugging nirkabel (Wireless debugging) → Pair device with pairing code</strong>.
+            </>, <>Open <strong className="text-ink">Developer options → Wireless debugging → Pair device with pairing code</strong>.</>)}</span>
           </li>
           <li className="flex items-start gap-2.5">
             <span className="font-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] text-on-brand">
               3
             </span>
-            <span>
-              Tarik panel notifikasi, ketik <strong className="text-ink">6 digit kode</strong> langsung di notifikasi Kakas tanpa layar terbagi.
-            </span>
+            <span>{t(<>
+              Tarik panel notifikasi, ketik <strong className="text-ink">kode 6 digit</strong> langsung di notifikasi Kakas tanpa layar terbagi.
+            </>, <>Pull down the notification shade and type the <strong className="text-ink">6-digit code</strong> right into the Kakas notification. No split screen needed.</>)}</span>
           </li>
         </ol>
 
@@ -326,12 +342,12 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             onClick={() =>
               void runAction(async () => {
                 await KodokApi.startPairing();
-                onActionSuccess('Pairing siap. Buka Debugging nirkabel lalu isi 6 digit kode di notifikasi.');
+                onActionSuccess(t('Pairing siap. Buka Debugging nirkabel lalu isi kode 6 digit di notifikasi.', 'Ready to pair. Open Wireless debugging, then type the 6-digit code in the notification.'));
               })
             }
           >
             <CheckCircle2 className="h-4 w-4" />
-            <span>Mulai Pairing</span>
+            <span>{t('Mulai Pairing', 'Start pairing')}</span>
           </DmButton>
 
           <DmButton
@@ -341,12 +357,12 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             onClick={() =>
               void runAction(async () => {
                 const res = await KodokApi.reconnect();
-                onActionSuccess(`Terhubung ke ${res.host ?? '127.0.0.1'}${res.port ? `:${res.port}` : ''}`);
+                onActionSuccess(t(`Terhubung ke ${res.host ?? '127.0.0.1'}${res.port ? `:${res.port}` : ''}`, `Connected to ${res.host ?? '127.0.0.1'}${res.port ? `:${res.port}` : ''}`));
               })
             }
           >
             <RefreshCw className="h-4 w-4" />
-            <span>Sambung ulang</span>
+            <span>{t('Sambung ulang', 'Reconnect')}</span>
           </DmButton>
 
           <DmButton
@@ -360,26 +376,26 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             }
           >
             <ExternalLink className="h-4 w-4" />
-            <span>Opsi Developer</span>
+            <span>{t('Opsi Pengembang', 'Developer options')}</span>
           </DmButton>
         </div>
 
         {!isConnected && status?.pairingPort && (
           <div className="mt-4 rounded-2xl border border-ok/40 bg-ok-tint p-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-ok-ink">
-                Pairing cepat: port pairing terdeteksi {status.pairingPort} (127.0.0.1)
-              </span>
-              <DmBadge tone="ok">Terdeteksi</DmBadge>
+              <span className="text-[11px] font-bold text-ok-ink">{t(<>
+                Pairing cepat: port pairing {status.pairingPort} terdeteksi (127.0.0.1)
+              </>, <>Quick pairing: pairing port {status.pairingPort} found (127.0.0.1)</>)}</span>
+              <DmBadge tone="ok">{t('Terdeteksi', 'Found')}</DmBadge>
             </div>
             <p className="mt-1 text-[11px] text-muted-2">
-              Cocok buat layar terbagi atau jendela mengambang, nggak perlu tarik notifikasi:
+              {t('Cocok buat layar terbagi atau jendela mengambang, nggak perlu tarik notifikasi:', 'Handy with split screen or a floating window. No need to pull down notifications:')}
             </p>
             <div className="mt-2 flex gap-2">
               <input
                 value={quickCode}
                 onChange={(e) => setQuickCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="6 digit kode"
+                placeholder={t('Kode 6 digit', '6-digit code')}
                 inputMode="numeric"
                 maxLength={6}
                 className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
@@ -399,24 +415,28 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                     });
                     setQuickCode('');
                     if (res.connected) {
-                      onActionSuccess('Pairing & koneksi ADB lokal berhasil!');
+                      onActionSuccess(t('Pairing & koneksi ADB lokal berhasil!', 'Paired and connected to local ADB'));
                     } else {
                       onActionSuccess(
-                        `Pairing berhasil! Kalau belum nyambung otomatis, pencet Sambung ulang atau Sambung manual.${res.connectError ? ` (${res.connectError})` : ''}`,
+                        t(`Pairing berhasil! Kalau belum nyambung otomatis, pencet Sambung ulang atau Sambung manual.${res.connectError ? ` (${res.connectError})` : ''}`, `Paired. If it doesn’t connect by itself, tap Reconnect or Connect manually.${res.connectError ? ` (${res.connectError})` : ''}`),
                       );
                     }
                   })
                 }
               >
-                Pair sekarang
+                {t('Pair sekarang', 'Pair now')}
               </DmButton>
             </div>
           </div>
         )}
 
-        <div className="mt-3 rounded-2xl border border-line bg-well p-3 text-[11px] leading-relaxed text-muted">
-          <strong className="text-ink">Penting:</strong> Port &amp; 6 digit kode ganti tiap pop-up{' '} <em>Pair device with pairing code</em> ditutup. Kalau reply notifikasi sering kedaluwarsa di HyperOS/MIUI, buka Pengaturan &amp; Kakas bareng lewat{' '} <strong className="text-brand-ink">layar terbagi / jendela mengambang</strong> biar pop-up tetap buka, lalu isi Pairing cepat atau cara manual di bawah.
-        </div>
+        <div className="mt-3 rounded-2xl border border-line bg-well p-3 text-[11px] leading-relaxed text-muted">{t(<>
+          <strong className="text-ink">Penting:</strong> Port &amp; kode 6 digit ganti tiap pop-up{' '} <em>Pair device with pairing code</em> ditutup. Kalau reply notifikasi sering expired di HyperOS/MIUI, buka Pengaturan &amp; Kakas bareng lewat{' '} <strong className="text-brand-ink">layar terbagi / jendela mengambang</strong> biar pop-up tetap terbuka, lalu isi Pairing cepat atau cara manual di bawah.
+        </>, <><strong className="text-ink">Heads up:</strong> the port and 6-digit code change every time the{' '}
+          <em>Pair device with pairing code</em> popup closes. If replying to the notification keeps expiring on
+          HyperOS/MIUI, open Settings and Kakas side by side in{' '}
+          <strong className="text-brand-ink">split screen or a floating window</strong> so the popup stays open,
+          then use Quick pairing or the manual way below.</>)}</div>
       </DmCard>
 
       {/* Cara manual jika router memblokir mDNS */}
@@ -426,7 +446,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
           onClick={() => setShowManual((v) => !v)}
           className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-bold text-muted hover:text-ink"
         >
-          <span>Cara manual (IP &amp; port) kalau router blokir mDNS</span>
+          <span>{t('Cara manual (IP & port) kalau router blokir mDNS', 'Manual setup (IP and port) if your router blocks mDNS')}</span>
           {showManual ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </button>
 
@@ -434,7 +454,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
           <div className="space-y-4 border-t border-line p-4 text-xs">
             <div>
               <div className="mb-2 text-xs font-bold text-ink">
-                Pairing manual (6 digit)
+                {t('Pairing manual (6 digit)', 'Manual pairing (6 digits)')}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <input
@@ -446,14 +466,14 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                 <input
                   value={pairPort}
                   onChange={(e) => setPairPort(e.target.value)}
-                  placeholder="Port pairing"
+                  placeholder={t('Port pairing', 'Pairing port')}
                   inputMode="numeric"
                   className="rounded-xl border border-line bg-canvas px-2.5 py-2 text-xs text-ink"
                 />
                 <input
                   value={pairCode}
                   onChange={(e) => setPairCode(e.target.value)}
-                  placeholder="6 digit"
+                  placeholder={t('6 digit', '6 digits')}
                   inputMode="numeric"
                   className="rounded-xl border border-line bg-canvas px-2.5 py-2 text-xs text-ink"
                 />
@@ -468,7 +488,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                   void runAction(async () => {
                     const p = Number(pairPort.trim());
                     if (!Number.isInteger(p) || p < 1 || p > 65535) {
-                      throw new Error('Port pairing harus angka 1–65535.');
+                      throw new Error(t('Port pairing harus angka 1–65535.', 'The pairing port must be a number from 1 to 65535.'));
                     }
                     const res = await KodokApi.pairManual({
                       host: pairHost.trim() || '127.0.0.1',
@@ -476,22 +496,22 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                       code: pairCode.replace(/\D/g, ''),
                     });
                     if (res.connected) {
-                      onActionSuccess('Pairing & koneksi ADB berhasil!');
+                      onActionSuccess(t('Pairing & koneksi ADB berhasil!', 'Paired and connected to ADB'));
                     } else {
                       onActionSuccess(
-                        `Pairing manual berhasil! Pencet Sambung ulang atau Sambung manual kalau belum nyambung.${res.connectError ? ` (${res.connectError})` : ''}`,
+                        t(`Pairing manual berhasil! Pencet Sambung ulang atau Sambung manual kalau belum nyambung.${res.connectError ? ` (${res.connectError})` : ''}`, `Paired manually. Tap Reconnect or Connect manually if it isn’t connected yet.${res.connectError ? ` (${res.connectError})` : ''}`),
                       );
                     }
                   })
                 }
               >
-                Pairing manual
+                {t('Pairing manual', 'Pair manually')}
               </DmButton>
             </div>
 
             <div className="border-t border-line pt-3">
               <div className="mb-2 text-xs font-bold text-ink">
-                Sambung manual
+                {t('Sambung manual', 'Connect manually')}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -503,7 +523,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                 <input
                   value={connPort}
                   onChange={(e) => setConnPort(e.target.value)}
-                  placeholder="Port Debugging nirkabel"
+                  placeholder={t('Port Debugging nirkabel', 'Wireless debugging port')}
                   inputMode="numeric"
                   className="rounded-xl border border-line bg-canvas px-2.5 py-2 text-xs text-ink"
                 />
@@ -518,17 +538,17 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                   void runAction(async () => {
                     const p = Number(connPort.trim());
                     if (!Number.isInteger(p) || p < 1 || p > 65535) {
-                      throw new Error('Port koneksi harus angka 1–65535.');
+                      throw new Error(t('Port koneksi harus angka 1–65535.', 'The connection port must be a number from 1 to 65535.'));
                     }
                     await KodokApi.connectManual({
                       host: connHost.trim() || '127.0.0.1',
                       port: p,
                     });
-                    onActionSuccess('Koneksi manual berhasil!');
+                    onActionSuccess(t('Koneksi manual berhasil!', 'Connected manually'));
                   })
                 }
               >
-                Sambung manual
+                {t('Sambung manual', 'Connect manually')}
               </DmButton>
             </div>
           </div>
@@ -548,12 +568,12 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-xs">
               <h3 className="font-dot text-sm text-ink">
-                Bagikan Kakas ke HP lain
+                {t('Bagikan Kakas ke HP lain', 'Share Kakas with another phone')}
               </h3>
               <p className="mt-1 text-muted">
                 {latestPro?.arm64Url
-                  ? `Kirim tautan unduh Kakas v${latestPro.version} (ARM64) atau alamat web Kodok App ke HP lain.`
-                  : 'Kirim alamat web Kodok App ke HP lain.'}
+                  ? t(`Kirim tautan unduhan Kakas v${latestPro.version} (ARM64) atau alamat web Kodok App ke HP lain.`, `Send the Kakas v${latestPro.version} (ARM64) download link or the Kodok App web address to another phone.`)
+                  : t('Kirim alamat web Kodok App ke HP lain.', 'Send the Kodok App web address to another phone.')}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -562,35 +582,52 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                   type="button"
                   size="sm"
                   variant="secondary"
-                  onClick={() => void copyText(latestPro.arm64Url!, 'Tautan unduh Kakas disalin.')}
+                  onClick={() => void copyText(latestPro.arm64Url!, t('Tautan unduhan Kakas disalin.', 'Kakas download link copied.'))}
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  <span>Salin tautan APK</span>
+                  <span>{t('Salin tautan APK', 'Copy APK link')}</span>
                 </DmButton>
               )}
               <DmButton
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => void copyText('https://kodokapp.com', 'URL web Kodok App disalin.')}
+                onClick={() => void copyText(tautanSitus('https://kodokapp.com'), t('Alamat web Kodok App disalin.', 'Kodok App web address copied.'))}
               >
                 <Copy className="h-3.5 w-3.5" />
-                <span>Salin alamat web</span>
+                <span>{t('Salin alamat web', 'Copy web address')}</span>
               </DmButton>
             </div>
           </div>
         </DmCard>
       )}
 
+      <DmCard>
+        <DmSectionHeader title={t('Bahasa', 'Language')} />
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(
+            [
+              ['auto', t('Otomatis', 'Automatic')],
+              ['id', 'Indonesia'],
+              ['en', 'English'],
+            ] as const
+          ).map(([nilai, label]) => (
+            <DmChip key={nilai} active={pilihanBahasa() === nilai} onClick={() => void pilihBahasa(nilai)}>
+              {label}
+            </DmChip>
+          ))}
+        </div>
+      </DmCard>
+
       <p className="text-center text-[11px] leading-relaxed text-muted">
-        Kakas gratis dan kode sumbernya terbuka (GPL-3.0).{' '}
+        {t('Kakas gratis dan open source (GPL-3.0).', 'Kakas is free and open source (GPL-3.0).')}{' '}
         <a
-          href="https://kodokapp.com/kakas"
+          href={tautanSitus('https://kodokapp.com/kakas')}
           target="_blank"
           rel="noopener noreferrer"
           className="font-bold text-brand-ink underline"
         >
-          kodokapp.com/kakas
+          {t('kodokapp.com/kakas', 'kodokapp.com/en/kakas')}
         </a>
       </p>
     </div>

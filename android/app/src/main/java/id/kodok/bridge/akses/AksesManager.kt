@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.util.Log
 import id.kodok.bridge.adb.KodokAdbManager
+import id.kodok.bridge.t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -72,12 +73,16 @@ class AksesManager(
             if (running) return@withLock
             delay(200L)
         }
-        throw IllegalStateException("Layanannya nggak mau nyala. Cek sambungan ADB, lalu coba lagi.")
+        throw IllegalStateException(
+            t("Layanannya nggak mau nyala. Cek sambungan ADB, lalu coba lagi.", "The service won't start. Check the ADB connection, then try again."),
+        )
     }
 
     suspend fun setEnabled(on: Boolean): JSONObject {
         if (on) {
-            if (!adb.isConnected) throw IllegalStateException("ADB belum terhubung. Sambungkan dulu di tab Koneksi.")
+            if (!adb.isConnected) throw IllegalStateException(
+                t("ADB belum terhubung. Sambungkan dulu di tab Koneksi.", "ADB isn't connected. Connect in the Connection tab first."),
+            )
             prefs.edit().putBoolean(KEY_ENABLED, true).apply()
             try {
                 start()
@@ -92,14 +97,18 @@ class AksesManager(
                 runCatching { adb.exec("kill \$(pidof $SERVER_NAME) 2>/dev/null", detectMiuiBlock = false) }
             }
             repeat(10) { if (running) delay(100L) }
-            if (running) throw IllegalStateException("Layanannya belum mau mati. Sambungkan ADB, lalu coba lagi.")
+            if (running) {
+                throw IllegalStateException(
+                    t("Layanannya belum mau mati. Sambungkan ADB, lalu coba lagi.", "The service won't stop. Connect ADB, then try again."),
+                )
+            }
         }
         return status()
     }
 
     fun setAllowed(uid: Int, allowed: Boolean): JSONObject {
         requireRunning()
-        if (packages().none { it.applicationInfo?.uid == uid }) throw IllegalArgumentException("Aplikasinya nggak ketemu")
+        if (packages().none { it.applicationInfo?.uid == uid }) throw IllegalArgumentException(t("Aplikasinya nggak ketemu", "App not found"))
         Shizuku.updateFlagsForUid(uid, MASK_PERMISSION, if (allowed) FLAG_ALLOWED else 0)
         return status()
     }
@@ -137,7 +146,7 @@ class AksesManager(
     }
 
     private fun requireRunning() {
-        if (!running) throw IllegalStateException("Layanannya belum nyala.")
+        if (!running) throw IllegalStateException(t("Layanannya belum nyala.", "The service isn't running yet."))
     }
 
     private fun isAllowed(uid: Int): Boolean =

@@ -3,6 +3,7 @@ import type { DeviceInventoryResult } from '@shared/rpc';
 import { AppIcon } from './AppIcon';
 import { useKotakTampak } from './useKotakTampak';
 import { DmBottomSheet } from './ui/Primitives';
+import { t } from '../logic/bahasa';
 
 const MAKS_BARIS = 80;
 
@@ -33,12 +34,12 @@ export const PilihAplikasi: React.FC<PilihAplikasiProps> = ({ open, inventory, a
     .sort((a, b) => Number(a.isSystem) - Number(b.isSystem) || a.label.localeCompare(b.label));
 
   return (
-    <DmBottomSheet open={open} onClose={onClose} title="Pilih aplikasi" bingkai={bingkai}>
+    <DmBottomSheet open={open} onClose={onClose} title={t('Pilih aplikasi', 'Pick an app')} bingkai={bingkai}>
       <input
         value={cari}
         onChange={(e) => setCari(e.target.value)}
-        placeholder="Cari nama atau paket"
-        aria-label="Cari aplikasi"
+        placeholder={t('Cari nama atau paket', 'Search name or package')}
+        aria-label={t('Cari aplikasi', 'Search apps')}
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
@@ -62,16 +63,16 @@ export const PilihAplikasi: React.FC<PilihAplikasiProps> = ({ open, inventory, a
         {daftar.length === 0 && (
           <p className="text-xs text-muted">
             {inventory
-              ? 'Nggak ada aplikasi cocok.'
+              ? t('Nggak ada aplikasi yang cocok.', 'No matching apps.')
               : adbReady
-                ? 'Memuat daftar aplikasi...'
-                : 'Daftar aplikasi belum ada. Hubungkan ADB dulu.'}
+                ? t('Memuat daftar aplikasi...', 'Loading app list...')
+                : t('Daftar aplikasi belum ada. Hubungkan ADB dulu.', 'No app list yet. Connect ADB first.')}
           </p>
         )}
         {daftar.length > MAKS_BARIS && (
-          <p className="text-center text-[11px] text-muted">
+          <p className="text-center text-[11px] text-muted">{t(<>
             Tampil {MAKS_BARIS} dari {daftar.length}. Ketik buat cari.
-          </p>
+          </>, <>Showing {MAKS_BARIS} of {daftar.length}. Type to search.</>)}</p>
         )}
       </div>
     </DmBottomSheet>

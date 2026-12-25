@@ -1,4 +1,5 @@
 import type { ProfileApplyResult } from '@shared/rpc';
+import { t } from './bahasa';
 
 export const ANDROID17_ROOT_ONLY_UNINSTALL_MARKER =
   'only root can delete system app for a particular user';
@@ -16,7 +17,10 @@ export function translateProfileError(rawError?: string | null): string | null {
   const trimmed = rawError?.trim();
   if (!trimmed) return null;
   if (trimmed.toLowerCase().includes(ANDROID17_ROOT_ONLY_UNINSTALL_MARKER)) {
-    return 'Android 17 membatasi uninstall aplikasi sistem tanpa root. Pakai tombol Bekukan biar aplikasinya tetap mati.';
+    return t(
+      'Android 17 membatasi uninstall aplikasi sistem tanpa root. Pakai tombol Bekukan biar aplikasinya tetap mati.',
+      'Android 17 blocks uninstalling system apps without root. Use Freeze to keep the app off.',
+    );
   }
   return trimmed;
 }
@@ -35,7 +39,10 @@ export function formatProfileApplyFeedback(
   if (res.miuiSecurityBlocked) {
     return {
       kind: 'err',
-      text: 'Sebagian aksi ditolak HyperOS. Pastikan "USB debugging (Security settings)" menyala.',
+      text: t(
+        'Sebagian aksi ditolak HyperOS. Cek dulu "USB debugging (Security settings)" sudah nyala.',
+        'HyperOS blocked some actions. Check that "USB debugging (Security settings)" is on.',
+      ),
       hasFallback: false,
     };
   }
@@ -45,7 +52,7 @@ export function formatProfileApplyFeedback(
     const translated = translateProfileError(raw);
     return {
       kind: 'err',
-      text: translated || `Semua aksi (${res.failedCount}) gagal. Coba lagi.`,
+      text: translated || t(`Semua aksi (${res.failedCount}) gagal. Coba lagi.`, `All actions (${res.failedCount}) failed. Try again.`),
       hasFallback: false,
     };
   }
@@ -62,26 +69,35 @@ export function formatProfileApplyFeedback(
       return {
         kind: 'ok',
         hasFallback: true,
-        text: `${profileName}: ${uninstallFallbacks} aplikasi sistem otomatis dibekukan (Android 17 membatasi uninstall tanpa root). Bisa dipulihkan kapan aja.`,
+        text: t(
+          `${profileName}: ${uninstallFallbacks} aplikasi sistem otomatis dibekukan (Android 17 membatasi uninstall tanpa root). Bisa dipulihkan kapan aja.`,
+          `${profileName}: ${uninstallFallbacks} system ${uninstallFallbacks === 1 ? 'app' : 'apps'} frozen instead (Android 17 blocks uninstalling without root). You can restore ${uninstallFallbacks === 1 ? 'it' : 'them'} anytime.`,
+        ),
       };
     }
-    const failPart = res.failedCount > 0 ? `, ${res.failedCount} gagal` : '';
+    const failPart = res.failedCount > 0 ? t(`, ${res.failedCount} gagal`, `, ${res.failedCount} failed`) : '';
     return {
       kind: 'ok',
       hasFallback: true,
-      text: `${profileName} selesai: ${res.appliedCount} berhasil (${uninstallFallbacks} aplikasi sistem otomatis dibekukan karena batas Android 17 tanpa root${failPart}).`,
+      text: t(
+        `${profileName} selesai: ${res.appliedCount} berhasil (${uninstallFallbacks} aplikasi sistem otomatis dibekukan karena Android 17 membatasi uninstall tanpa root${failPart}).`,
+        `${profileName} done: ${res.appliedCount} succeeded (${uninstallFallbacks} system ${uninstallFallbacks === 1 ? 'app' : 'apps'} frozen instead since Android 17 blocks uninstalling without root${failPart}).`,
+      ),
     };
   }
 
   const baseText =
     defaultSuccessText ??
-    `${profileName} selesai: ${res.appliedCount} berhasil (${res.failedCount} gagal).`;
+    t(
+      `${profileName} selesai: ${res.appliedCount} berhasil (${res.failedCount} gagal).`,
+      `${profileName} done: ${res.appliedCount} succeeded (${res.failedCount} failed).`,
+    );
 
   if (disableSuspendFallbacks > 0) {
     return {
       kind: 'ok',
       hasFallback: true,
-      text: `${baseText} (${disableSuspendFallbacks} dibekukan lewat mode suspend).`,
+      text: t(`${baseText} (${disableSuspendFallbacks} dibekukan lewat mode suspend).`, `${baseText} (${disableSuspendFallbacks} frozen with suspend mode).`),
     };
   }
 

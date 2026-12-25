@@ -5,6 +5,7 @@ import { AppIcon } from './AppIcon';
 import { canInstall, kindLabel, progressPercent, summarizeItem } from '../logic/installer';
 import { DmBadge, DmBottomSheet, DmButton, cn } from './ui/Primitives';
 import { PisauKakas } from './ui/PisauKakas';
+import { t } from '../logic/bahasa';
 
 /** Satu putaran pemasangan: item saat dimulai, progres per stageId, hasil akhir (null = masih jalan). */
 export interface InstallRunState {
@@ -80,7 +81,7 @@ const Toggle: React.FC<{
   </button>
 );
 
-const CONFIRM_HINT = 'HyperOS bisa munculin konfirmasi di layar. Pencet Instal.';
+const CONFIRM_HINT = t('HyperOS bisa munculin konfirmasi di layar. Pencet Instal.', 'HyperOS may ask you to confirm on screen. Tap Install.');
 
 export const InstallerSheet: React.FC<InstallerSheetProps> = ({
   open,
@@ -109,18 +110,18 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
   if (running) {
     footer = (
       <DmButton type="button" variant="secondary" className="flex-1" onClick={onClose}>
-        Sembunyikan
+        {t('Sembunyikan', 'Hide')}
       </DmButton>
     );
   } else if (showResults) {
     footer = (
       <>
         <DmButton type="button" variant="secondary" className="flex-1" onClick={onClose}>
-          Tutup
+          {t('Tutup', 'Close')}
         </DmButton>
         {items.length > 0 && (
           <DmButton type="button" variant="primary" className="flex-1" onClick={onDismissResults}>
-            Kembali ke daftar
+            {t('Kembali ke daftar', 'Back to list')}
           </DmButton>
         )}
       </>
@@ -130,7 +131,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
       <>
         <DmButton type="button" variant="secondary" className="flex-1" onClick={onPickMore}>
           <FilePlus2 className="h-3.5 w-3.5" />
-          Pilih file lagi
+          {t('Pilih file lagi', 'Pick more files')}
         </DmButton>
         <DmButton
           type="button"
@@ -141,11 +142,11 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
         >
           {targetName
             ? items.length > 1
-              ? `Pasang ${items.length} ke ${targetName}`
-              : `Pasang ke ${targetName}`
+              ? t(`Pasang ${items.length} ke ${targetName}`, `Install ${items.length} on ${targetName}`)
+              : t(`Pasang ke ${targetName}`, `Install on ${targetName}`)
             : items.length > 1
-              ? `Instal ${items.length}`
-              : 'Instal'}
+              ? t(`Pasang ${items.length}`, `Install ${items.length}`)
+              : t('Pasang', 'Install')}
         </DmButton>
       </>
     );
@@ -155,8 +156,8 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
     <DmBottomSheet
       open={open}
       onClose={onClose}
-      title={targetName ? `Pasang ke ${targetName}` : 'Pasang APK'}
-      badge={running ? 'Memasang' : showResults ? 'Hasil' : 'Pemasang ADB'}
+      title={targetName ? t(`Pasang ke ${targetName}`, `Install on ${targetName}`) : t('Pasang APK', 'Install APK')}
+      badge={running ? t('Memasang', 'Installing') : showResults ? t('Hasil', 'Results') : t('Pemasang ADB', 'ADB installer')}
       tone={showResults ? 'default' : 'lime'}
       footer={footer}
     >
@@ -196,7 +197,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
                       r.ok ? 'text-ok-ink' : 'text-danger-ink',
                     )}
                   >
-                    {r.ok ? 'Terpasang' : r.message}
+                    {r.ok ? t('Terpasang', 'Installed') : r.message}
                     {!r.ok && r.code && (
                       <code className="block text-[11px] text-muted">{r.code}</code>
                     )}
@@ -233,7 +234,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-xs font-semibold text-ink">{it.label}</div>
                       <div className="truncate text-[11px] text-muted">
-                        {p ? p.label : 'Menunggu antrean...'}
+                        {p ? p.label : t('Menunggu antrean...', 'Queued...')}
                       </div>
                     </div>
                     <span className="text-xs font-bold text-brand-ink">{pct}%</span>
@@ -248,7 +249,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
               );
             })}
             <p className="text-[11px] leading-snug text-muted">
-              {targetName ? `Konfirmasi pasang bisa muncul di layar ${targetName}.` : CONFIRM_HINT}
+              {targetName ? t(`Konfirmasi pemasangan bisa muncul di layar ${targetName}.`, `The install prompt may show up on ${targetName}’s screen.`) : CONFIRM_HINT}
             </p>
           </div>
         )}
@@ -260,11 +261,11 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
               <div className="flex gap-2 rounded-2xl border border-warn/45 bg-warn-tint p-3 text-xs leading-snug text-warn-ink">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <div>
-                  <div className="font-bold">HyperOS memblokir pemasangan lewat ADB</div>
+                  <div className="font-bold">{t('HyperOS memblokir pemasangan lewat ADB', 'HyperOS blocked installing over ADB')}</div>
                   <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-warn-ink">
-                    <li>Buka Pengaturan &gt; Opsi Pengembang.</li>
-                    <li>Nyalakan &quot;Instal via USB&quot; (perlu akun Mi).</li>
-                    <li>Balik ke Kakas lalu pencet Instal.</li>
+                    <li>{t('Buka Pengaturan → Opsi Pengembang.', 'Open Settings → Developer options.')}</li>
+                    <li>{t('Nyalakan "Instal via USB" (perlu akun Mi).', 'Turn on "Install via USB" (needs a Mi account).')}</li>
+                    <li>{t('Balik ke Kakas lalu pencet Pasang.', 'Come back to Kakas and tap Install.')}</li>
                   </ol>
                 </div>
               </div>
@@ -274,7 +275,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
               <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong p-4 text-center text-xs text-muted">
                 <PisauKakas className="h-16 w-16" />
                 <p>
-                  Belum ada file. Pencet &quot;Pilih file lagi&quot; buat pilih APK, APKS, XAPK, atau APKM.
+                  {t('Belum ada file. Pencet "Pilih file lagi" buat pilih APK, APKS, XAPK, atau APKM.', 'No files yet. Tap "Pick more files" to choose an APK, APKS, XAPK, or APKM.')}
                 </p>
               </div>
             )}
@@ -304,7 +305,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
                       </div>
                       <button
                         type="button"
-                        aria-label={`Hapus ${it.label} dari daftar`}
+                        aria-label={t(`Hapus ${it.label} dari daftar`, `Remove ${it.label} from the list`)}
                         disabled={busy}
                         onClick={() => onRemove(it.stageId)}
                         className="shrink-0 rounded-full border border-line bg-surface p-1.5 text-muted transition hover:text-danger-ink disabled:opacity-45"
@@ -328,31 +329,31 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
               <Toggle
                 checked={grantAll}
                 onChange={setGrantAll}
-                label="Berikan semua izin"
-                hint="Izin runtime langsung diberikan saat pasang."
+                label={t('Berikan semua izin', 'Grant all permissions')}
+                hint={t('Izin runtime langsung diberikan saat dipasang.', 'Runtime permissions are granted during install.')}
               />
               {hasDowngrade && (
                 <Toggle
                   checked={allowDowngrade}
                   onChange={setAllowDowngrade}
-                  label="Izinkan downgrade"
-                  hint="Biasanya cuma berhasil buat app debuggable."
+                  label={t('Izinkan downgrade', 'Allow downgrade')}
+                  hint={t('Biasanya cuma berhasil buat app debuggable.', 'Usually only works for debuggable apps.')}
                 />
               )}
             </div>
 
             {!adbConnected && (
               <p className="text-xs text-warn-ink">
-                ADB belum terhubung. Sambungkan lewat tab Koneksi dulu.
+                {t('ADB belum terhubung. Sambungkan lewat tab Koneksi dulu.', 'ADB not connected. Connect it in the Connection tab first.')}
               </p>
             )}
             <p className="text-[11px] leading-snug text-muted">
-              {targetName ? `Konfirmasi pasang bisa muncul di layar ${targetName}.` : CONFIRM_HINT}
+              {targetName ? t(`Konfirmasi pemasangan bisa muncul di layar ${targetName}.`, `The install prompt may show up on ${targetName}’s screen.`) : CONFIRM_HINT}
             </p>
             {targetName && (
-              <p className="text-[11px] leading-snug text-muted">
+              <p className="text-[11px] leading-snug text-muted">{t(<>
                 Info versi dan tanda tangan di atas dari HP ini, bukan dari {targetName}.
-              </p>
+              </>, <>The version and signature info above comes from this phone, not from {targetName}.</>)}</p>
             )}
           </>
         )}

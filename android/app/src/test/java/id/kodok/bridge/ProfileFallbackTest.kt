@@ -169,7 +169,7 @@ class ProfileFallbackTest {
         assertFalse(outcome.success)
         assertFalse(outcome.miuiSecurityBlocked)
         assertTrue(outcome.error!!.contains("Android 17"))
-        assertTrue(outcome.error!!.contains("menolak pembekuan otomatis"))
+        assertTrue(outcome.error!!.contains("nggak ngizinin paket ini dibekukan"))
     }
 
     @Test

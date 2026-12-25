@@ -1,5 +1,6 @@
 package id.kodok.bridge.installer
 
+import id.kodok.bridge.t
 import org.json.JSONObject
 
 enum class InstallFormat {
@@ -156,7 +157,7 @@ object InstallerLogic {
 
     fun parseInstallResult(out: String): InstallOutcome {
         val lines = out.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
-        if (lines.any { it.startsWith("Success") }) return InstallOutcome(true, null, "Terpasang")
+        if (lines.any { it.startsWith("Success") }) return InstallOutcome(true, null, t("Terpasang", "Installed"))
         for (line in lines) {
             val m = FAILURE_REGEX.find(line)
             if (m != null) {
@@ -175,33 +176,60 @@ object InstallerLogic {
             return InstallOutcome(false, null, installErrorMessage(null, err.removePrefix("Error:").trim()))
         }
         val raw = lines.joinToString(" ").take(300)
-        return InstallOutcome(false, null, if (raw.isEmpty()) "Nggak ada respons dari perintah pemasangan" else raw)
+        return InstallOutcome(false, null, if (raw.isEmpty()) t("Nggak ada respons dari perintah pemasangan", "The install command didn't respond") else raw)
     }
 
     fun installErrorMessage(code: String?, raw: String): String {
         val c = code ?: ""
         return when {
             c == "INSTALL_FAILED_USER_RESTRICTED" ->
-                "HyperOS memblokir pemasangan lewat ADB. Nyalakan 'Instal via USB' di Opsi Pengembang (perlu akun Mi), lalu coba lagi."
+                t(
+                    "HyperOS memblokir pemasangan lewat ADB. Nyalakan 'Instal via USB' di Opsi Pengembang (perlu akun Mi), lalu coba lagi.",
+                    "HyperOS blocked installing over ADB. Turn on 'Install via USB' in Developer options (needs a Mi account), then try again.",
+                )
             c == "INSTALL_FAILED_VERSION_DOWNGRADE" ->
-                "Versi lebih lama dari yang terpasang. Aktifkan 'Izinkan downgrade' (biasanya cuma berhasil buat app debuggable)."
+                t(
+                    "Versi lebih lama dari yang terpasang. Aktifkan 'Izinkan downgrade' (biasanya cuma berhasil buat app debuggable).",
+                    "This version is older than the installed one. Turn on 'Allow downgrade' (usually works only for debuggable apps).",
+                )
             c == "INSTALL_FAILED_UPDATE_INCOMPATIBLE" || c == "INSTALL_FAILED_SHARED_USER_INCOMPATIBLE" ->
-                "Tanda tangan berbeda dengan app yang terpasang. Uninstall app lama dulu (data app bakal hilang), lalu pasang lagi."
+                t(
+                    "Signature berbeda dengan app yang terpasang. Uninstall app lama dulu (data app bakal hilang), lalu pasang lagi.",
+                    "The signature doesn't match the installed app. Uninstall the old app first (its data will be lost), then install again.",
+                )
             c == "INSTALL_FAILED_DEPRECATED_SDK_VERSION" ->
-                "App terlalu lama buat Android ini (targetSdk lama). Kakas sudah mencoba bypass; kalau tetap gagal, ROM memblokirnya."
+                t(
+                    "App ini dibuat untuk Android versi lama (targetSdk lama). Kakas sudah coba bypass; kalau tetap gagal, ROM memblokirnya.",
+                    "This app is too old for this Android (old targetSdk). Kakas already tried the bypass, so if it still fails the ROM is blocking it.",
+                )
             c == "INSTALL_FAILED_NO_MATCHING_ABIS" ->
-                "Arsitektur CPU app nggak cocok dengan HP ini (ABI nggak didukung)."
+                t(
+                    "Arsitektur CPU app nggak cocok dengan HP ini (ABI-nya nggak jalan di sini).",
+                    "The app's CPU architecture doesn't match this phone (ABI not supported).",
+                )
             c == "INSTALL_FAILED_INSUFFICIENT_STORAGE" ->
-                "Penyimpanan HP nggak cukup buat memasang app ini."
+                t(
+                    "Penyimpanan HP nggak cukup buat memasang app ini.",
+                    "Not enough storage to install this app.",
+                )
             c == "INSTALL_FAILED_MISSING_SPLIT" ->
-                "Split yang dibutuhkan app nggak lengkap di paket ini."
+                t(
+                    "Split yang dibutuhkan app nggak lengkap di paket ini.",
+                    "This package is missing splits the app needs.",
+                )
             c == "INSTALL_FAILED_INVALID_APK" || c.startsWith("INSTALL_PARSE_FAILED") ->
-                "File APK nggak valid atau rusak ($c)."
+                t(
+                    "File APK nggak valid atau rusak ($c).",
+                    "The APK file is invalid or damaged ($c).",
+                )
             c == "INSTALL_FAILED_ABORTED" || c.contains("VERIFICATION") ->
-                "Dibatalkan atau ditolak Play Protect / konfirmasi HyperOS."
+                t(
+                    "Dibatalkan atau ditolak Play Protect / konfirmasi HyperOS.",
+                    "Canceled or rejected by Play Protect or the HyperOS confirmation.",
+                )
             raw.isNotBlank() -> raw.trim().take(300)
             c.isNotEmpty() -> c
-            else -> "Pemasangan gagal"
+            else -> t("Pemasangan gagal", "Install failed")
         }
     }
 

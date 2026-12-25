@@ -1,6 +1,7 @@
 package id.kodok.bridge.diag
 
 import id.kodok.bridge.safety.SafetyGuard
+import id.kodok.bridge.t
 import kotlin.math.roundToInt
 
 data class CpuStat(val total: Long, val idle: Long)
@@ -266,7 +267,12 @@ object DumpsysParser {
             }
             .take(10)
             .joinToString("\n")
-            .ifBlank { "Belum ada frame UI terekam buat paket ini (buka aplikasinya sebentar lalu ukur lagi)." }
+            .ifBlank {
+                t(
+                    "Belum ada frame UI terekam buat paket ini (buka aplikasinya sebentar lalu ukur lagi).",
+                    "No UI frames recorded for this package yet (open the app for a moment, then measure again).",
+                )
+            }
 
         return GfxStats(
             packageName = packageName,

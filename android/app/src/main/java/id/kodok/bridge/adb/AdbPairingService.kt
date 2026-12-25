@@ -16,6 +16,7 @@ import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import id.kodok.bridge.KodokApp
 import id.kodok.bridge.MainActivity
+import id.kodok.bridge.t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,13 +51,15 @@ class AdbPairingService : Service() {
             }
             ACTION_RESTART_DISCOVERY -> {
                 startForegroundCompat(
-                    buildDiscoveringNotification("Memindai ulang port pairing Wireless Debugging..."),
+                    buildDiscoveringNotification(
+                        t("Scan ulang port pairing Debugging nirkabel...", "Scanning again for the Wireless debugging pairing port..."),
+                    ),
                 )
                 startDiscovery()
             }
             ACTION_SUBMIT_CODE -> {
                 startForegroundCompat(
-                    buildDiscoveringNotification("Memproses kode pairing..."),
+                    buildDiscoveringNotification(t("Memproses kode pairing...", "Checking the pairing code...")),
                 )
                 resetIdleTimeout()
                 val code = PairingLogic.sanitizePairingCode(
@@ -74,7 +77,10 @@ class AdbPairingService : Service() {
                     port <= 0 -> {
                         postNotification(
                             buildDiscoveringNotification(
-                                "Port pairing sudah berubah/tertutup. Buka lagi 'Pair device with pairing code' lalu tunggu notifikasi siap.",
+                                t(
+                                    "Port pairing sudah berubah atau ditutup. Buka lagi 'Pair device with pairing code', lalu tunggu sampai notifikasi siap muncul.",
+                                    "The pairing port changed or closed. Open 'Pair device with pairing code' again and wait for the ready notification.",
+                                ),
                             ),
                         )
                         startDiscovery()
@@ -84,7 +90,10 @@ class AdbPairingService : Service() {
                             buildReplyNotification(
                                 host,
                                 port,
-                                "Kode harus tepat 6 angka (tanpa huruf). Coba lagi:",
+                                t(
+                                    "Kode harus tepat 6 angka (tanpa huruf). Coba lagi:",
+                                    "The code must be exactly 6 digits (no letters). Try again:",
+                                ),
                             ),
                         )
                     }
@@ -95,7 +104,12 @@ class AdbPairingService : Service() {
             }
             else -> {
                 startForegroundCompat(
-                    buildDiscoveringNotification("Buka Opsi Developer → Wireless Debugging → Pair with code"),
+                    buildDiscoveringNotification(
+                        t(
+                            "Buka Opsi Pengembang → Debugging nirkabel → Pair device with pairing code",
+                            "Open Developer options → Wireless debugging → Pair device with pairing code",
+                        ),
+                    ),
                 )
                 startDiscovery()
             }
@@ -157,7 +171,10 @@ class AdbPairingService : Service() {
                 adb.updatePairingState(AdbState.DISCOVERING, clearPairingPort = true)
                 postNotification(
                     buildDiscoveringNotification(
-                        "Dialog pairing ditutup. Buka lagi 'Pair device with pairing code'...",
+                        t(
+                            "Dialog pairing ditutup. Buka lagi 'Pair device with pairing code'...",
+                            "The pairing dialog closed. Open 'Pair device with pairing code' again...",
+                        ),
                     ),
                 )
             }
@@ -167,21 +184,28 @@ class AdbPairingService : Service() {
     private fun performPair(host: String, port: Int, code: String) {
         if (!pairingInFlight.compareAndSet(false, true)) return
         val adb = KodokAdbManager.getInstance(this)
-        postNotification(buildDiscoveringNotification("Memasangkan ke 127.0.0.1:$port..."))
+        postNotification(buildDiscoveringNotification(t("Pairing ke 127.0.0.1:$port...", "Pairing with 127.0.0.1:$port...")))
         scope.launch {
             try {
                 val pairResult = adb.pairDevice(host, port, code, preferLoopbackFirst = true)
                 if (pairResult.isSuccess) {
                     val connResult = adb.autoConnectLocal(timeoutMs = 6000L)
                     if (connResult.isSuccess) {
-                        postNotification(buildStatusNotification("Kakas terhubung! Kamu bisa kembali ke aplikasi."))
+                        postNotification(
+                            buildStatusNotification(
+                                t("Kakas terhubung! Kamu bisa kembali ke aplikasi.", "Kakas is connected. You can go back to the app."),
+                            ),
+                        )
                         stopDiscovery()
                         stopForeground(STOP_FOREGROUND_DETACH)
                         stopSelf()
                     } else {
                         postNotification(
                             buildStatusNotification(
-                                "Pairing sukses! Pencet Auto-Reconnect di aplikasi Kakas.",
+                                t(
+                                    "Pairing sukses! Pencet Sambung ulang di aplikasi Kakas.",
+                                    "Paired. Tap Reconnect in the Kakas app.",
+                                ),
                             ),
                         )
                         stopDiscovery()
@@ -189,7 +213,7 @@ class AdbPairingService : Service() {
                         stopSelf()
                     }
                 } else {
-                    val errMsg = pairResult.exceptionOrNull()?.message ?: "Kode/port kedaluwarsa"
+                    val errMsg = pairResult.exceptionOrNull()?.message ?: t("Kode/port kedaluwarsa", "Code or port expired")
                     val rotatedPort = lastPairingPort
                     if (rotatedPort > 0 && rotatedPort != port) {
                         val liveHost = lastPairingHost ?: PairingLogic.LOOPBACK_HOST
@@ -197,14 +221,17 @@ class AdbPairingService : Service() {
                             buildReplyNotification(
                                 liveHost,
                                 rotatedPort,
-                                "Port berubah ke $rotatedPort. Ketik kode terbaru:",
+                                t("Port berubah ke $rotatedPort. Ketik kode terbaru:", "The port changed to $rotatedPort. Type the new code:"),
                             ),
                         )
                     } else {
                         startDiscovery()
                         postNotification(
                             buildDiscoveringNotification(
-                                "Pairing gagal ($errMsg). Buka ulang 'Pair device with pairing code' biar port terbaca lagi.",
+                                t(
+                                    "Pairing gagal ($errMsg). Buka ulang 'Pair device with pairing code' biar port terbaca lagi.",
+                                    "Pairing failed ($errMsg). Reopen 'Pair device with pairing code' so the port shows up again.",
+                                ),
                             ),
                         )
                     }
@@ -232,11 +259,11 @@ class AdbPairingService : Service() {
         )
         return NotificationCompat.Builder(this, KodokApp.CHANNEL_STATUS)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("Kakas Pairing Aktif")
+            .setContentTitle(t("Kakas Pairing Aktif", "Kakas pairing on"))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent)
-            .addAction(android.R.drawable.ic_popup_sync, "Scan Ulang", rescanIntent)
+            .addAction(android.R.drawable.ic_popup_sync, t("Scan Ulang", "Scan again"), rescanIntent)
             .setOngoing(true)
             .build()
     }
@@ -261,10 +288,13 @@ class AdbPairingService : Service() {
     private fun buildReplyNotification(
         host: String,
         port: Int,
-        prompt: String = "Port pairing terdeteksi ($port). Biarkan pop-up terbuka & ketik 6 digit kode:",
+        prompt: String = t(
+            "Port pairing terdeteksi ($port). Biarkan pop-up terbuka & ketik kode 6 digit:",
+            "Pairing port found ($port). Keep the pop-up open and type the 6-digit code:",
+        ),
     ): Notification {
         val remoteInput = RemoteInput.Builder(KEY_PAIRING_CODE)
-            .setLabel("6 digit kode pairing")
+            .setLabel(t("Kode pairing 6 digit", "6-digit pairing code"))
             .build()
 
         val replyIntent = Intent(this, PairingReplyReceiver::class.java).apply {
@@ -281,7 +311,7 @@ class AdbPairingService : Service() {
 
         val replyAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_menu_send,
-            "Isi Kode",
+            t("Isi Kode", "Enter code"),
             replyPendingIntent,
         )
             .addRemoteInput(remoteInput)
@@ -290,7 +320,7 @@ class AdbPairingService : Service() {
 
         return NotificationCompat.Builder(this, KodokApp.CHANNEL_PAIRING)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("Kakas Siap Pairing (:$port)")
+            .setContentTitle(t("Kakas Siap Pairing (:$port)", "Kakas is ready to pair (:$port)"))
             .setContentText(prompt)
             .setStyle(NotificationCompat.BigTextStyle().bigText(prompt))
             .addAction(replyAction)

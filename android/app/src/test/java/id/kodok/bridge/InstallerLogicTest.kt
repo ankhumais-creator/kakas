@@ -109,7 +109,7 @@ class InstallerLogicTest {
         )
         assertFalse(r.ok)
         assertEquals("INSTALL_FAILED_UPDATE_INCOMPATIBLE", r.code)
-        assertTrue(r.message.contains("Tanda tangan"))
+        assertTrue(r.message.contains("Signature"))
         val u = InstallerLogic.parseInstallResult("Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]")
         assertEquals("INSTALL_FAILED_USER_RESTRICTED", u.code)
         assertTrue(u.message.contains("Instal via USB"))

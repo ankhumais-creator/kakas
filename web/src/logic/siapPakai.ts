@@ -1,3 +1,4 @@
+import { bahasa, t } from './bahasa';
 /** Daftar perintah siap pakai di tab Terminal. Cuma mengisi kotak masukan, tidak langsung jalan. */
 
 export interface SiapPakai {
@@ -10,21 +11,27 @@ export interface SiapPakai {
 }
 
 export const GRUP_SIAP_PAKAI = [
-  'Layar',
-  'Status bar',
-  'Notifikasi',
-  'Baterai',
-  'Sistem',
-  'Aplikasi',
-  'Jaringan',
-  'Halaman',
+  t('Layar', 'Screen'),
+  t('Status bar', 'Status bar'),
+  t('Notifikasi', 'Notifications'),
+  t('Baterai', 'Battery'),
+  t('Sistem', 'System'),
+  t('Aplikasi', 'Apps'),
+  t('Jaringan', 'Network'),
+  t('Halaman', 'Pages'),
 ];
 
 type Daftar = [label: string, perintah: string][];
 type Tambahan = Pick<SiapPakai, 'hanya' | 'minSdk'>;
 
+/** Isian `<paket>` dkk. di perintah ditulis Indonesia; di Inggris namanya diganti. */
+const isian = (perintah: string) =>
+  bahasa === 'en'
+    ? perintah.replaceAll('<paket>', '<package>').replaceAll('<kata>', '<word>').replaceAll('<IZIN>', '<PERMISSION>')
+    : perintah;
+
 function item(grup: string, judul: string, ket: string | undefined, daftar: Daftar, lain: Tambahan = {}): SiapPakai {
-  return { grup, judul, ket, pilihan: daftar.map(([label, perintah]) => ({ label, perintah })), ...lain };
+  return { grup, judul, ket, pilihan: daftar.map(([label, perintah]) => ({ label, perintah: isian(perintah) })), ...lain };
 }
 
 /** Satu `settings put` dengan beberapa nilai pilihan. */
@@ -40,123 +47,123 @@ const ikon = (nama: string) => `settings put secure icon_blacklist ${nama}`;
 
 /** Buka halaman Pengaturan tersembunyi. */
 function halaman(judul: string, ket: string, argumen: string, lain: Tambahan = {}): SiapPakai {
-  return item('Halaman', judul, ket, [['Buka', `am start --activity-clear-task ${argumen}`]], lain);
+  return item(t('Halaman', 'Pages'), judul, ket, [[t('Buka', 'Open'), `am start --activity-clear-task ${argumen}`]], lain);
 }
 
 const XIAOMI: Tambahan = { hanya: 'xiaomi' };
 
 export const SIAP_PAKAI: SiapPakai[] = [
   item(
-    'Layar',
-    'Layar ekstra redup',
-    'Lebih gelap dari batas paling redup. Enak buat main HP di kamar gelap.',
+    t('Layar', 'Screen'),
+    t('Layar ekstra redup', 'Extra dim screen'),
+    t('Lebih gelap dari batas paling redup. Enak buat main HP di kamar gelap.', 'Darker than the lowest brightness. Nice for using your phone in a dark room.'),
     [
-      ['Mati', 'settings put secure reduce_bright_colors_activated 0'],
-      ['Redup', redup(50)],
-      ['Redup banget', redup(90)],
+      [t('Mati', 'Off'), 'settings put secure reduce_bright_colors_activated 0'],
+      [t('Redup', 'Dim'), redup(50)],
+      [t('Redup banget', 'Very dim'), redup(90)],
     ],
     { minSdk: 31 },
   ),
   item(
-    'Layar',
-    'Ukuran huruf',
-    'Bisa lebih kecil atau lebih besar dari pilihan di Pengaturan.',
+    t('Layar', 'Screen'),
+    t('Ukuran huruf', 'Font size'),
+    t('Bisa lebih kecil atau lebih besar dari pilihan di Pengaturan.', 'Can go smaller or bigger than the choices in Settings.'),
     setelan('system', 'font_scale', [
-      ['0,7×', '0.7'],
-      ['0,8×', '0.8'],
-      ['0,9×', '0.9'],
-      ['Biasa', '1.0'],
-      ['1,3×', '1.3'],
-      ['1,6×', '1.6'],
+      [t('0,7×', '0.7×'), '0.7'],
+      [t('0,8×', '0.8×'), '0.8'],
+      [t('0,9×', '0.9×'), '0.9'],
+      [t('Biasa', 'Default'), '1.0'],
+      [t('1,3×', '1.3×'), '1.3'],
+      [t('1,6×', '1.6×'), '1.6'],
       ['2×', '2.0'],
     ]),
   ),
   item(
-    'Layar',
-    'Layar mati otomatis',
-    'Bisa lebih lama dari pilihan di Pengaturan. Awas, baterai jadi boros.',
+    t('Layar', 'Screen'),
+    t('Layar mati otomatis', 'Screen timeout'),
+    t('Bisa lebih lama dari pilihan di Pengaturan. Awas, baterai jadi boros.', 'Can go longer than the choices in Settings. Watch out, it drains the battery.'),
     setelan('system', 'screen_off_timeout', [
-      ['1 menit', '60000'],
-      ['10 menit', '600000'],
-      ['30 menit', '1800000'],
-      ['1 jam', '3600000'],
-      ['Nggak pernah', '2147483647'],
+      [t('1 menit', '1 min'), '60000'],
+      [t('10 menit', '10 min'), '600000'],
+      [t('30 menit', '30 min'), '1800000'],
+      [t('1 jam', '1 hour'), '3600000'],
+      [t('Nggak pernah', 'Never'), '2147483647'],
     ]),
   ),
   item(
-    'Layar',
-    'Efek blur',
-    'Matikan biar HP kentang lebih enteng.',
+    t('Layar', 'Screen'),
+    t('Efek blur', 'Blur effects'),
+    t('Matikan biar HP kentang lebih enteng.', 'Turn off to make a slow phone run smoother.'),
     setelan('global', 'disable_window_blurs', [
-      ['Nyala', '0'],
-      ['Mati', '1'],
+      [t('Nyala', 'On'), '0'],
+      [t('Mati', 'Off'), '1'],
     ]),
     { minSdk: 31 },
   ),
-  item('Layar', 'Kunci posisi layar', 'Layar bisa dikunci miring atau terbalik. Aplikasi yang wajib tegak tetap tegak.', [
-    ['Ikut HP', 'settings put system accelerometer_rotation 1'],
-    ['Tegak', putar(0)],
-    ['Miring kiri', putar(1)],
-    ['Terbalik', putar(2)],
-    ['Miring kanan', putar(3)],
+  item(t('Layar', 'Screen'), t('Kunci posisi layar', 'Lock screen orientation'), t('Layar bisa dikunci miring atau terbalik. Aplikasi yang wajib tegak tetap tegak.', 'Lock the screen sideways or upside down. Apps that must stay upright still do.'), [
+    [t('Ikut HP', 'Follow phone'), 'settings put system accelerometer_rotation 1'],
+    [t('Tegak', 'Portrait'), putar(0)],
+    [t('Miring kiri', 'Rotate left'), putar(1)],
+    [t('Terbalik', 'Upside down'), putar(2)],
+    [t('Miring kanan', 'Rotate right'), putar(3)],
   ]),
-  item('Layar', 'Kepadatan layar (DPI)', 'Di sini nggak balik sendiri. Biar aman, ubah lewat tab Optim, bagian Tampilan.', [
-    ['Lihat', 'wm density'],
-    ['Ubah', 'wm density 420'],
-    ['Balikin', 'wm density reset'],
+  item(t('Layar', 'Screen'), t('Kepadatan layar (DPI)', 'Screen density (DPI)'), t('Di sini nggak balik sendiri. Biar aman, ubah lewat tab Optim, bagian Tampilan.', 'This one doesn’t revert on its own. To be safe, change it in the Optimizer tab, Display section.'), [
+    [t('Lihat', 'View'), 'wm density'],
+    [t('Ubah', 'Change'), 'wm density 420'],
+    [t('Balikin', 'Reset'), 'wm density reset'],
   ]),
-  item('Layar', 'Resolusi', undefined, [
-    ['Lihat', 'wm size'],
-    ['Ubah', 'wm size 1080x2400'],
-    ['Balikin', 'wm size reset'],
+  item(t('Layar', 'Screen'), t('Resolusi', 'Resolution'), undefined, [
+    [t('Lihat', 'View'), 'wm size'],
+    [t('Ubah', 'Change'), 'wm size 1080x2400'],
+    [t('Balikin', 'Reset'), 'wm size reset'],
   ]),
-  item('Layar', 'Rekam dan foto layar', undefined, [
-    ['Foto', 'screencap -p /sdcard/Pictures/layar.png'],
-    ['Rekam 30 detik', 'screenrecord --time-limit 30 /sdcard/Movies/layar.mp4'],
+  item(t('Layar', 'Screen'), t('Rekam & screenshot layar', 'Record and screenshot'), undefined, [
+    [t('Screenshot', 'Screenshot'), 'screencap -p /sdcard/Pictures/layar.png'],
+    [t('Rekam 30 detik', 'Record 30 s'), 'screenrecord --time-limit 30 /sdcard/Movies/layar.mp4'],
   ]),
 
   item(
-    'Status bar',
-    'Detik di jam',
-    'Jam di status bar tampil sampai detik.',
+    t('Status bar', 'Status bar'),
+    t('Detik di jam', 'Seconds on the clock'),
+    t('Jam di status bar nampilin detik.', 'The status bar clock shows seconds.'),
     setelan('secure', 'clock_seconds', [
-      ['Mati', '0'],
-      ['Nyala', '1'],
+      [t('Mati', 'Off'), '0'],
+      [t('Nyala', 'On'), '1'],
     ]),
     { hanya: 'bukanXiaomi' },
   ),
-  item('Status bar', 'Sembunyikan ikon status bar', 'Tulis nama ikonnya, pisah pakai koma.', [
+  item(t('Status bar', 'Status bar'), t('Sembunyikan ikon status bar', 'Hide status bar icons'), t('Tulis nama ikonnya, pisah pakai koma.', 'Type the icon names, separated by commas.'), [
     ['Wi-Fi', ikon('wifi')],
-    ['Sinyal', ikon('mobile')],
-    ['Wi-Fi + sinyal', ikon('wifi,mobile')],
-    ['Tampilkan semua', 'settings delete secure icon_blacklist'],
+    [t('Sinyal', 'Signal'), ikon('mobile')],
+    [t('Wi-Fi + sinyal', 'Wi-Fi + signal'), ikon('wifi,mobile')],
+    [t('Tampilkan semua', 'Show all'), 'settings delete secure icon_blacklist'],
   ]),
 
   item(
-    'Notifikasi',
-    'Riwayat notifikasi',
-    'Notifikasi yang sudah dihapus masih bisa dibaca. Yang masuk sebelum dinyalakan nggak ikut tercatat.',
+    t('Notifikasi', 'Notifications'),
+    t('Riwayat notifikasi', 'Notification history'),
+    t('Notifikasi yang sudah dihapus masih bisa dibaca. Yang masuk sebelum dinyalakan nggak ikut tercatat.', 'Read notifications you already cleared. Ones that arrived before you turned this on aren’t recorded.'),
     setelan('secure', 'notification_history_enabled', [
-      ['Mati', '0'],
-      ['Nyala', '1'],
+      [t('Mati', 'Off'), '0'],
+      [t('Nyala', 'On'), '1'],
     ]),
   ),
   item(
-    'Notifikasi',
-    'Notifikasi mengambang',
-    'Matikan biar nggak ada yang nongol di atas layar pas nonton atau main game. Notifikasinya tetap masuk.',
+    t('Notifikasi', 'Notifications'),
+    t('Notifikasi mengambang', 'Pop-up notifications'),
+    t('Matikan biar nggak ada yang nongol di atas layar pas nonton atau main game. Notifikasinya tetap masuk.', 'Turn off so nothing pops up while you watch or play. Notifications still arrive.'),
     setelan('global', 'heads_up_notifications_enabled', [
-      ['Nyala', '1'],
-      ['Mati', '0'],
+      [t('Nyala', 'On'), '1'],
+      [t('Mati', 'Off'), '0'],
     ]),
   ),
 
   item(
-    'Baterai',
-    'Hemat baterai otomatis',
-    'Mode hemat nyala sendiri begitu baterai turun ke angka ini.',
+    t('Baterai', 'Battery'),
+    t('Hemat baterai otomatis', 'Auto battery saver'),
+    t('Mode hemat nyala sendiri begitu baterai turun ke angka ini.', 'Battery saver turns itself on when the battery drops to this level.'),
     setelan('global', 'low_power_trigger_level', [
-      ['Mati', '0'],
+      [t('Mati', 'Off'), '0'],
       ['15%', '15'],
       ['20%', '20'],
       ['30%', '30'],
@@ -165,276 +172,276 @@ export const SIAP_PAKAI: SiapPakai[] = [
     ]),
   ),
   item(
-    'Baterai',
-    'Mode hemat tetap nyala',
-    'Biasanya mode hemat mati sendiri pas baterai hampir penuh. Ini bikin tetap nyala.',
+    t('Baterai', 'Battery'),
+    t('Mode hemat tetap nyala', 'Keep battery saver on'),
+    t('Biasanya mode hemat mati sendiri pas baterai hampir penuh. Ini bikin tetap nyala.', 'Battery saver usually turns off by itself near a full charge. This keeps it on.'),
     setelan('global', 'low_power_sticky_auto_disable_enabled', [
-      ['Mati', '1'],
-      ['Nyala', '0'],
+      [t('Mati', 'Off'), '1'],
+      [t('Nyala', 'On'), '0'],
     ]),
   ),
   item(
-    'Baterai',
-    'Data seluler siaga saat Wi-Fi',
-    'Matikan biar lebih hemat baterai. Pindah dari Wi-Fi ke data jadi sedikit lebih lama.',
+    t('Baterai', 'Battery'),
+    t('Data seluler siaga saat Wi-Fi', 'Mobile data on standby with Wi-Fi'),
+    t('Matikan biar lebih hemat baterai. Pindah dari Wi-Fi ke data jadi sedikit lebih lama.', 'Turn off to save battery. Switching from Wi-Fi to data takes a bit longer.'),
     setelan('global', 'mobile_data_always_on', [
-      ['Nyala', '1'],
-      ['Mati', '0'],
+      [t('Nyala', 'On'), '1'],
+      [t('Mati', 'Off'), '0'],
     ]),
   ),
   item(
-    'Baterai',
-    'Bluetooth diam-diam memindai',
-    'Bluetooth dimatikan pun HP masih mencari perangkat buat lokasi. Matikan kalau nggak perlu.',
+    t('Baterai', 'Battery'),
+    t('Scan Bluetooth di background', 'Background Bluetooth scanning'),
+    t('Bluetooth dimatikan pun HP masih mencari perangkat buat lokasi. Matikan kalau nggak perlu.', 'Even with Bluetooth off, your phone scans for devices for location. Turn off if you don’t need it.'),
     setelan('global', 'ble_scan_always_enabled', [
-      ['Nyala', '1'],
-      ['Mati', '0'],
+      [t('Nyala', 'On'), '1'],
+      [t('Mati', 'Off'), '0'],
     ]),
   ),
-  item('Baterai', 'Info baterai', undefined, [['Lihat', 'dumpsys battery']]),
-  item('Baterai', 'Paksa tidur (Doze)', undefined, [
-    ['Paksa', 'dumpsys deviceidle force-idle'],
+  item(t('Baterai', 'Battery'), t('Info baterai', 'Battery info'), undefined, [[t('Lihat', 'View'), 'dumpsys battery']]),
+  item(t('Baterai', 'Battery'), t('Paksa tidur (Doze)', 'Force sleep (Doze)'), undefined, [
+    [t('Paksa', 'Force'), 'dumpsys deviceidle force-idle'],
     ['Normal', 'dumpsys deviceidle unforce'],
   ]),
 
   item(
-    'Sistem',
-    'Kelas HP',
-    'HyperOS menyetel efek tampilan dari kelas ini. Kelas bawah lebih enteng tapi polos, flagship efeknya lebih banyak tapi bisa lebih boros. Restart HP biar kerasa.',
+    t('Sistem', 'System'),
+    t('Kelas HP', 'Device class'),
+    t('HyperOS menyetel efek tampilan dari kelas ini. Kelas bawah lebih enteng tapi polos, flagship efeknya lebih banyak tapi bisa lebih boros. Restart HP biar kerasa.', 'HyperOS sets visual effects based on this class. Low end is simpler but plain. Flagship has more effects but may use more battery. Restart to see the change.'),
     setelan('system', 'deviceLevelList', [
-      ['Kelas bawah', 'v:1,c:1,g:1'],
-      ['Menengah', 'v:1,c:2,g:2'],
+      [t('Kelas bawah', 'Low end'), 'v:1,c:1,g:1'],
+      [t('Menengah', 'Mid range'), 'v:1,c:2,g:2'],
       ['Flagship', 'v:1,c:3,g:3'],
     ]),
     XIAOMI,
   ),
   item(
-    'Sistem',
-    'Lama tekan tahan',
-    'Makin kecil, makin cepat menu tekan tahan muncul.',
+    t('Sistem', 'System'),
+    t('Lama tekan tahan', 'Touch and hold delay'),
+    t('Makin kecil, makin cepat menu tekan tahan muncul.', 'The shorter it is, the faster the long-press menu shows up.'),
     setelan('secure', 'long_press_timeout', [
-      ['0,25 dtk', '250'],
-      ['0,3 dtk', '300'],
-      ['0,4 dtk', '400'],
-      ['0,5 dtk', '500'],
-      ['1 dtk', '1000'],
+      [t('0,25 dtk', '0.25 s'), '250'],
+      [t('0,3 dtk', '0.3 s'), '300'],
+      [t('0,4 dtk', '0.4 s'), '400'],
+      [t('0,5 dtk', '0.5 s'), '500'],
+      [t('1 dtk', '1 s'), '1000'],
     ]),
   ),
   item(
-    'Sistem',
-    'Paksa semua aplikasi bisa dibagi layar',
-    'Aplikasi yang nolak layar ganda jadi bisa. Tampilannya kadang berantakan.',
+    t('Sistem', 'System'),
+    t('Paksa semua aplikasi bisa split screen', 'Force split screen for all apps'),
+    t('Aplikasi yang nolak split screen jadi bisa. Tampilannya kadang berantakan.', 'Apps that refuse split screen will allow it. They may look messy.'),
     setelan('global', 'force_resizable_activities', [
-      ['Mati', '0'],
-      ['Nyala', '1'],
+      [t('Mati', 'Off'), '0'],
+      [t('Nyala', 'On'), '1'],
     ]),
   ),
   item(
-    'Sistem',
-    'Jangan bunuh proses Termux',
-    'Android suka mematikan proses anak aplikasi kayak Termux. Ini mencegahnya.',
+    t('Sistem', 'System'),
+    t('Jangan bunuh proses Termux', 'Don’t kill Termux processes'),
+    t('Android suka mematikan subproses aplikasi kayak Termux. Ini mencegahnya.', 'Android likes to kill child processes of apps like Termux. This stops it.'),
     setelan('global', 'settings_enable_monitor_phantom_procs', [
-      ['Mati', 'true'],
-      ['Nyala', 'false'],
+      [t('Mati', 'Off'), 'true'],
+      [t('Nyala', 'On'), 'false'],
     ]),
     { minSdk: 32 },
   ),
   item(
-    'Sistem',
-    'Tampilkan titik sentuh',
-    'Ada titik putih di tempat jarimu. Pas buat rekam layar.',
+    t('Sistem', 'System'),
+    t('Tampilkan titik sentuh', 'Show taps'),
+    t('Ada titik putih di tempat jarimu. Pas buat rekam layar.', 'A white dot appears where your finger is. Handy for screen recordings.'),
     setelan('system', 'show_touches', [
-      ['Mati', '0'],
-      ['Nyala', '1'],
+      [t('Mati', 'Off'), '0'],
+      [t('Nyala', 'On'), '1'],
     ]),
   ),
   item(
-    'Sistem',
-    'Garis lacak sentuhan',
-    'Jejak jari dan angkanya kelihatan. Buat ngecek layar sentuh yang error.',
+    t('Sistem', 'System'),
+    t('Garis lacak sentuhan', 'Pointer location'),
+    t('Jejak jari dan angkanya kelihatan. Buat ngecek layar sentuh yang error.', 'Shows your finger trail and coordinates. For checking a faulty touchscreen.'),
     setelan('system', 'pointer_location', [
-      ['Mati', '0'],
-      ['Nyala', '1'],
+      [t('Mati', 'Off'), '0'],
+      [t('Nyala', 'On'), '1'],
     ]),
   ),
-  item('Sistem', 'Proses yang jalan', undefined, [
-    ['Langsung', 'top -m 15'],
-    ['Sekali', 'top -b -n 1 -m 15'],
+  item(t('Sistem', 'System'), t('Proses yang jalan', 'Running processes'), undefined, [
+    [t('Langsung', 'Live'), 'top -m 15'],
+    [t('Sekali', 'Once'), 'top -b -n 1 -m 15'],
   ]),
-  item('Sistem', 'Log sistem', undefined, [
-    ['Langsung', 'logcat'],
-    ['100 baris terakhir', 'logcat -d -t 100'],
-    ['Yang error aja', "logcat -d -t 100 '*:E'"],
-    ['Cari kata', "logcat -d | grep -i '<kata>'"],
+  item(t('Sistem', 'System'), t('Log sistem', 'System log'), undefined, [
+    [t('Langsung', 'Live'), 'logcat'],
+    [t('100 baris terakhir', 'Last 100 lines'), 'logcat -d -t 100'],
+    [t('Yang error aja', 'Errors only'), "logcat -d -t 100 '*:E'"],
+    [t('Cari kata', 'Find a word'), "logcat -d | grep -i '<kata>'"],
   ]),
-  item('Sistem', 'Info HP', undefined, [
-    ['Semua properti', 'getprop'],
+  item(t('Sistem', 'System'), t('Info HP', 'Phone info'), undefined, [
+    [t('Semua properti', 'All properties'), 'getprop'],
     ['RAM', 'cat /proc/meminfo'],
-    ['Penyimpanan', 'df -h /data'],
-    ['Suhu', 'dumpsys thermalservice'],
+    [t('Penyimpanan', 'Storage'), 'df -h /data'],
+    [t('Suhu', 'Temperature'), 'dumpsys thermalservice'],
   ]),
-  item('Sistem', 'Nyalakan ulang', undefined, [
-    ['Biasa', 'reboot'],
+  item(t('Sistem', 'System'), t('Nyalakan ulang', 'Restart'), undefined, [
+    [t('Biasa', 'Normal'), 'reboot'],
     ['Recovery', 'reboot recovery'],
     ['Fastboot', 'reboot bootloader'],
   ]),
 
-  item('Aplikasi', 'Daftar aplikasi', undefined, [
-    ['Yang dipasang', 'pm list packages -3'],
-    ['Yang dibekukan', 'pm list packages -d'],
-    ['Semua', 'pm list packages'],
+  item(t('Aplikasi', 'Apps'), t('Daftar aplikasi', 'App list'), undefined, [
+    [t('Yang dipasang', 'Installed by you'), 'pm list packages -3'],
+    [t('Yang dibekukan', 'Frozen'), 'pm list packages -d'],
+    [t('Semua', 'All'), 'pm list packages'],
   ]),
-  item('Aplikasi', 'Bekukan aplikasi', undefined, [
-    ['Bekukan', 'pm disable-user --user 0 <paket>'],
-    ['Aktifkan lagi', 'pm enable <paket>'],
+  item(t('Aplikasi', 'Apps'), t('Bekukan aplikasi', 'Freeze an app'), undefined, [
+    [t('Bekukan', 'Freeze'), 'pm disable-user --user 0 <paket>'],
+    [t('Aktifkan lagi', 'Unfreeze'), 'pm enable <paket>'],
   ]),
-  item('Aplikasi', 'Copot aplikasi bawaan', undefined, [
-    ['Copot', 'pm uninstall -k --user 0 <paket>'],
-    ['Pasang lagi', 'cmd package install-existing --user 0 <paket>'],
+  item(t('Aplikasi', 'Apps'), t('Copot aplikasi bawaan', 'Remove a preinstalled app'), undefined, [
+    [t('Copot', 'Remove'), 'pm uninstall -k --user 0 <paket>'],
+    [t('Pasang lagi', 'Reinstall'), 'cmd package install-existing --user 0 <paket>'],
   ]),
-  item('Aplikasi', 'Paksa berhenti', undefined, [['Hentikan', 'am force-stop <paket>']]),
-  item('Aplikasi', 'Hapus semua data aplikasi', 'Kayak baru dipasang. Nggak bisa dibalikin.', [
-    ['Hapus', 'pm clear <paket>'],
+  item(t('Aplikasi', 'Apps'), t('Paksa berhenti', 'Force stop'), undefined, [[t('Hentikan', 'Stop'), 'am force-stop <paket>']]),
+  item(t('Aplikasi', 'Apps'), t('Hapus semua data aplikasi', 'Clear all app data'), t('Kayak baru dipasang. Nggak bisa dibalikin.', 'Like a fresh install. Can’t be undone.'), [
+    [t('Hapus', 'Clear'), 'pm clear <paket>'],
   ]),
-  item('Aplikasi', 'Izin aplikasi', undefined, [
-    ['Beri', 'pm grant <paket> android.permission.<IZIN>'],
-    ['Cabut', 'pm revoke <paket> android.permission.<IZIN>'],
-    ['Lihat', 'cmd appops get <paket>'],
+  item(t('Aplikasi', 'Apps'), t('Izin aplikasi', 'App permissions'), undefined, [
+    [t('Beri', 'Grant'), 'pm grant <paket> android.permission.<IZIN>'],
+    [t('Cabut', 'Revoke'), 'pm revoke <paket> android.permission.<IZIN>'],
+    [t('Lihat', 'View'), 'cmd appops get <paket>'],
   ]),
-  item('Aplikasi', 'Larang jalan di latar', undefined, [
-    ['Larang', 'cmd appops set <paket> RUN_ANY_IN_BACKGROUND ignore'],
-    ['Izinkan', 'cmd appops set <paket> RUN_ANY_IN_BACKGROUND allow'],
+  item(t('Aplikasi', 'Apps'), t('Larang jalan di background', 'Block background activity'), undefined, [
+    [t('Larang', 'Block'), 'cmd appops set <paket> RUN_ANY_IN_BACKGROUND ignore'],
+    [t('Izinkan', 'Allow'), 'cmd appops set <paket> RUN_ANY_IN_BACKGROUND allow'],
   ]),
-  item('Aplikasi', 'Info lengkap aplikasi', undefined, [['Lihat', 'dumpsys package <paket>']]),
+  item(t('Aplikasi', 'Apps'), t('Info lengkap aplikasi', 'Full app info'), undefined, [[t('Lihat', 'View'), 'dumpsys package <paket>']]),
 
-  item('Jaringan', 'Wi-Fi', 'Kakas nyambung lewat Wi-Fi. Kalau dimatikan, terminal bisa putus.', [
-    ['Nyala', 'svc wifi enable'],
-    ['Mati', 'svc wifi disable'],
+  item(t('Jaringan', 'Network'), 'Wi-Fi', t('Kakas nyambung lewat Wi-Fi. Kalau dimatikan, terminal bisa putus.', 'Kakas connects over Wi-Fi. Turning it off may drop the terminal.'), [
+    [t('Nyala', 'On'), 'svc wifi enable'],
+    [t('Mati', 'Off'), 'svc wifi disable'],
     ['Status', 'cmd wifi status'],
   ]),
-  item('Jaringan', 'Data seluler', undefined, [
-    ['Nyala', 'svc data enable'],
-    ['Mati', 'svc data disable'],
+  item(t('Jaringan', 'Network'), t('Data seluler', 'Mobile data'), undefined, [
+    [t('Nyala', 'On'), 'svc data enable'],
+    [t('Mati', 'Off'), 'svc data disable'],
   ]),
-  item('Jaringan', 'Mode pesawat', undefined, [
-    ['Nyala', 'cmd connectivity airplane-mode enable'],
-    ['Mati', 'cmd connectivity airplane-mode disable'],
+  item(t('Jaringan', 'Network'), t('Mode pesawat', 'Airplane mode'), undefined, [
+    [t('Nyala', 'On'), 'cmd connectivity airplane-mode enable'],
+    [t('Mati', 'Off'), 'cmd connectivity airplane-mode disable'],
   ]),
-  item('Jaringan', 'Tes koneksi', undefined, [
+  item(t('Jaringan', 'Network'), t('Tes koneksi', 'Connection test'), undefined, [
     ['Ping', 'ping -c 4 1.1.1.1'],
-    ['Alamat IP', 'ip -4 addr show wlan0'],
+    [t('Alamat IP', 'IP address'), 'ip -4 addr show wlan0'],
   ]),
 
   halaman(
-    'Riwayat notifikasi',
-    'Baca lagi notifikasi yang sudah dihapus.',
+    t('Riwayat notifikasi', 'Notification history'),
+    t('Baca lagi notifikasi yang sudah dihapus.', 'Read notifications you already cleared.'),
     '-a android.settings.NOTIFICATION_HISTORY',
   ),
   halaman(
-    'Info jaringan (4G/5G)',
-    'Kunci jaringan ke 4G atau 5G aja. Lihat juga kuat sinyalnya.',
+    t('Info jaringan (4G/5G)', 'Network info (4G/5G)'),
+    t('Kunci jaringan ke 4G atau 5G aja. Lihat juga kuat sinyalnya.', 'Lock the network to 4G or 5G only. Shows signal strength too.'),
     '-n com.android.phone/.settings.RadioInfo',
   ),
   halaman(
-    'Lama pemakaian aplikasi',
-    'Kapan aplikasi terakhir dibuka dan berapa lama dipakai.',
+    t('Lama pemakaian aplikasi', 'App usage time'),
+    t('Kapan aplikasi terakhir dibuka dan berapa lama dipakai.', 'When each app was last opened and how long you used it.'),
     '-n com.android.settings/.UsageStatsActivity',
   ),
   halaman(
-    'Pemakaian memori',
-    'Aplikasi mana yang paling banyak makan RAM.',
+    t('Pemakaian memori', 'Memory use'),
+    t('Aplikasi mana yang paling banyak makan RAM.', 'Which apps use the most RAM.'),
     "-n 'com.android.settings/.Settings$MemorySettingsActivity'",
   ),
   halaman(
-    'Izin baterai aplikasi',
-    'Atur aplikasi mana yang boleh jalan bebas di latar.',
+    t('Izin baterai aplikasi', 'App battery permissions'),
+    t('Atur aplikasi mana yang boleh jalan bebas di background.', 'Choose which apps can run freely in the background.'),
     '-a android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS',
   ),
-  halaman('Screensaver', 'Foto atau jam yang muncul pas HP dicas.', '-a android.settings.DREAM_SETTINGS'),
-  halaman('Ekstra redup', 'Atur tingkat redupnya pakai geseran.', '-a android.settings.REDUCE_BRIGHT_COLORS_SETTINGS'),
+  halaman('Screensaver', t('Foto atau jam yang muncul pas HP dicas.', 'Photos or a clock shown while your phone charges.'), '-a android.settings.DREAM_SETTINGS'),
+  halaman(t('Ekstra redup', 'Extra dim'), t('Atur tingkat redupnya pakai slider.', 'Set the dim level with a slider.'), '-a android.settings.REDUCE_BRIGHT_COLORS_SETTINGS'),
   halaman(
-    'Gambar dalam gambar',
-    'Aplikasi mana yang boleh muncul di jendela kecil.',
+    t('Gambar dalam gambar', 'Picture-in-picture'),
+    t('Aplikasi mana yang boleh muncul di jendela kecil.', 'Which apps can show in a small window.'),
     '-a android.settings.PICTURE_IN_PICTURE_SETTINGS',
   ),
   halaman(
-    'Izin alarm',
-    'Aplikasi mana yang boleh pasang alarm dan pengingat.',
+    t('Izin alarm', 'Alarm permissions'),
+    t('Aplikasi mana yang boleh pasang alarm dan pengingat.', 'Which apps can set alarms and reminders.'),
     '-a android.settings.REQUEST_SCHEDULE_EXACT_ALARM',
   ),
   halaman(
-    'Suhu dan hari pertama',
-    'Pilih Celsius atau Fahrenheit, dan awal minggu.',
+    t('Suhu dan hari pertama', 'Temperature and first day'),
+    t('Pilih Celsius atau Fahrenheit, dan awal minggu.', 'Pick Celsius or Fahrenheit, and the first day of the week.'),
     '-a android.settings.REGIONAL_PREFERENCES_SETTINGS',
   ),
   halaman(
-    'Mode performa',
-    'Pilih Performa atau Seimbang.',
+    t('Mode performa', 'Performance mode'),
+    t('Pilih Performa atau Seimbang.', 'Pick Performance or Balanced.'),
     '-n com.android.settings/.fuelgauge.PowerModeSettings',
     XIAOMI,
   ),
   halaman(
-    'Tes hardware (CIT)',
-    'Cek layar, getar, tombol, flash, dan lainnya satu-satu.',
+    t('Tes hardware (CIT)', 'Hardware test (CIT)'),
+    t('Cek layar, getar, tombol, flash, dan lainnya satu-satu.', 'Test the screen, vibration, buttons, flash, and more one by one.'),
     '-n com.miui.cit/.home.HomeActivity',
     XIAOMI,
   ),
   halaman(
-    'Refresh rate per aplikasi',
-    'Pilih aplikasi mana yang jalan di refresh rate tinggi.',
+    t('Refresh rate per aplikasi', 'Per-app refresh rate'),
+    t('Pilih aplikasi mana yang jalan di refresh rate tinggi.', 'Choose which apps run at a high refresh rate.'),
     '-n com.xiaomi.misettings/.display.RefreshRate.HighRefreshOptionsActivity',
     XIAOMI,
   ),
   halaman(
-    'Video lebih halus (MEMC)',
-    'Nambah bingkai di video. Baterai sedikit lebih boros.',
+    t('Video lebih halus (MEMC)', 'Smoother video (MEMC)'),
+    t('Nambah frame di video. Baterai sedikit lebih boros.', 'Adds frames to video. Uses a bit more battery.'),
     '-n com.android.settings/.display.ScreenEnhanceEngineMemcActivity',
     XIAOMI,
   ),
   halaman(
-    'Gamut warna layar',
-    'Pilih warna asli, sRGB, atau lainnya.',
+    t('Gamut warna layar', 'Screen color gamut'),
+    t('Pilih warna asli, sRGB, atau lainnya.', 'Pick original color, sRGB, or others.'),
     '-n com.xiaomi.misettings/.display.ScreenExpertActivity',
     XIAOMI,
   ),
   halaman(
-    'Flash saat ada notifikasi',
-    'Flash kamera atau layar berkedip pas ada notifikasi.',
+    t('Flash saat ada notifikasi', 'Flash for notifications'),
+    t('Flash kamera atau layar berkedip pas ada notifikasi.', 'The camera flash or screen blinks when a notification arrives.'),
     "-n 'com.android.settings/.Settings$FlashNotificationsActivity'",
     { minSdk: 34 },
   ),
   halaman(
-    'Rasio layar per aplikasi',
-    'Buat aplikasi yang tampilannya kepotong.',
+    t('Rasio layar per aplikasi', 'Per-app aspect ratio'),
+    t('Buat aplikasi yang tampilannya kepotong.', 'For apps that look cut off.'),
     "-n 'com.android.settings/.Settings$UserAspectRatioAppListActivity'",
     { minSdk: 34 },
   ),
   halaman(
-    'Izin menyalakan layar',
-    'Aplikasi mana yang boleh nyalain layar sendiri.',
+    t('Izin menyalakan layar', 'Turn screen on permission'),
+    t('Aplikasi mana yang boleh nyalain layar sendiri.', 'Which apps can wake the screen on their own.'),
     "-n 'com.android.settings/.Settings$TurnScreenOnSettingsActivity'",
     { minSdk: 33 },
   ),
   halaman(
-    'Tugas latar yang lama',
-    'Aplikasi mana yang boleh jalan lama di latar.',
+    t('Tugas background yang lama', 'Long background tasks'),
+    t('Aplikasi mana yang boleh jalan lama di background.', 'Which apps can run for a long time in the background.'),
     "-n 'com.android.settings/.Settings$LongBackgroundTasksActivity'",
     { minSdk: 34 },
   ),
   halaman(
-    'Kontras warna',
-    'Bikin teks dan tombol lebih tegas.',
+    t('Kontras warna', 'Color contrast'),
+    t('Bikin teks dan tombol lebih tegas.', 'Makes text and buttons stand out more.'),
     "-n 'com.android.settings/.Settings$ColorContrastActivity'",
     { minSdk: 34 },
   ),
   halaman(
-    'Kepekaan gestur kembali',
-    'Atur seberapa peka tepi kiri dan kanan.',
+    t('Kepekaan gestur kembali', 'Back gesture sensitivity'),
+    t('Atur seberapa peka tepi kiri dan kanan.', 'Set how sensitive the left and right edges are.'),
     "-n 'com.android.settings/.Settings$GestureNavigationSettingsActivity'",
   ),
   halaman(
-    'Keamanan jaringan seluler',
-    'Setelan pelindung panggilan dan data.',
+    t('Keamanan jaringan seluler', 'Mobile network security'),
+    t('Pengaturan pelindung panggilan dan data.', 'Protection settings for calls and data.'),
     "-n 'com.android.settings/.Settings$CellularSecuritySettingsActivity'",
     { minSdk: 35 },
   ),
@@ -459,7 +466,7 @@ export function saringSiapPakai(
 
 // --- Daftar dari kodokapp.com ---
 
-/** Naikkan tiap daftar di atas berubah, lalu `npx vitest run -u` buat memperbarui berkas situs. */
+/** Naikkan tiap daftar di atas berubah, lalu `npx vitest run -u` buat memperbarui berkas situs (dua bahasa). */
 export const VERSI_SIAP_PAKAI = 2;
 
 export interface DaftarSiapPakai {
@@ -499,31 +506,40 @@ function bulat(v: unknown): number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : tolak();
 }
 
-/** Null = berkas ditolak seluruhnya. Kolom yang tak dikenal dibuang. */
+/** Kolom Inggris boleh nggak ada (berkas lama). Kalau ada, syaratnya sama. */
+const tulisanEn = (v: unknown): string | undefined => (v === undefined ? undefined : tulisan(v));
+
+/** Null = berkas ditolak seluruhnya. Kolom yang tak dikenal dibuang. Di Inggris kolom `*En` yang dipakai. */
 export function bacaSiapPakai(mentah: string): DaftarSiapPakai | null {
   if (new TextEncoder().encode(mentah).length > MAKS_BYTE) return null;
   try {
     const isi = objek(JSON.parse(mentah));
     const grup = larik(isi.grup, 20).map(tulisan);
+    const grupEn = isi.grupEn === undefined ? undefined : larik(isi.grupEn, 20).map(tulisan);
+    if (grupEn && grupEn.length !== grup.length) tolak();
+    const pakai = (id: string, en: string | undefined) => (bahasa === 'en' && en !== undefined ? en : id);
     const daftar = larik(isi.daftar, 300).map((x) => {
       const i = objek(x);
+      const nama = tulisan(i.grup);
+      const urutan = grup.indexOf(nama);
+      if (urutan < 0) tolak();
       const item: SiapPakai = {
-        grup: tulisan(i.grup),
-        judul: tulisan(i.judul),
+        grup: pakai(nama, grupEn?.[urutan]),
+        judul: pakai(tulisan(i.judul), tulisanEn(i.judulEn)),
         pilihan: larik(i.pilihan, 20).map((y) => {
           const p = objek(y);
-          return { label: tulisan(p.label), perintah: tulisan(p.perintah) };
+          return { label: pakai(tulisan(p.label), tulisanEn(p.labelEn)), perintah: isian(tulisan(p.perintah)) };
         }),
       };
-      if (!grup.includes(item.grup)) tolak();
-      if (i.ket !== undefined) item.ket = tulisan(i.ket);
+      const ketEn = tulisanEn(i.ketEn);
+      if (i.ket !== undefined) item.ket = pakai(tulisan(i.ket), ketEn);
       if (i.minSdk !== undefined) item.minSdk = bulat(i.minSdk);
       if (i.hanya !== undefined) {
         item.hanya = i.hanya === 'xiaomi' || i.hanya === 'bukanXiaomi' ? i.hanya : tolak();
       }
       return item;
     });
-    return { versi: bulat(isi.versi), grup, daftar };
+    return { versi: bulat(isi.versi), grup: bahasa === 'en' ? (grupEn ?? grup) : grup, daftar };
   } catch {
     return null;
   }

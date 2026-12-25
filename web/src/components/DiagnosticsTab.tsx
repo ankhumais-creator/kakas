@@ -10,6 +10,7 @@ import { useMuat } from './stats/Bersama';
 import { Internet } from './stats/Internet';
 import { Langsung } from './stats/Langsung';
 import { Layar } from './stats/Layar';
+import { t } from '../logic/bahasa';
 
 interface DiagnosticsTabProps {
   metrics: DiagnosticsMetricsResult | null;
@@ -45,8 +46,8 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
     <div className="space-y-4">
       <DmCard>
         <DmSectionHeader
-          title="Diagnostik perangkat"
-          subtitle="Data langsung dari HP: CPU, RAM, baterai, internet, dan lama dipakai."
+          title={t('Diagnostik perangkat', 'Device diagnostics')}
+          subtitle={t('Data langsung dari HP: CPU, RAM, baterai, internet, dan screen time.', 'Live data from your phone: CPU, RAM, battery, internet, and screen time.')}
           right={
             // Sub-tab lain punya tombol Segarkan sendiri.
             (!metrics || sub === 'live') && (
@@ -58,7 +59,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
                 onClick={() => void onRefresh()}
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-                <span>Segarkan</span>
+                <span>{t('Segarkan', 'Refresh')}</span>
               </DmButton>
             )
           }
@@ -68,18 +69,18 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
       {!metrics ? (
         <DmCard dashed className="flex flex-col items-center gap-2 py-6 text-center text-xs text-muted">
           <PisauKakas className="h-16 w-16" />
-          <span>Sambung ADB lalu pencet Segarkan buat cek kondisi sistem.</span>
+          <span>{t('Sambung ADB lalu pencet Segarkan buat cek kondisi sistem.', 'Connect ADB, then tap Refresh to check your system.')}</span>
         </DmCard>
       ) : (
         <>
           {/* Turun baris, bukan digeser: di 360px kelima tombol harus kelihatan. */}
           <div className="flex flex-wrap gap-1.5 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_6px_20px_rgba(20,66,84,0.08)]">
             {[
-              { id: 'live' as const, label: 'Langsung', icon: Activity },
-              { id: 'battery' as const, label: 'Baterai', icon: BatteryCharging },
-              { id: 'apps' as const, label: 'Aplikasi', icon: LayoutGrid },
+              { id: 'live' as const, label: t('Langsung', 'Live'), icon: Activity },
+              { id: 'battery' as const, label: t('Baterai', 'Battery'), icon: BatteryCharging },
+              { id: 'apps' as const, label: t('Aplikasi', 'Apps'), icon: LayoutGrid },
               { id: 'network' as const, label: 'Internet', icon: Globe },
-              { id: 'screen' as const, label: 'Layar', icon: Gauge },
+              { id: 'screen' as const, label: t('Layar', 'Screen'), icon: Gauge },
             ].map((item) => {
               const Icon = item.icon;
               const active = sub === item.id;

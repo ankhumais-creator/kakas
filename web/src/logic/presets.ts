@@ -8,6 +8,7 @@ import {
 } from '@shared/rpc';
 import { buildDumbphoneOperations } from './dumbphone';
 import { buildAnimationScaleOperations, buildDebloatOperations, buildPrivateDnsOperations } from './optimizer';
+import { t } from './bahasa';
 
 const PKG_REGEX = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/;
 
@@ -51,20 +52,20 @@ export function parsePresetBundle(rawJson: string): KodokPresetBundle {
   try {
     obj = JSON.parse(rawJson);
   } catch {
-    throw new Error('Format JSON-nya salah.');
+    throw new Error(t('Format JSON-nya salah.', 'The JSON format is wrong.'));
   }
   if (!obj || typeof obj !== 'object') {
-    throw new Error('Isi preset harus objek JSON.');
+    throw new Error(t('Isi preset harus objek JSON.', 'A preset must be a JSON object.'));
   }
   const rec = obj as Record<string, unknown>;
   if (rec.version !== 1 || typeof rec.name !== 'string') {
-    throw new Error('Versi atau nama preset nggak didukung.');
+    throw new Error(t('Versi preset nggak didukung atau namanya kosong.', 'Unsupported preset version or missing name.'));
   }
 
   if (Array.isArray(rec.debloatPackages)) {
     for (const pkg of rec.debloatPackages) {
       if (typeof pkg !== 'string' || !PKG_REGEX.test(pkg)) {
-        throw new Error(`Ada nama paket yang salah di preset: ${String(pkg)}`);
+        throw new Error(t(`Ada nama paket yang salah di preset: ${String(pkg)}`, `The preset has a bad package name: ${String(pkg)}`));
       }
     }
   }
@@ -72,11 +73,11 @@ export function parsePresetBundle(rawJson: string): KodokPresetBundle {
   if (rec.dumbphone && typeof rec.dumbphone === 'object') {
     const dp = rec.dumbphone as Record<string, unknown>;
     if (!Array.isArray(dp.whitelistPackages)) {
-      throw new Error('whitelistPackages harus array.');
+      throw new Error(t('whitelistPackages harus array.', 'whitelistPackages must be an array.'));
     }
     for (const pkg of dp.whitelistPackages) {
       if (typeof pkg !== 'string' || !PKG_REGEX.test(pkg)) {
-        throw new Error(`Nama paket whitelist salah: ${String(pkg)}`);
+        throw new Error(t(`Nama paket whitelist salah: ${String(pkg)}`, `Bad whitelist package name: ${String(pkg)}`));
       }
     }
   }

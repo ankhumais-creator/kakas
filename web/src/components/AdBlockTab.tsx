@@ -18,6 +18,7 @@ import { getKodokTransport } from '../bridge/transport';
 import { type ConfirmAppItem, ConfirmAppsSheet } from './ConfirmAppsSheet';
 import { DmBadge, DmButton, DmCard, DmChip, DmSectionHeader, cn } from './ui/KartuPrimitives';
 import { PisauKakas } from './ui/PisauKakas';
+import { t } from '../logic/bahasa';
 
 interface AdBlockTabProps {
   status: BridgeStatusResult | null;
@@ -94,19 +95,19 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
   const quickExtraLines = useMemo(() => {
     const lines: string[] = [];
     if (quickPlan.dnsIncluded) {
-      lines.push('Pasang Private DNS AdGuard (dns.adguard-dns.com)');
+      lines.push(t('Pasang Private DNS AdGuard (dns.adguard-dns.com)', 'Set AdGuard Private DNS (dns.adguard-dns.com)'));
     }
     if (quickPlan.flagsIncluded) {
-      lines.push('Matikan rekomendasi jaringan Android');
+      lines.push(t('Matikan rekomendasi jaringan Android', 'Turn off Android network recommendations'));
       if (isMiui) {
-        lines.push('Matikan iklan personalisasi HyperOS (personalized_ad_enabled=0)');
+        lines.push(t('Matikan iklan personalisasi HyperOS (personalized_ad_enabled=0)', 'Turn off HyperOS personalized ads (personalized_ad_enabled=0)'));
       }
     }
     if (quickPlan.adPackages.length > 0) {
       lines.push(
         adActionMode === 'uninstall'
-          ? `Hapus User 0 ${quickPlan.adPackages.length} paket adware (termasuk MSA kalau ada)`
-          : `Bekukan sementara ${quickPlan.adPackages.length} paket adware`,
+          ? t(`Hapus ${quickPlan.adPackages.length} paket adware dari User 0 (termasuk MSA kalau ada)`, `Remove ${quickPlan.adPackages.length} adware ${quickPlan.adPackages.length === 1 ? 'package' : 'packages'} for user 0 (MSA included if present)`)
+          : t(`Bekukan sementara ${quickPlan.adPackages.length} paket adware`, `Freeze ${quickPlan.adPackages.length} adware ${quickPlan.adPackages.length === 1 ? 'package' : 'packages'} for now`),
       );
     }
     return lines;
@@ -118,10 +119,10 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
     dnsMode === 'hostname' && dnsSpec
       ? dnsSpec
       : dnsMode === 'off'
-        ? 'Mati'
+        ? t('Mati', 'Off')
         : dnsMode === 'opportunistic'
-          ? 'Otomatis'
-          : dnsMode || 'Belum dipindai';
+          ? t('Otomatis', 'Automatic')
+          : dnsMode || t('Belum dipindai', 'Not scanned yet');
 
   const netRecOff = inventory?.settings.networkRecommendationsEnabled === '0';
   const hyperAdOff = inventory?.settings.personalizedAdEnabled === '0';
@@ -133,9 +134,9 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
           <div className="flex items-center gap-3">
             <PisauKakas className="h-16 w-16 shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="font-dot text-sm text-ink">Belum terhubung</div>
+              <div className="font-dot text-sm text-ink">{t('Belum terhubung', 'Not connected')}</div>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-2">
-                Sambungkan Debugging nirkabel (Wireless Debugging) 1× dulu biar Kakas bisa pindai iklan &amp; bloatware.
+                {t('Sambungkan Debugging nirkabel (Wireless debugging) sekali dulu biar Kakas bisa scan iklan & bloatware.', 'Connect Wireless debugging once so Kakas can scan for ads and bloatware.')}
               </p>
               <DmButton
                 type="button"
@@ -144,7 +145,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                 className="mt-2"
                 onClick={onGoToConnection}
               >
-                Hubungkan
+                {t('Hubungkan', 'Connect')}
               </DmButton>
             </div>
           </div>
@@ -160,11 +161,11 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
       {/* 1-Klik Bersihkan Iklan */}
       <DmCard tone="brand" className="space-y-3">
         <DmSectionHeader
-          title="Bersihkan iklan 1 klik"
-          subtitle="Pasang AdGuard DNS, matikan flag iklan sistem, dan bersihkan paket seperti MSA HyperOS dalam 1 Snapshot aman."
+          title={t('Bersihkan iklan sekali pencet', 'Clean up ads in one tap')}
+          subtitle={t('Pasang AdGuard DNS, matikan flag iklan sistem, dan bersihkan paket seperti MSA HyperOS. Semuanya tercatat di 1 Snapshot aman.', 'Set up AdGuard DNS, turn off system ad flags, and clear out packages like HyperOS MSA. It’s all saved in one snapshot.')}
           right={
             <DmBadge tone={activeAdPackages.length > 0 ? 'amber' : 'ok'}>
-              {activeAdPackages.length} adware aktif
+              {activeAdPackages.length}{t(' adware aktif', ' active adware')}
             </DmBadge>
           }
         />
@@ -172,8 +173,8 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-line bg-surface px-3 py-2.5 text-xs">
             <div className="pr-2">
-              <div className="font-bold text-ink">Pasang AdGuard DNS</div>
-              <div className="text-[11px] text-muted">Blokir domain iklan sistem &amp; browser</div>
+              <div className="font-bold text-ink">{t('Pasang AdGuard DNS', 'Set up AdGuard DNS')}</div>
+              <div className="text-[11px] text-muted">{t('Blokir domain iklan sistem & browser', 'Blocks system and browser ad domains')}</div>
             </div>
             <input
               type="checkbox"
@@ -184,9 +185,9 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
           </label>
           <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-line bg-surface px-3 py-2.5 text-xs">
             <div className="pr-2">
-              <div className="font-bold text-ink">Matikan flag iklan OS</div>
+              <div className="font-bold text-ink">{t('Matikan flag iklan OS', 'Turn off OS ad flags')}</div>
               <div className="text-[11px] text-muted">
-                {isMiui ? 'Personalisasi HyperOS + Universal' : 'Rekomendasi jaringan Android'}
+                {isMiui ? t('Personalisasi HyperOS + rekomendasi jaringan', 'HyperOS ads + network recommendations') : t('Rekomendasi jaringan Android', 'Android network recommendations')}
               </div>
             </div>
             <input
@@ -200,7 +201,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
 
         <div className="space-y-1.5 rounded-2xl border border-line bg-surface px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-2">Aksi buat paket adware (MSA, dll)</span>
+            <span className="text-xs font-bold text-ink-2">{t('Aksi buat paket adware (MSA, dll)', 'Action for adware packages (like MSA)')}</span>
             <div className="flex gap-1.5">
               <DmChip
                 active={adActionMode === 'uninstall'}
@@ -218,7 +219,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   setAdActionMode('freeze');
                 }}
               >
-                Bekukan aja
+                {t('Bekukan aja', 'Just freeze')}
               </DmChip>
             </div>
           </div>
@@ -233,9 +234,9 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
           onClick={() => setConfirmQuickOpen(true)}
         >
           <Sparkles className="h-4 w-4" />
-          <span>
+          <span>{t(<>
             Bersihkan iklan sekarang ({quickPlan.operations.length} aksi)
-          </span>
+          </>, <>Clean up ads now ({quickPlan.operations.length} {quickPlan.operations.length === 1 ? 'action' : 'actions'})</>)}</span>
         </DmButton>
         <DmButton
           type="button"
@@ -244,15 +245,15 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
           className="w-full"
           disabled={adPackages.length === 0}
           onClick={onPilihSatuSatu}
-        >
+        >{t(<>
           Pilih satu-satu ({adPackages.length})
-        </DmButton>
+        </>, <>Pick one by one ({adPackages.length})</>)}</DmButton>
       </DmCard>
 
       {/* Private DNS 1-Klik */}
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title="Private DNS anti-iklan"
+          title={t('Private DNS anti-iklan', 'Ad-blocking Private DNS')}
           right={<DmBadge tone={dnsMode === 'hostname' ? 'ok' : 'neutral'}>{dnsBadgeText}</DmBadge>}
         />
 
@@ -272,7 +273,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                       profileName: `Private DNS: ${p.name}`,
                       operations: buildPrivateDnsOperations(id),
                     },
-                    `Pasang Private DNS ${p.name} (${p.hostname})`,
+                    t(`Pasang Private DNS ${p.name} (${p.hostname})`, `Set Private DNS to ${p.name} (${p.hostname})`),
                   )
                 }
                 className={cn(
@@ -299,16 +300,16 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
               void onExecuteGatedProfile(
                 {
                   profileId: 'dns_off',
-                  profileName: 'Matikan Private DNS',
+                  profileName: t('Matikan Private DNS', 'Turn off Private DNS'),
                   operations: buildPrivateDnsOperations('off'),
                 },
-                'Matikan Private DNS (balik ke bawaan)',
+                t('Matikan Private DNS (balik ke bawaan)', 'Turn off Private DNS (back to default)'),
               )
             }
             className="rounded-2xl border border-line bg-well p-3 text-left transition hover:border-line-strong active:scale-[0.98] disabled:opacity-45"
           >
-            <div className="text-[13px] font-bold text-ink">Matikan (Off)</div>
-            <div className="mt-0.5 text-[11px] text-muted">DNS standar operator/Wi-Fi</div>
+            <div className="text-[13px] font-bold text-ink">{t('Matikan (Off)', 'Turn off')}</div>
+            <div className="mt-0.5 text-[11px] text-muted">{t('DNS standar operator/Wi-Fi', 'Your carrier or Wi-Fi DNS')}</div>
           </button>
         </div>
 
@@ -319,7 +320,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
               setCustomDns(e.target.value);
               if (customDnsError) setCustomDnsError(null);
             }}
-            placeholder="DNS kustom (mis. xxx.dns.nextdns.io)"
+            placeholder={t('DNS kustom (mis. xxx.dns.nextdns.io)', 'Custom DNS (e.g. xxx.dns.nextdns.io)')}
             className="min-w-0 flex-1 rounded-2xl border border-line bg-canvas px-3.5 py-2 text-[13px] text-ink focus:border-brand focus:outline-none"
           />
           <DmButton
@@ -337,14 +338,14 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                     profileName: `Private DNS: ${customDns.trim()}`,
                     operations: ops,
                   },
-                  `Pasang Private DNS Custom (${customDns.trim()})`,
+                  t(`Pasang Private DNS kustom (${customDns.trim()})`, `Set custom Private DNS (${customDns.trim()})`),
                 );
               } catch (e) {
                 setCustomDnsError(e instanceof Error ? e.message : String(e));
               }
             }}
           >
-            Pasang
+            {t('Pasang', 'Set')}
           </DmButton>
         </div>
         {customDnsError && (
@@ -354,13 +355,13 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
 
       {/* Flag Iklan Sistem (Live Status) */}
       <DmCard className="space-y-3">
-        <DmSectionHeader title="Iklan & telemetri sistem" />
+        <DmSectionHeader title={t('Iklan & telemetri sistem', 'System ads and telemetry')} />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="rounded-2xl border border-line bg-well p-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-ink">Rekomendasi jaringan</span>
+              <span className="font-bold text-ink">{t('Rekomendasi jaringan', 'Network recommendations')}</span>
               <DmBadge tone={netRecOff ? 'ok' : 'neutral'}>
-                {netRecOff ? 'Mati (aman)' : 'Aktif'}
+                {netRecOff ? t('Mati (aman)', 'Off (safe)') : t('Aktif', 'On')}
               </DmBadge>
             </div>
             <p className="mt-1 text-[11px] text-muted">
@@ -377,14 +378,14 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   void onExecuteGatedProfile(
                     {
                       profileId: 'ad_netrec_off',
-                      profileName: 'Matikan rekomendasi jaringan',
+                      profileName: t('Matikan rekomendasi jaringan', 'Turn off network recommendations'),
                       operations: buildAdTelemetryOperations('universal', true),
                     },
-                    'Matikan flag rekomendasi jaringan Android',
+                    t('Matikan flag rekomendasi jaringan Android', 'Turn off the Android network recommendations flag'),
                   )
                 }
               >
-                Matikan
+                {t('Matikan', 'Turn off')}
               </DmButton>
               <DmButton
                 type="button"
@@ -395,10 +396,10 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   void onExecuteGatedProfile(
                     {
                       profileId: 'ad_netrec_on',
-                      profileName: 'Balikin rekomendasi jaringan',
+                      profileName: t('Balikin rekomendasi jaringan', 'Restore network recommendations'),
                       operations: buildAdTelemetryOperations('universal', false),
                     },
-                    'Balikin flag rekomendasi jaringan',
+                    t('Balikin flag rekomendasi jaringan', 'Restore the network recommendations flag'),
                   )
                 }
               >
@@ -409,14 +410,14 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
 
           <div className="rounded-2xl border border-warn/50 bg-warn-tint p-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-ink">Iklan HyperOS / MIUI</span>
+              <span className="font-bold text-ink">{t('Iklan HyperOS / MIUI', 'HyperOS / MIUI ads')}</span>
               <DmBadge tone={hyperAdOff ? 'ok' : isMiui ? 'amber' : 'info'}>
-                {hyperAdOff ? 'Mati (aman)' : isMiui ? 'Aktif' : 'Khusus Xiaomi'}
+                {hyperAdOff ? t('Mati (aman)', 'Off (safe)') : isMiui ? t('Aktif', 'On') : t('Khusus Xiaomi', 'Xiaomi only')}
               </DmBadge>
             </div>
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-[11px] text-muted">{t(<>
               Khusus Xiaomi/POCO/Redmi (<code>personalized_ad_enabled</code>)
-            </p>
+            </>, <>Xiaomi/POCO/Redmi only (<code>personalized_ad_enabled</code>)</>)}</p>
             <div className="mt-2.5 flex gap-2">
               <DmButton
                 type="button"
@@ -428,14 +429,14 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   void onExecuteGatedProfile(
                     {
                       profileId: 'ad_miui_off',
-                      profileName: 'Matikan iklan personalisasi HyperOS',
+                      profileName: t('Matikan iklan personalisasi HyperOS', 'Turn off HyperOS personalized ads'),
                       operations: buildAdTelemetryOperations('xiaomi_hyperos', true),
                     },
-                    'Matikan personalized_ad_enabled di HyperOS/MIUI',
+                    t('Matikan personalized_ad_enabled di HyperOS/MIUI', 'Turn off personalized_ad_enabled on HyperOS/MIUI'),
                   )
                 }
               >
-                Matikan
+                {t('Matikan', 'Turn off')}
               </DmButton>
               <DmButton
                 type="button"
@@ -446,10 +447,10 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
                   void onExecuteGatedProfile(
                     {
                       profileId: 'ad_miui_on',
-                      profileName: 'Balikin iklan HyperOS',
+                      profileName: t('Balikin iklan HyperOS', 'Restore HyperOS ads'),
                       operations: buildAdTelemetryOperations('xiaomi_hyperos', false),
                     },
-                    'Balikin personalized_ad_enabled ke bawaan',
+                    t('Balikin personalized_ad_enabled ke bawaan', 'Restore personalized_ad_enabled to default'),
                   )
                 }
               >
@@ -464,27 +465,30 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
       <DmCard tone="muted">
         <div className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-2">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-          <div>
-            <strong className="text-ink">Cakupan tanpa root:</strong> Private DNS + hapus{' '} <code>msa</code> blokir iklan sistem HyperOS, browser, dan banyak banner aplikasi lain. Tanpa root atau mod, iklan video di aplikasi resmi YouTube/TikTok/Instagram nggak bisa diblokir lewat DNS karena domainnya sama.
-          </div>
+          <div>{t(<>
+            <strong className="text-ink">Yang bisa diblokir tanpa root:</strong> Private DNS dan hapus{' '} <code>msa</code> bisa blokir iklan sistem HyperOS, browser, dan banyak banner di aplikasi lain. Tanpa root atau mod, iklan video di aplikasi resmi YouTube/TikTok/Instagram nggak bisa diblokir lewat DNS karena domainnya sama.
+          </>, <><strong className="text-ink">What works without root:</strong> Private DNS plus removing{' '}
+            <code>msa</code> blocks HyperOS system ads, browser ads, and lots of banners in other apps. Without root or a
+            mod, DNS can’t block video ads inside the official YouTube/TikTok/Instagram apps. They use the same domain.</>)}</div>
         </div>
       </DmCard>
 
       <ConfirmAppsSheet
         open={confirmQuickOpen}
         onClose={() => setConfirmQuickOpen(false)}
-        title="Konfirmasi bersihkan iklan"
-        badge={adActionMode === 'uninstall' ? 'Uninstall User 0 + DNS' : 'Bekukan + DNS'}
+        title={t('Konfirmasi bersihkan iklan', 'Confirm ad cleanup')}
+        badge={adActionMode === 'uninstall' ? 'Uninstall User 0 + DNS' : t('Bekukan + DNS', 'Freeze + DNS')}
         tone="brand"
         description={
-          <span>
-            Snapshot otomatis dibuat dulu sebelum jalan. Semua perubahan bisa dipulihkan 1 klik.
+          <span>{t(<>
+            Snapshot otomatis dibuat dulu sebelum jalan. Semua perubahan bisa dipulihkan sekali pencet.
             {adActionMode === 'uninstall' && ' Di Android 17+ tanpa root, aplikasi sistem otomatis dibekukan, bukan dihapus.'}
-          </span>
+          </>, <>A snapshot is saved first. You can undo every change in one tap.
+            {adActionMode === 'uninstall' && ' On Android 17+ without root, system apps are frozen instead of removed.'}</>)}</span>
         }
         apps={quickConfirmApps}
         extraLines={quickExtraLines}
-        confirmLabel="Jalankan sekarang"
+        confirmLabel={t('Jalankan sekarang', 'Run now')}
         confirmVariant="primary"
         busy={busy}
         onConfirm={() => {
@@ -492,10 +496,10 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
           void onExecuteGatedProfile(
             {
               profileId: 'quick_ad_clean',
-              profileName: 'Bersihkan iklan 1 klik',
+              profileName: t('Bersihkan iklan sekali pencet', 'One-tap ad cleanup'),
               operations: quickPlan.operations,
             },
-            `Membersihkan iklan (${quickPlan.operations.length} aksi${quickPlan.adPackages.length ? `, termasuk ${quickPlan.adPackages.length} paket adware` : ''})`,
+            t(`Membersihkan iklan (${quickPlan.operations.length} aksi${quickPlan.adPackages.length ? `, termasuk ${quickPlan.adPackages.length} paket adware` : ''})`, `Cleaning up ads (${quickPlan.operations.length} ${quickPlan.operations.length === 1 ? 'action' : 'actions'}${quickPlan.adPackages.length ? `, including ${quickPlan.adPackages.length} adware ${quickPlan.adPackages.length === 1 ? 'package' : 'packages'}` : ''})`),
           );
         }}
       />

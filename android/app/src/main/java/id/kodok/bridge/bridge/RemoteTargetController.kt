@@ -9,6 +9,7 @@ import id.kodok.bridge.doze.DozeManager
 import id.kodok.bridge.firewall.FirewallManager
 import id.kodok.bridge.snapshot.ProfileExecutor
 import id.kodok.bridge.snapshot.SnapshotStore
+import id.kodok.bridge.t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -162,10 +163,10 @@ class RemoteTargetController(
 
     suspend fun pair(host: String, pairPort: Int, code: String, connectPort: Int?): JSONObject = opMutex.withLock {
         val h = requireRemoteHost(host)
-        require(pairPort in 1..65535) { "Port pairing nggak valid" }
+        require(pairPort in 1..65535) { t("Port pairing nggak valid", "Invalid pairing port") }
         val cleanCode = PairingLogic.sanitizePairingCode(code)
-        require(cleanCode.length == 6) { "Kode pairing harus 6 digit" }
-        if (connectPort != null) require(connectPort in 1..65535) { "Port koneksi nggak valid" }
+        require(cleanCode.length == 6) { t("Kode pairing harus 6 digit", "The pairing code must be 6 digits") }
+        if (connectPort != null) require(connectPort in 1..65535) { t("Port koneksi nggak valid", "Invalid connection port") }
 
         dropActive()
         remoteAdb.pairDevice(h, pairPort, cleanCode).getOrThrow()
@@ -182,8 +183,12 @@ class RemoteTargetController(
             } else {
                 remoteAdb.connectManual(h, port).onFailure { e ->
                     throw IllegalStateException(
-                        "Pairing berhasil, tapi gagal tersambung ke $h:$port (${e.message}). " +
-                            "Pakai \"Sambung langsung\" dengan port koneksi dari layar Wireless debugging.",
+                        t(
+                            "Pairing berhasil, tapi gagal tersambung ke $h:$port (${e.message}). " +
+                                "Pakai \"Sambung langsung\" dengan port koneksi dari layar Wireless debugging.",
+                            "Paired, but couldn't connect to $h:$port (${e.message}). " +
+                                "Use \"Connect directly\" with the connection port from the Wireless debugging screen.",
+                        ),
                     )
                 }
                 put("target", identifyAndActivate(h, port, expectedSerial = null))
@@ -194,7 +199,7 @@ class RemoteTargetController(
 
     suspend fun connect(host: String, port: Int): JSONObject = opMutex.withLock {
         val h = requireRemoteHost(host)
-        require(port in 1..65535) { "Port koneksi nggak valid" }
+        require(port in 1..65535) { t("Port koneksi nggak valid", "Invalid connection port") }
         dropActive()
         remoteAdb.connectManual(h, port).getOrThrow()
         JSONObject().put("target", identifyAndActivate(h, port, expectedSerial = null))
@@ -202,7 +207,9 @@ class RemoteTargetController(
 
     suspend fun reconnect(serial: String): JSONObject = opMutex.withLock {
         val known = loadKnown().firstOrNull { it.serial == serial }
-            ?: throw IllegalArgumentException("HP ini belum pernah dipasangkan. Pasangkan dulu dari tab Koneksi.")
+            ?: throw IllegalArgumentException(
+                t("HP ini belum pernah dipasangkan. Pasangkan dulu dari tab Koneksi.", "This phone hasn't been paired yet. Pair it from the Connection tab first."),
+            )
         val act = active
         if (act != null && act.serial == serial && remoteAdb.isConnected) {
             return@withLock JSONObject().put("target", infoJson(act))
@@ -234,7 +241,7 @@ class RemoteTargetController(
      */
     fun bundleFor(targetId: String, requireConnected: Boolean = true): Bundle {
         val serial = parseTargetId(targetId)
-            ?: throw IllegalArgumentException("Target nggak valid: $targetId")
+            ?: throw IllegalArgumentException(t("Target nggak valid: $targetId", "Invalid target: $targetId"))
         val act = active
         if (act == null || act.serial != serial || (requireConnected && !remoteAdb.isConnected)) {
             throw IllegalStateException(MSG_TARGET_LOST)
@@ -280,7 +287,7 @@ class RemoteTargetController(
 
     private fun requireRemoteHost(host: String): String {
         val h = PairingLogic.buildRemoteHostCandidates(host).firstOrNull()
-            ?: throw IllegalArgumentException("Alamat IP HP lain nggak valid.")
+            ?: throw IllegalArgumentException(t("Alamat IP HP lain nggak valid.", "Invalid IP address for the other phone."))
         if (isSelfHost(h, AdbLanScanner.localInterfaceIps())) {
             throw IllegalArgumentException(MSG_SELF_HOST_BLOCKED)
         }
@@ -320,7 +327,9 @@ class RemoteTargetController(
         }
         if (expectedSerial != null && id.serial != expectedSerial) {
             remoteAdb.disconnectRemote()
-            throw IllegalStateException("HP yang tersambung berbeda dari HP yang dipilih.")
+            throw IllegalStateException(
+                t("HP yang tersambung berbeda dari HP yang dipilih.", "The connected phone isn't the one you picked."),
+            )
         }
         remoteAdb.remoteSerial = id.serial
         remoteAdb.remoteEndpoint = host to port
@@ -434,8 +443,16 @@ class RemoteTargetController(
     }
 
     companion object {
-        const val MSG_TARGET_LOST = "HP lain terputus atau berbeda. Sambungkan ulang dari tab Koneksi."
-        const val MSG_SELF_HOST_BLOCKED = "Alamat IP ini milik HP sendiri. Pakai tab Koneksi biasa buat ngatur HP ini."
+        val MSG_TARGET_LOST
+            get() = t(
+                "HP lain terputus atau berbeda. Sambungkan ulang dari tab Koneksi.",
+                "The other phone disconnected or changed. Reconnect from the Connection tab.",
+            )
+        val MSG_SELF_HOST_BLOCKED
+            get() = t(
+                "Alamat IP ini milik HP sendiri. Pakai tab Koneksi biasa buat ngatur HP ini.",
+                "That IP address belongs to this phone. Use the regular Connection tab to manage this phone.",
+            )
         private const val PREFS_NAME = "kodok_remote_targets"
         private const val KEY_KNOWN = "known"
         private const val MAX_KNOWN = 20

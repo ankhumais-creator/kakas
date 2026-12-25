@@ -27,6 +27,7 @@ import { KodokApi, getKodokTransport, getRpcTarget } from '../bridge/transport';
 import { AppIcon } from './AppIcon';
 import {
   DAY_LABELS,
+  NAMA_TEMPLATE,
   PROFILE_TEMPLATES,
   type ProfileTemplateId,
   buildProfileTemplate,
@@ -38,6 +39,7 @@ import {
 import { AksesAplikasi } from './AksesAplikasi';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
 import { Switch } from './ui/Switch';
+import { LOKAL, t } from '../logic/bahasa';
 
 const KODOK_PRO_PACKAGE = 'id.kodok.bridge';
 const MAX_NAME = 40;
@@ -161,8 +163,8 @@ export const ControlTab: React.FC<ControlTabProps> = ({
     setWorking(true);
     try {
       const res = await KodokApi.grantSecureSettings();
-      if (res.granted) onActionSuccess(res.message || 'Izin diberikan.');
-      else onActionError(res.message || 'Izin belum diberikan.');
+      if (res.granted) onActionSuccess(res.message || t('Izin diberikan.', 'Permission granted.'));
+      else onActionError(res.message || t('Izin belum diberikan.', 'Permission not granted yet.'));
       await loadAutopilot();
     } catch (e) {
       onActionError(errText(e));
@@ -174,11 +176,11 @@ export const ControlTab: React.FC<ControlTabProps> = ({
   // --- Bagian 2: profil ---
   const saveProfile = async (name: string, operations: AutopilotState['profiles'][number]['operations']) => {
     if (operations.length === 0) {
-      onActionError('Profil kosong, pilih minimal satu template.');
+      onActionError(t('Profil masih kosong. Pilih minimal satu template.', 'This profile is empty. Pick at least one template.'));
       return null;
     }
     if (operations.length > MAX_OPS) {
-      onActionError(`Kebanyakan (${operations.length}, maks ${MAX_OPS}). Kurangi dulu.`);
+      onActionError(t(`Kebanyakan (${operations.length}, maks ${MAX_OPS}). Kurangi dulu.`, `Too many (${operations.length}, max ${MAX_OPS}). Trim it down first.`));
       return null;
     }
     return act(() => KodokApi.saveAutopilotProfile({ name: name.slice(0, MAX_NAME), operations }));
@@ -187,13 +189,13 @@ export const ControlTab: React.FC<ControlTabProps> = ({
   const createProfile = async () => {
     const merged = mergeTemplates([...profTemplates], inventory);
     if (!merged) {
-      onActionError('Pilih minimal satu template.');
+      onActionError(t('Pilih minimal satu template.', 'Pick at least one template.'));
       return;
     }
     const name = (profName.trim() || merged.name).slice(0, MAX_NAME);
     const next = await saveProfile(name, merged.operations);
     if (next) {
-      onActionSuccess(`Profil "${name}" disimpan.`);
+      onActionSuccess(t(`Profil "${name}" disimpan.`, `Profile "${name}" saved.`));
       setProfName('');
       setProfTemplates(new Set());
     }
@@ -210,13 +212,14 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       for (const id of ids) {
         const tpl = buildProfileTemplate(id, inventory);
         if (!tpl) continue;
-        const existing = state.profiles.find((p) => p.name === tpl.name);
+        // Profil bawaan bisa saja disimpan waktu aplikasi masih pakai bahasa lain.
+        const existing = state.profiles.find((p) => NAMA_TEMPLATE[id].includes(p.name));
         if (existing) {
           slotIds.push(existing.id);
           continue;
         }
         if (tpl.operations.length > MAX_OPS) {
-          onActionError(`Profil ${tpl.name} dilewati: ${tpl.operations.length} aksi (maks ${MAX_OPS}).`);
+          onActionError(t(`Profil ${tpl.name} dilewati: ${tpl.operations.length} aksi (maks ${MAX_OPS}).`, `Skipped profile ${tpl.name}: ${tpl.operations.length} actions (max ${MAX_OPS}).`));
           continue;
         }
         const before = new Set(state.profiles.map((p) => p.id));
@@ -228,7 +231,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
         state = await KodokApi.setAutopilotTile((i + 1) as 1 | 2 | 3, slotIds[i]);
       }
       setAp(state);
-      onActionSuccess(`${slotIds.length} profil bawaan siap dan terpasang ke tile.`);
+      onActionSuccess(t(`${slotIds.length} profil bawaan siap dan terpasang ke tile.`, `${slotIds.length} built-in ${slotIds.length === 1 ? 'profile' : 'profiles'} ready and set on tiles.`));
     } catch (e) {
       onActionError(errText(e));
       await loadAutopilot();
@@ -241,12 +244,12 @@ export const ControlTab: React.FC<ControlTabProps> = ({
   const buildTrigger = (): AutopilotTrigger | string => {
     if (trigType === 'time') {
       const m = /^(\d{1,2}):(\d{2})$/.exec(timeValue);
-      if (!m) return 'Isi jam dengan benar.';
+      if (!m) return t('Isi jam dengan benar.', 'Enter a valid time.');
       return { type: 'time', hour: Number(m[1]), minute: Number(m[2]), days: [...days].sort((a, b) => a - b) };
     }
     if (trigType === 'battery_below') {
       const n = Number(percent);
-      if (!Number.isInteger(n) || n < 5 || n > 95) return 'Persen baterai harus 5 sampai 95.';
+      if (!Number.isInteger(n) || n < 5 || n > 95) return t('Persen baterai harus 5 sampai 95.', 'Battery percent must be from 5 to 95.');
       return { type: 'battery_below', percent: n };
     }
     return { type: 'charging', state: chargeState };
@@ -259,7 +262,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       return;
     }
     if (actionType === 'run_script' ? !actionScriptId : !actionProfileId) {
-      onActionError(runsScript ? 'Pilih skrip buat aturan ini.' : 'Pilih profil buat aturan ini.');
+      onActionError(runsScript ? t('Pilih skrip buat aturan ini.', 'Pick a script for this rule.') : t('Pilih profil buat aturan ini.', 'Pick a profile for this rule.'));
       return;
     }
     const action: AutopilotAction =
@@ -271,7 +274,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
     ).slice(0, MAX_NAME);
     const next = await act(
       () => KodokApi.saveAutopilotRule({ name, enabled: true, trigger, action }),
-      `Aturan "${name}" ditambahkan.`,
+      t(`Aturan "${name}" ditambahkan.`, `Rule "${name}" added.`),
     );
     if (next) setRuleName('');
   };
@@ -349,7 +352,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
     <div className="space-y-4">
       {isRemoteTarget && (
         <DmCard tone="amber" className="text-xs text-warn-ink">
-          Autopilot, Tile, Firewall, dan Doze cuma jalan di HP ini, mati saat atur HP lain.
+          {t('Autopilot, Tile, Firewall, dan Doze cuma jalan di HP ini. Semuanya mati saat lagi atur HP lain.', 'Autopilot, Tiles, Firewall, and Doze only run on this phone. They’re off while you manage another phone.')}
         </DmCard>
       )}
       {!adbReady && (
@@ -358,14 +361,14 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             <div className="flex items-start gap-2.5 text-xs">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-warn-ink" />
               <div>
-                <div className="font-dot text-sm text-ink">ADB belum terhubung</div>
+                <div className="font-dot text-sm text-ink">{t('ADB belum terhubung', 'ADB not connected')}</div>
                 <p className="mt-0.5 text-xs text-muted-2">
-                  Aturan tetap bisa disusun, tapi profil, firewall, dan baterai butuh Debugging nirkabel.
+                  {t('Aturan tetap bisa disusun, tapi profil, firewall, dan baterai butuh Debugging nirkabel.', 'You can still set up rules, but profiles, firewall, and battery need Wireless debugging.')}
                 </p>
               </div>
             </div>
             <DmButton type="button" size="sm" variant="amber" onClick={onGoToConnection}>
-              Hubungkan
+              {t('Hubungkan', 'Connect')}
             </DmButton>
           </div>
         </DmCard>
@@ -380,32 +383,32 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       {/* Status Autopilot */}
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title="Status Autopilot"
-          subtitle="Jalankan profil otomatis dari jadwal, baterai, atau pengisian daya."
+          title={t('Status Autopilot', 'Autopilot status')}
+          subtitle={t('Jalankan profil otomatis sesuai jadwal, baterai, atau saat dicas.', 'Run profiles automatically by schedule, battery, or charging.')}
           right={
             <DmBadge tone={ap?.serviceRunning ? 'ok' : 'neutral'}>
               <Zap className="h-3 w-3" />
-              <span>{ap?.serviceRunning ? 'Aktif' : 'Mati'}</span>
+              <span>{ap?.serviceRunning ? t('Aktif', 'On') : t('Mati', 'Off')}</span>
             </DmBadge>
           }
         />
 
         {ap && !ap.exactAlarmAllowed && (
           <p className="rounded-2xl border border-warn/60 bg-warn-tint p-2.5 text-xs text-warn-ink">
-            Alarm presisi belum diizinkan, jadwal jam bisa meleset beberapa menit.
+            {t('Alarm presisi belum diizinkan, jadwal jam bisa meleset beberapa menit.', 'Exact alarms aren’t allowed yet, so timed rules may run a few minutes off.')}
           </p>
         )}
 
         <div className="rounded-2xl border border-line bg-well p-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 text-xs leading-relaxed text-muted-2">
-              <div className="text-xs font-bold text-ink">Izin pengaturan aman</div>
+              <div className="text-xs font-bold text-ink">{t('Izin pengaturan aman', 'Secure settings permission')}</div>
               {ap?.canWriteSecureSettings
-                ? 'Diizinkan. Kakas bisa nyalakan Debugging nirkabel sendiri setelah restart.'
-                : 'Perlu izin ini biar Kakas bisa nyalakan Debugging nirkabel setelah HP restart.'}
+                ? t('Diizinkan. Kakas bisa nyalakan Debugging nirkabel sendiri setelah restart.', 'Allowed. Kakas can turn on Wireless debugging by itself after a restart.')
+                : t('Perlu izin ini biar Kakas bisa nyalakan Debugging nirkabel setelah HP restart.', 'Needed so Kakas can turn on Wireless debugging after your phone restarts.')}
             </div>
             {ap?.canWriteSecureSettings ? (
-              <DmBadge tone="ok">Siap</DmBadge>
+              <DmBadge tone="ok">{t('Siap', 'Ready')}</DmBadge>
             ) : (
               <DmButton
                 type="button"
@@ -414,7 +417,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                 disabled={disabledUi || !adbReady}
                 onClick={() => void grantSecure()}
               >
-                Izinkan sekali
+                {t('Izinkan sekali', 'Allow once')}
               </DmButton>
             )}
           </div>
@@ -422,9 +425,9 @@ export const ControlTab: React.FC<ControlTabProps> = ({
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-ink">Nyalakan Debugging nirkabel otomatis</span>
+            <span className="text-xs text-ink">{t('Nyalakan Debugging nirkabel otomatis', 'Turn on Wireless debugging automatically')}</span>
             <Switch
-              label="Nyalakan Debugging nirkabel otomatis"
+              label={t('Nyalakan Debugging nirkabel otomatis', 'Turn on Wireless debugging automatically')}
               checked={ap?.config.autoWirelessDebugging ?? false}
               disabled={disabledUi || !ap?.canWriteSecureSettings}
               onChange={(v) =>
@@ -433,9 +436,9 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             />
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-ink">Jalankan saat HP menyala</span>
+            <span className="text-xs text-ink">{t('Jalankan saat HP dinyalakan', 'Run when the phone starts')}</span>
             <Switch
-              label="Jalankan saat HP menyala"
+              label={t('Jalankan saat HP dinyalakan', 'Run when the phone starts')}
               checked={ap?.config.startOnBoot ?? true}
               disabled={disabledUi || !ap}
               onChange={(v) => void act(() => KodokApi.setAutopilotConfig({ startOnBoot: v }))}
@@ -444,7 +447,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
         </div>
 
         <p className="text-xs leading-relaxed text-muted">
-          Cuma jalan di Wi-Fi yang pernah di-&apos;Selalu izinkan&apos;. Di HyperOS, nyalakan Autostart dan atur baterai Kakas ke &apos;Tanpa batasan&apos; biar nggak dimatikan.
+          {t('Cuma jalan di Wi-Fi yang pernah dipilih \'Selalu izinkan\'. Di HyperOS, nyalakan Autostart dan atur baterai Kakas ke \'Tanpa batasan\' biar nggak dimatikan.', 'Only works on Wi-Fi networks you chose ‘Always allow’ for. On HyperOS, turn on Autostart and set battery for Kakas to ‘No restrictions’ so it doesn’t get killed.')}
         </p>
         <DmButton
           type="button"
@@ -456,19 +459,19 @@ export const ControlTab: React.FC<ControlTabProps> = ({
           }
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          <span>Buka info aplikasi Kakas</span>
+          <span>{t('Buka info aplikasi Kakas', 'Open Kakas app info')}</span>
         </DmButton>
       </DmCard>
 
       {/* Profil tersimpan */}
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title={`Profil tersimpan (${profiles.length})`}
-          subtitle="Kumpulan setelan yang bisa dipasang ke aturan atau tile, lalu dibatalkan lagi."
+          title={t(`Profil tersimpan (${profiles.length})`, `Saved profiles (${profiles.length})`)}
+          subtitle={t('Kumpulan setelan yang bisa dipasang ke aturan atau tile, lalu dibatalkan lagi.', 'Sets of settings you can attach to a rule or tile, then undo.')}
         />
 
         {profiles.length === 0 ? (
-          <p className="text-xs text-muted">Belum ada profil.</p>
+          <p className="text-xs text-muted">{t('Belum ada profil.', 'No profiles yet.')}</p>
         ) : (
           <div className="space-y-1.5">
             {profiles.map((p) => (
@@ -478,15 +481,15 @@ export const ControlTab: React.FC<ControlTabProps> = ({
               >
                 <div className="min-w-0">
                   <div className="truncate text-xs font-bold text-ink">{p.name}</div>
-                  <div className="text-[11px] text-muted">{p.operations.length} operasi</div>
+                  <div className="text-[11px] text-muted">{t(<>{p.operations.length} aksi</>, <>{p.operations.length} {p.operations.length === 1 ? 'action' : 'actions'}</>)}</div>
                 </div>
                 <DmButton
                   type="button"
                   size="sm"
                   variant="ghost"
-                  aria-label={`Hapus profil ${p.name}`}
+                  aria-label={t(`Hapus profil ${p.name}`, `Delete profile ${p.name}`)}
                   disabled={disabledUi}
-                  onClick={() => void act(() => KodokApi.deleteAutopilotProfile(p.id), `Profil "${p.name}" dihapus.`)}
+                  onClick={() => void act(() => KodokApi.deleteAutopilotProfile(p.id), t(`Profil "${p.name}" dihapus.`, `Profile "${p.name}" deleted.`))}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </DmButton>
@@ -496,20 +499,20 @@ export const ControlTab: React.FC<ControlTabProps> = ({
         )}
 
         <div className="space-y-2 rounded-2xl border border-line bg-well p-3">
-          <div className="text-xs font-bold text-ink">Buat profil</div>
+          <div className="text-xs font-bold text-ink">{t('Buat profil', 'Create a profile')}</div>
           <input
             value={profName}
             maxLength={MAX_NAME}
             onChange={(e) => setProfName(e.target.value)}
-            placeholder="Nama profil (opsional)"
+            placeholder={t('Nama profil (opsional)', 'Profile name (optional)')}
             className={INPUT_CLS}
           />
           <div className="space-y-1.5">
-            {PROFILE_TEMPLATES.map((t) => {
-              const disabled = t.needsInventory && !inventory;
+            {PROFILE_TEMPLATES.map((tpl) => {
+              const disabled = tpl.needsInventory && !inventory;
               return (
                 <label
-                  key={t.id}
+                  key={tpl.id}
                   className={cn(
                     'flex items-start gap-2 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs',
                     disabled && 'opacity-50',
@@ -518,14 +521,14 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                   <input
                     type="checkbox"
                     className="mt-0.5 accent-brand"
-                    checked={profTemplates.has(t.id)}
+                    checked={profTemplates.has(tpl.id)}
                     disabled={disabled}
-                    onChange={() => toggleTemplate(t.id)}
+                    onChange={() => toggleTemplate(tpl.id)}
                   />
                   <span className="min-w-0">
-                    <span className="font-bold text-ink">{t.name}</span>
+                    <span className="font-bold text-ink">{tpl.name}</span>
                     <span className="block text-[11px] text-muted">
-                      {disabled ? 'Muat daftar aplikasi dulu (hubungkan ADB).' : t.hint}
+                      {disabled ? t('Muat daftar aplikasi dulu (hubungkan ADB).', 'Load your app list first (connect ADB).') : tpl.hint}
                     </span>
                   </span>
                 </label>
@@ -540,7 +543,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             onClick={() => void createProfile()}
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Simpan profil</span>
+            <span>{t('Simpan profil', 'Save profile')}</span>
           </DmButton>
         </div>
 
@@ -551,19 +554,19 @@ export const ControlTab: React.FC<ControlTabProps> = ({
           disabled={disabledUi}
           onClick={() => void createDefaults()}
         >
-          <span>Buat 3 profil bawaan + pasang ke tile</span>
+          <span>{t('Buat 3 profil bawaan + pasang ke tile', 'Create 3 built-in profiles and set tiles')}</span>
         </DmButton>
       </DmCard>
 
       {/* Aturan otomatis */}
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title={`Aturan otomatis (${rules.length})`}
-          subtitle="Kalau pemicunya cocok, Kakas terapkan profil, batalkan, atau jalankan skrip."
+          title={t(`Aturan otomatis (${rules.length})`, `Automation rules (${rules.length})`)}
+          subtitle={t('Kalau pemicunya cocok, Kakas terapkan profil, batalkan, atau jalankan skrip.', 'When a trigger matches, Kakas applies a profile, undoes it, or runs a script.')}
         />
 
         {rules.length === 0 ? (
-          <p className="text-xs text-muted">Belum ada aturan.</p>
+          <p className="text-xs text-muted">{t('Belum ada aturan.', 'No rules yet.')}</p>
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
@@ -576,7 +579,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                     </div>
                   </div>
                   <Switch
-                    label={`Aktifkan aturan ${r.name}`}
+                    label={t(`Aktifkan aturan ${r.name}`, `Turn on rule ${r.name}`)}
                     checked={r.enabled}
                     disabled={disabledUi}
                     onChange={(v) => void toggleRule(r, v)}
@@ -594,8 +597,8 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                       <div className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
                         <span>
-                          Berikutnya:{' '}
-                          {new Date(r.nextFireAt).toLocaleString('id-ID', {
+                          {t('Berikutnya:', 'Next:')}{' '}
+                          {new Date(r.nextFireAt).toLocaleString(LOKAL, {
                             weekday: 'short',
                             hour: '2-digit',
                             minute: '2-digit',
@@ -614,15 +617,15 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                     onClick={() => void runRule(r)}
                   >
                     <Play className="h-3 w-3" />
-                    <span>Jalankan sekarang</span>
+                    <span>{t('Jalankan sekarang', 'Run now')}</span>
                   </DmButton>
                   <DmButton
                     type="button"
                     size="sm"
                     variant="ghost"
-                    aria-label={`Hapus aturan ${r.name}`}
+                    aria-label={t(`Hapus aturan ${r.name}`, `Delete rule ${r.name}`)}
                     disabled={disabledUi}
-                    onClick={() => void act(() => KodokApi.deleteAutopilotRule(r.id), `Aturan "${r.name}" dihapus.`)}
+                    onClick={() => void act(() => KodokApi.deleteAutopilotRule(r.id), t(`Aturan "${r.name}" dihapus.`, `Rule "${r.name}" deleted.`))}
                   >
                     <Trash2 className="h-3 w-3" />
                   </DmButton>
@@ -633,17 +636,17 @@ export const ControlTab: React.FC<ControlTabProps> = ({
         )}
 
         <div className="space-y-2 rounded-2xl border border-line bg-well p-3">
-          <div className="text-xs font-bold text-ink">Tambah aturan</div>
+          <div className="text-xs font-bold text-ink">{t('Tambah aturan', 'Add a rule')}</div>
 
           <select
             value={trigType}
             onChange={(e) => setTrigType(e.target.value as AutopilotTrigger['type'])}
             className={INPUT_CLS}
-            aria-label="Jenis pemicu"
+            aria-label={t('Jenis pemicu', 'Trigger type')}
           >
-            <option value="time">Jam</option>
-            <option value="battery_below">Baterai</option>
-            <option value="charging">Pengisian daya</option>
+            <option value="time">{t('Jam', 'Time')}</option>
+            <option value="battery_below">{t('Baterai', 'Battery')}</option>
+            <option value="charging">{t('Status cas', 'Charging')}</option>
           </select>
 
           {trigType === 'time' && (
@@ -653,7 +656,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                 value={timeValue}
                 onChange={(e) => setTimeValue(e.target.value)}
                 className={INPUT_CLS}
-                aria-label="Jam"
+                aria-label={t('Jam', 'Time')}
               />
               <div className="flex flex-wrap gap-1">
                 {DAY_LABELS.map((label, i) => {
@@ -684,14 +687,14 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-muted">Nggak pilih hari = tiap hari.</p>
+              <p className="text-[11px] text-muted">{t('Nggak pilih hari = tiap hari.', 'No days picked means every day.')}</p>
             </div>
           )}
 
           {trigType === 'battery_below' && (
             <div className="flex items-center gap-2">
               <BatteryCharging className="h-4 w-4 shrink-0 text-warn-ink" />
-              <span className="text-xs text-ink-2">Baterai di bawah</span>
+              <span className="text-xs text-ink-2">{t('Baterai di bawah', 'Battery below')}</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -700,7 +703,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                 value={percent}
                 onChange={(e) => setPercent(e.target.value)}
                 className={cn(INPUT_CLS, 'w-20')}
-                aria-label="Persen baterai"
+                aria-label={t('Persen baterai', 'Battery percent')}
               />
               <span className="text-xs text-ink-2">%</span>
             </div>
@@ -711,10 +714,10 @@ export const ControlTab: React.FC<ControlTabProps> = ({
               value={chargeState}
               onChange={(e) => setChargeState(e.target.value as 'start' | 'stop')}
               className={INPUT_CLS}
-              aria-label="Status pengisian"
+              aria-label={t('Status cas', 'Charging state')}
             >
-              <option value="start">Saat mulai mengisi daya</option>
-              <option value="stop">Saat berhenti mengisi daya</option>
+              <option value="start">{t('Saat mulai dicas', 'When charging starts')}</option>
+              <option value="stop">{t('Saat berhenti dicas', 'When charging stops')}</option>
             </select>
           )}
 
@@ -723,19 +726,19 @@ export const ControlTab: React.FC<ControlTabProps> = ({
               value={actionType}
               onChange={(e) => setActionType(e.target.value as AutopilotAction['type'])}
               className={INPUT_CLS}
-              aria-label="Aksi"
+              aria-label={t('Aksi', 'Action')}
             >
-              <option value="apply_profile">Terapkan</option>
-              <option value="rollback_profile">Batalkan</option>
-              <option value="run_script">Jalankan skrip</option>
+              <option value="apply_profile">{t('Terapkan', 'Apply')}</option>
+              <option value="rollback_profile">{t('Batalkan', 'Undo')}</option>
+              <option value="run_script">{t('Jalankan skrip', 'Run script')}</option>
             </select>
             <select
               value={runsScript ? actionScriptId : actionProfileId}
               onChange={(e) => (runsScript ? setActionScriptId : setActionProfileId)(e.target.value)}
               className={cn(INPUT_CLS, 'min-w-0')}
-              aria-label={runsScript ? 'Skrip' : 'Profil'}
+              aria-label={runsScript ? t('Skrip', 'Script') : t('Profil', 'Profile')}
             >
-              <option value="">{runsScript ? 'Pilih skrip' : 'Pilih profil'}</option>
+              <option value="">{runsScript ? t('Pilih skrip', 'Pick a script') : t('Pilih profil', 'Pick a profile')}</option>
               {(runsScript ? scripts : profiles).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -745,21 +748,21 @@ export const ControlTab: React.FC<ControlTabProps> = ({
           </div>
           {runsScript && (
             <p className="text-[11px] text-muted">
-              Skrip otomatis nggak dicatat di Snapshot. Paling lama jalan 2 menit.
+              {t('Skrip otomatis nggak dicatat di Snapshot. Paling lama jalan 2 menit.', 'Automatic scripts aren’t recorded in Snapshot. They run for 2 minutes at most.')}
             </p>
           )}
           {runsScript && scripts.length === 0 && (
-            <p className="text-[11px] text-warn-ink">Buat skrip dulu di tab Terminal.</p>
+            <p className="text-[11px] text-warn-ink">{t('Buat skrip dulu di tab Terminal.', 'Create a script in the Terminal tab first.')}</p>
           )}
           {!runsScript && profiles.length === 0 && (
-            <p className="text-[11px] text-warn-ink">Buat profil dulu di bagian Profil tersimpan.</p>
+            <p className="text-[11px] text-warn-ink">{t('Buat profil dulu di bagian Profil tersimpan.', 'Create a profile in Saved profiles first.')}</p>
           )}
 
           <input
             value={ruleName}
             maxLength={MAX_NAME}
             onChange={(e) => setRuleName(e.target.value)}
-            placeholder="Nama aturan (opsional)"
+            placeholder={t('Nama aturan (opsional)', 'Rule name (optional)')}
             className={INPUT_CLS}
           />
           <DmButton
@@ -770,7 +773,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             onClick={() => void addRule()}
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Tambah aturan</span>
+            <span>{t('Tambah aturan', 'Add rule')}</span>
           </DmButton>
         </div>
       </DmCard>
@@ -778,38 +781,38 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       {/* Tile Quick Settings */}
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title="Tile Quick Settings"
-          subtitle="Pencet tile di panel notifikasi buat terapkan atau batalkan profil, atau jalankan skrip."
+          title={t('Tile Quick Settings', 'Quick Settings tiles')}
+          subtitle={t('Pencet tile di panel Quick Settings buat terapkan atau batalkan profil, atau jalankan skrip.', 'Tap a tile in Quick Settings to apply or undo a profile, or run a script.')}
         />
         <div className="space-y-2">
-          {(ap?.tiles ?? []).map((t) => (
-            <div key={t.slot} className="flex items-center gap-2">
+          {(ap?.tiles ?? []).map((tile) => (
+            <div key={tile.slot} className="flex items-center gap-2">
               <span className="w-14 shrink-0 text-[11px] font-bold text-muted">
-                Kakas {t.slot}
+                Kakas {tile.slot}
               </span>
               <select
-                value={t.scriptId ? `script:${t.scriptId}` : (t.profileId ?? '')}
+                value={tile.scriptId ? `script:${tile.scriptId}` : (tile.profileId ?? '')}
                 disabled={disabledUi}
                 onChange={(e) => {
                   const [jenis, scriptId] = e.target.value.split(':');
                   void act(() =>
                     jenis === 'script'
-                      ? KodokApi.setAutopilotTile(t.slot, null, scriptId)
-                      : KodokApi.setAutopilotTile(t.slot, jenis || null),
+                      ? KodokApi.setAutopilotTile(tile.slot, null, scriptId)
+                      : KodokApi.setAutopilotTile(tile.slot, jenis || null),
                   );
                 }}
                 className={cn(INPUT_CLS, 'min-w-0 flex-1')}
-                aria-label={`Isi tile Kakas ${t.slot}`}
+                aria-label={t(`Isi tile Kakas ${tile.slot}`, `Content of Kakas tile ${tile.slot}`)}
               >
-                <option value="">(kosong)</option>
-                <optgroup label="Profil">
+                <option value="">{t('(kosong)', '(empty)')}</option>
+                <optgroup label={t('Profil', 'Profiles')}>
                   {profiles.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Skrip">
+                <optgroup label={t('Skrip', 'Scripts')}>
                   {scripts.map((s) => (
                     <option key={s.id} value={`script:${s.id}`}>
                       {s.name}
@@ -817,13 +820,13 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                   ))}
                 </optgroup>
               </select>
-              {t.profileId && <DmBadge tone={t.active ? 'ok' : 'neutral'}>{t.active ? 'Aktif' : 'Mati'}</DmBadge>}
-              {t.scriptId && <DmBadge tone="neutral">Skrip</DmBadge>}
+              {tile.profileId && <DmBadge tone={tile.active ? 'ok' : 'neutral'}>{tile.active ? t('Aktif', 'On') : t('Mati', 'Off')}</DmBadge>}
+              {tile.scriptId && <DmBadge tone="neutral">{t('Skrip', 'Script')}</DmBadge>}
             </div>
           ))}
         </div>
         <p className="text-xs leading-relaxed text-muted">
-          Tambah tile &apos;Kakas 1–3&apos; lewat ikon pensil di panel Quick Settings.
+          {t('Tambah tile \'Kakas 1–3\' lewat ikon pensil di panel Quick Settings.', 'Add the ‘Kakas 1–3’ tiles with the pencil icon in Quick Settings.')}
         </p>
       </DmCard>
 
@@ -837,8 +840,8 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       {/* Firewall & baterai per aplikasi */}
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title="Firewall & baterai per aplikasi"
-          subtitle="Matikan internet satu app, atau bebaskan app dari hemat baterai (Doze)."
+          title={t('Firewall & baterai per aplikasi', 'Per-app firewall and battery')}
+          subtitle={t('Matikan internet satu app, atau bebaskan app dari hemat baterai (Doze).', 'Turn off internet for one app, or free an app from battery saving (Doze).')}
         />
 
         {fw ? (
@@ -853,13 +856,13 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             {fw.label}
             {fw.backend === 'chain3' && ap && !ap.serviceRunning && (
               <div className="mt-1 text-muted">
-                Blokir dipasang lagi saat Kakas nyambung setelah restart.
+                {t('Blokir dipasang lagi saat Kakas nyambung setelah restart.', 'Blocks are applied again when Kakas reconnects after a restart.')}
               </div>
             )}
           </div>
         ) : (
           <p className="text-xs text-muted">
-            {adbReady ? 'Memuat status firewall...' : 'Status firewall muncul setelah ADB terhubung.'}
+            {adbReady ? t('Memuat status firewall...', 'Loading firewall status...') : t('Status firewall muncul setelah ADB terhubung.', 'Firewall status shows up once ADB is connected.')}
           </p>
         )}
 
@@ -868,13 +871,13 @@ export const ControlTab: React.FC<ControlTabProps> = ({
           <input
             value={appSearch}
             onChange={(e) => setAppSearch(e.target.value)}
-            placeholder="Cari aplikasi..."
+            placeholder={t('Cari aplikasi...', 'Search apps...')}
             className={cn(INPUT_CLS, 'pl-8')}
           />
         </div>
 
         {!inventory ? (
-          <p className="text-xs text-muted">Daftar aplikasi belum dimuat.</p>
+          <p className="text-xs text-muted">{t('Daftar aplikasi belum dimuat.', 'App list not loaded yet.')}</p>
         ) : (
           <div className="max-h-96 space-y-1.5 overflow-y-auto pr-1">
             {visibleApps.slice(0, MAX_APP_ROWS).map((app) => {
@@ -902,12 +905,12 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                       <code className="truncate text-[10px] text-muted">
                         {app.packageName}
                       </code>
-                      {blocked && <DmBadge tone="red">Diblokir</DmBadge>}
-                      {unrestricted && <DmBadge tone="lime">Tanpa batas</DmBadge>}
+                      {blocked && <DmBadge tone="red">{t('Diblokir', 'Blocked')}</DmBadge>}
+                      {unrestricted && <DmBadge tone="lime">{t('Tanpa batas', 'Unrestricted')}</DmBadge>}
                     </div>
                   </div>
                   <Switch
-                    label={`Internet ${app.label}`}
+                    label={t(`Internet ${app.label}`, `Internet for ${app.label}`)}
                     checked={!blocked}
                     disabled={
                       disabledUi || !fwUsable || fwBusyPkg !== null || (app.isProtected && !blocked)
@@ -918,18 +921,18 @@ export const ControlTab: React.FC<ControlTabProps> = ({
               );
             })}
             {visibleApps.length > MAX_APP_ROWS && (
-              <p className="py-1 text-center text-[11px] text-muted">
-                Tampil {MAX_APP_ROWS} dari {visibleApps.length}. Ketik buat cari.
-              </p>
+              <p className="py-1 text-center text-[11px] text-muted">{t(<>
+                Menampilkan {MAX_APP_ROWS} dari {visibleApps.length}. Ketik buat cari.
+              </>, <>Showing {MAX_APP_ROWS} of {visibleApps.length}. Type to search.</>)}</p>
             )}
             {visibleApps.length === 0 && (
-              <p className="py-1 text-center text-xs text-muted">Nggak ada aplikasi cocok.</p>
+              <p className="py-1 text-center text-xs text-muted">{t('Nggak ada aplikasi yang cocok.', 'No matching apps.')}</p>
             )}
           </div>
         )}
         <p className="flex items-start gap-1.5 text-[11px] text-muted">
           <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" />
-          <span>Saklar nyala = internet boleh. Pencet baris buat atur mode baterai app.</span>
+          <span>{t('Saklar nyala = internet diizinkan. Pencet barisnya buat atur mode baterai app.', 'Switch on = internet allowed. Tap a row to set the app’s battery mode.')}</span>
         </p>
       </DmCard>
     </div>

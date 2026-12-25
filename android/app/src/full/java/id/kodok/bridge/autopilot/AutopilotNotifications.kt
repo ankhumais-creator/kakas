@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import id.kodok.bridge.MainActivity
 import id.kodok.bridge.R
+import id.kodok.bridge.t
 
 object AutopilotNotifications {
     const val CHANNEL_SERVICE = "kodok_autopilot_service"
@@ -18,13 +19,13 @@ object AutopilotNotifications {
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_SERVICE, "Autopilot Kakas", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "Layanan latar belakang buat aturan otomatis dan firewall"
+            NotificationChannel(CHANNEL_SERVICE, t("Autopilot Kakas", "Kakas Autopilot"), NotificationManager.IMPORTANCE_MIN).apply {
+                description = t("Layanan latar belakang buat aturan otomatis dan firewall", "Background service for automatic rules and the firewall")
             },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_RESULT, "Hasil Autopilot", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Hasil aturan otomatis dan tile Quick Settings"
+            NotificationChannel(CHANNEL_RESULT, t("Hasil Autopilot", "Autopilot results"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = t("Hasil aturan otomatis dan tile panel cepat", "Results from automatic rules and Quick Settings tiles")
             },
         )
     }
@@ -39,7 +40,13 @@ object AutopilotNotifications {
     fun buildServiceNotification(context: Context, ruleCount: Int) =
         NotificationCompat.Builder(context, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_tile_kakas)
-            .setContentTitle(if (ruleCount > 0) "Autopilot aktif · $ruleCount aturan" else "Menunggu ADB tersambung")
+            .setContentTitle(
+                if (ruleCount > 0) {
+                    t("Autopilot aktif · $ruleCount aturan", "Autopilot on · $ruleCount ${if (ruleCount == 1) "rule" else "rules"}")
+                } else {
+                    t("Menunggu ADB tersambung", "Waiting for ADB")
+                },
+            )
             .setContentIntent(openApp(context))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)

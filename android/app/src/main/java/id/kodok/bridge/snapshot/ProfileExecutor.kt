@@ -9,6 +9,7 @@ import id.kodok.bridge.firewall.FirewallBackend
 import id.kodok.bridge.firewall.FirewallManager
 import id.kodok.bridge.safety.ProfileOp
 import id.kodok.bridge.safety.SafetyGuard
+import id.kodok.bridge.t
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -74,7 +75,7 @@ class ProfileExecutor(
         for (op in operations) {
             val check = SafetyGuard.validate(op, dynamicProtectedPackages)
             if (!check.allowed) {
-                throw IllegalArgumentException(check.reason ?: "Operasi ditolak SafetyGuard")
+                throw IllegalArgumentException(check.reason ?: t("Operasi ditolak SafetyGuard", "SafetyGuard blocked this action"))
             }
             validated.add(op)
         }
@@ -412,9 +413,9 @@ class ProfileExecutor(
     ): RollbackSummary = executionMutex.withLock {
         verifySession()
         val targetId = snapshotId ?: store.getActiveSnapshotId()
-            ?: throw IllegalStateException("Nggak ada snapshot aktif buat dipulihkan.")
+            ?: throw IllegalStateException(t("Nggak ada snapshot aktif buat dipulihkan.", "No active snapshot to restore."))
         val snapshot = store.load(targetId)
-            ?: throw IllegalStateException("File snapshot $targetId nggak ketemu.")
+            ?: throw IllegalStateException(t("File snapshot $targetId nggak ketemu.", "Snapshot file $targetId not found."))
 
         val results = mutableListOf<OpExecutionResult>()
         var restored = 0
@@ -535,7 +536,7 @@ class ProfileExecutor(
                 OpExecutionResult(
                     index = index++,
                     type = "restore_firewall",
-                    target = "${fw.packageName} -> ${if (fw.wasBlocked) "diblokir" else "terbuka"}",
+                    target = "${fw.packageName} -> ${if (fw.wasBlocked) t("diblokir", "blocked") else t("terbuka", "open")}",
                     success = fr.ok,
                     error = fr.error,
                     miuiSecurityBlocked = fr.miuiSecurityBlocked,
@@ -554,7 +555,7 @@ class ProfileExecutor(
                 OpExecutionResult(
                     index = index++,
                     type = "restore_doze",
-                    target = "${dz.packageName} -> ${if (dz.wasExempt) "tanpa batas" else "dioptimalkan"}",
+                    target = "${dz.packageName} -> ${if (dz.wasExempt) t("tanpa batas", "unrestricted") else t("dioptimalkan", "optimized")}",
                     success = ok,
                     error = if (ok) null else res.exceptionOrNull()?.message ?: rObj?.stdout,
                     miuiSecurityBlocked = rObj?.miuiSecurityBlocked == true,
@@ -657,7 +658,7 @@ class ProfileExecutor(
             is ProfileOp.ForceStop -> "am force-stop ${op.packageName}"
             is ProfileOp.SetDozeWhitelist -> DozeLogic.whitelistCommand(op.packageName, op.exempt)
             is ProfileOp.SetNetworkBlocked ->
-                throw IllegalStateException("set_network_blocked ditangani FirewallManager")
+                throw IllegalStateException(t("set_network_blocked ditangani FirewallManager", "set_network_blocked is handled by FirewallManager"))
         }
     }
 
@@ -690,9 +691,9 @@ class ProfileExecutor(
         is ProfileOp.SetStayOn -> "stayon=${op.mode}"
         is ProfileOp.ForceStop -> "force-stop ${op.packageName}"
         is ProfileOp.SetNetworkBlocked ->
-            "${op.packageName} internet ${if (op.blocked) "diblokir" else "dibuka"}"
+            "${op.packageName} internet ${if (op.blocked) t("diblokir", "blocked") else t("dibuka", "unblocked")}"
         is ProfileOp.SetDozeWhitelist ->
-            "${op.packageName} ${if (op.exempt) "tanpa batas baterai" else "baterai dioptimalkan"}"
+            "${op.packageName} ${if (op.exempt) t("tanpa batas baterai", "unrestricted battery") else t("baterai dioptimalkan", "optimized battery")}"
     }
 
     fun toJson(results: List<OpExecutionResult>): JSONArray {
@@ -801,7 +802,10 @@ class ProfileExecutor(
                             return PackageMutationOutcome(
                                 success = true,
                                 fallbackAction = "disabled",
-                                note = "Android 17 membatasi uninstall aplikasi sistem tanpa root; otomatis dibekukan (disable-user).",
+                                note = t(
+                                    "Android 17 membatasi uninstall aplikasi sistem tanpa root; otomatis dibekukan (disable-user).",
+                                    "Android 17 limits uninstalling system apps without root, so it was frozen instead (disable-user).",
+                                ),
                                 snapshotRestoreAction = if (wasAlreadyDisabled) "none" else "enable",
                                 snapshotWasEnabled = !wasAlreadyDisabled,
                             )
@@ -818,7 +822,10 @@ class ProfileExecutor(
                                 return PackageMutationOutcome(
                                     success = true,
                                     fallbackAction = "suspended",
-                                    note = "Android 17 & ROM membatasi uninstall/disable aplikasi sistem tanpa root; otomatis dibekukan (suspend).",
+                                    note = t(
+                                        "Android 17 & ROM membatasi uninstall/disable aplikasi sistem tanpa root; otomatis dibekukan (suspend).",
+                                        "Android 17 and the ROM limit uninstalling or disabling system apps without root, so it was frozen instead (suspend).",
+                                    ),
                                     snapshotRestoreAction = "unsuspend",
                                     snapshotWasEnabled = true,
                                 )
@@ -826,14 +833,20 @@ class ProfileExecutor(
                             val blocked = (disObj?.miuiSecurityBlocked == true) || (susObj?.miuiSecurityBlocked == true)
                             return PackageMutationOutcome(
                                 success = false,
-                                error = "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga menolak pembekuan otomatis buat paket ini.",
+                                error = t(
+                                    "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga nggak ngizinin paket ini dibekukan.",
+                                    "Android 17 limits uninstalling system apps without root, and the ROM also refused to freeze this package.",
+                                ),
                                 miuiSecurityBlocked = blocked,
                             )
                         }
 
                         return PackageMutationOutcome(
                             success = false,
-                            error = "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga menolak pembekuan otomatis buat paket ini.",
+                            error = t(
+                                    "Android 17 membatasi uninstall aplikasi sistem tanpa root, dan ROM juga nggak ngizinin paket ini dibekukan.",
+                                    "Android 17 limits uninstalling system apps without root, and the ROM also refused to freeze this package.",
+                                ),
                             miuiSecurityBlocked = true,
                         )
                     }
@@ -869,7 +882,10 @@ class ProfileExecutor(
                             return PackageMutationOutcome(
                                 success = true,
                                 fallbackAction = "suspended",
-                                note = "ROM memblokir disable aplikasi sistem; otomatis dibekukan (suspend).",
+                                note = t(
+                                    "ROM memblokir disable aplikasi sistem; otomatis dibekukan (suspend).",
+                                    "The ROM blocks disabling system apps, so it was frozen instead (suspend).",
+                                ),
                                 snapshotRestoreAction = "unsuspend",
                                 snapshotWasEnabled = true,
                             )
@@ -890,7 +906,9 @@ class ProfileExecutor(
                     )
                 }
 
-                else -> throw IllegalArgumentException("Operasi paket nggak didukung oleh fallback: $op")
+                else -> throw IllegalArgumentException(
+                    t("Operasi paket ini nggak bisa lewat fallback: $op", "The fallback can't handle this package action: $op"),
+                )
             }
         }
 

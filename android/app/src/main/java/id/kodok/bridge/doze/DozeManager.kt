@@ -2,6 +2,7 @@ package id.kodok.bridge.doze
 
 import id.kodok.bridge.adb.KodokAdbManager
 import id.kodok.bridge.safety.SafetyGuard
+import id.kodok.bridge.t
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -57,7 +58,7 @@ object DozeLogic {
     fun parseBucketCode(output: String): Int? = Regex("""-?\d+""").find(output.trim())?.value?.toIntOrNull()
 
     fun whitelistCommand(pkg: String, exempt: Boolean): String {
-        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
+        require(SafetyGuard.isValidPackageName(pkg)) { t("Nama paket nggak valid: $pkg", "Invalid package name: $pkg") }
         return "cmd deviceidle whitelist ${if (exempt) "+" else "-"}$pkg"
     }
 }
@@ -78,7 +79,7 @@ class DozeManager(private val adb: KodokAdbManager) {
     }
 
     suspend fun appStateJson(pkg: String): JSONObject {
-        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
+        require(SafetyGuard.isValidPackageName(pkg)) { t("Nama paket nggak valid: $pkg", "Invalid package name: $pkg") }
         val w = whitelist()
         val exempt = pkg in w.user || pkg in w.system
         val runAny = runCatching {

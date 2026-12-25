@@ -1,5 +1,6 @@
 import type { RpcEvent, TerminalOutputEvent } from '@shared/rpc';
 import { KodokApi, getKodokTransport, getRpcTarget } from '../bridge/transport';
+import { t } from './bahasa';
 
 const MAKS_BARIS = 4000;
 const MAKS_KELUARAN = 100_000;
@@ -8,10 +9,10 @@ const MAKS_RIWAYAT = 100;
 const TUNGGU_PENANDA_MS = 10_000;
 const KUNCI_RIWAYAT = 'kakas_terminal_riwayat';
 
-const PESAN_PANJANG = 'Kepanjangan. Maksimal 4000 karakter per baris.';
-const PESAN_DIAM = 'Terminal nggak nyahut. Cek sambungan ADB, lalu coba lagi.';
-const PESAN_TUTUP = 'Sesi terminal sudah tutup.';
-const PESAN_MASIH_JALAN = 'Masih ada yang jalan. Pencet Stop dulu.';
+const PESAN_PANJANG = t('Kepanjangan. Maksimal 4000 karakter per baris.', 'Too long. 4000 characters per line max.');
+const PESAN_DIAM = t('Terminal nggak nyahut. Cek sambungan ADB, lalu coba lagi.', 'The terminal isn’t answering. Check the ADB connection, then try again.');
+const PESAN_TUTUP = t('Sesi terminal sudah ditutup.', 'The terminal session is closed.');
+const PESAN_MASIH_JALAN = t('Masih ada yang jalan. Pencet Stop dulu.', 'Something is still running. Tap Stop first.');
 /** Native mengirim calon Tab paling banyak segini; kalau penuh, daftarnya mungkin terpotong. */
 export const MAKS_CALON = 50;
 
@@ -419,7 +420,7 @@ export class SesiTerminal {
     if (this.sedangJalan()) throw new Error(PESAN_MASIH_JALAN);
     cekPanjang(perintah);
     const sesi = await this.pastikan(ukurCols);
-    const blok = { ...this.blokBaru(`Skrip: ${nama}`), cwd: '' };
+    const blok = { ...this.blokBaru(t(`Skrip: ${nama}`, `Script: ${nama}`)), cwd: '' };
     await this.mulai(sesi, blok, `{\n${perintah}\n}\n`, ukurCols);
   }
 

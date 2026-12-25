@@ -9,7 +9,9 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
+import id.kodok.bridge.Bahasa
 import id.kodok.bridge.BuildConfig
+import id.kodok.bridge.KodokApp
 import id.kodok.bridge.akses.AksesManager
 import id.kodok.bridge.adb.AdbPairingService
 import id.kodok.bridge.adb.KodokAdbManager
@@ -22,6 +24,7 @@ import id.kodok.bridge.snapshot.ProfileExecutor
 import id.kodok.bridge.snapshot.ProfileSnapshot
 import id.kodok.bridge.snapshot.SettingSnapshotEntry
 import id.kodok.bridge.snapshot.SnapshotStore
+import id.kodok.bridge.t
 import id.kodok.bridge.terminal.TerminalLogic
 import id.kodok.bridge.terminal.TerminalSession
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +64,8 @@ class KodokRpcRouter(
         /** Job revert tampilan sementara per target (`local` / `remote:<serial>`), dijaga [wmLock]. */
         private val wmRevertJobs = HashMap<String, Job>()
 
-        private const val MSG_LOCAL_ONLY = "Fitur ini cuma buat HP ini (bukan HP lain)."
+        private val MSG_LOCAL_ONLY
+            get() = t("Fitur ini cuma buat HP ini (bukan HP lain).", "This only works on this phone, not the other one.")
     }
 
     /** Paling banyak satu sesi terminal aktif, dijaga [terminalLock]. */
@@ -139,13 +143,17 @@ class KodokRpcRouter(
             put(MediaStore.Downloads.MIME_TYPE, "text/plain")
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("Nggak bisa bikin berkas di Download. Cek sisa penyimpanan.")
+            ?: throw IllegalStateException(
+                t("Nggak bisa bikin file di Download. Cek sisa penyimpanan.", "Couldn't create a file in Downloads. Check free storage."),
+            )
         val written = runCatching {
             resolver.openOutputStream(uri)!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
         }
         if (written.isFailure) {
             runCatching { resolver.delete(uri, null, null) }
-            throw IllegalStateException("Gagal menyimpan. Cek sisa penyimpanan, lalu coba lagi.")
+            throw IllegalStateException(
+                t("Gagal menyimpan. Cek sisa penyimpanan, lalu coba lagi.", "Couldn't save. Check free storage, then try again."),
+            )
         }
         // Nama bisa diubah sistem kalau sudah ada yang sama.
         val saved = resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use {
@@ -155,13 +163,13 @@ class KodokRpcRouter(
     }
 
     private fun aksesOrThrow(): AksesManager =
-        akses ?: throw IllegalStateException("Akses aplikasi nggak tersedia.")
+        akses ?: throw IllegalStateException(t("Akses aplikasi nggak bisa dipakai.", "App access isn't available."))
 
     private fun installerOrThrow(): InstallerController =
-        installer ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
+        installer ?: throw IllegalArgumentException(t("Fitur ini nggak bisa dipakai.", "This feature isn't available."))
 
     private fun pro(): ProFeaturesController =
-        proFeatures ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
+        proFeatures ?: throw IllegalArgumentException(t("Fitur ini nggak bisa dipakai.", "This feature isn't available."))
 
     /** Sasaran satu panggilan RPC: HP ini (lokal) atau HP lain yang sedang tersambung. */
     private inner class Target(
@@ -195,7 +203,7 @@ class KodokRpcRouter(
     private fun resolveTarget(params: JSONObject, requireConnected: Boolean = true): Target {
         val raw = targetParam(params)
         if (raw == "local") return localTarget()
-        val rt = remoteTargets ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
+        val rt = remoteTargets ?: throw IllegalArgumentException(t("Fitur ini nggak bisa dipakai.", "This feature isn't available."))
         val b = rt.bundleFor(raw, requireConnected)
         val epoch = rt.currentSessionEpoch(b.serial)
         if (requireConnected && epoch == null) {
@@ -288,6 +296,13 @@ class KodokRpcRouter(
             // Status HP lain boleh dibaca walau terputus (state "disconnected"); target yang tak cocok tetap ditolak.
             "bridge.status" -> buildStatusJson(resolveTarget(params, requireConnected = false).remote)
 
+            "app.setBahasa" -> {
+                Bahasa.simpan(context, params.optString("pilihan"))
+                KodokApp.createNotificationChannels(context)
+                emitEvent("bahasa.changed", JSONObject().put("bahasa", Bahasa.kode))
+                JSONObject().put("bahasa", Bahasa.kode)
+            }
+
             "adb.startPairing" -> {
                 requireLocalTarget(params)
                 onRequestStartPairingService()
@@ -305,8 +320,8 @@ class KodokRpcRouter(
                 val host = params.optString("host", "127.0.0.1").ifBlank { "127.0.0.1" }
                 val port = params.optInt("port", -1)
                 val code = PairingLogic.sanitizePairingCode(params.optString("code", ""))
-                require(port in 1..65535) { "Port pairing nggak valid" }
-                require(code.length == 6) { "Kode pairing harus 6 digit" }
+                require(port in 1..65535) { t("Port pairing nggak valid", "Invalid pairing port") }
+                require(code.length == 6) { t("Kode pairing harus 6 digit", "The pairing code must be 6 digits") }
                 adb.pairDevice(
                     host,
                     port,
@@ -331,7 +346,7 @@ class KodokRpcRouter(
                 requireLocalTarget(params)
                 val host = params.optString("host", "127.0.0.1").ifBlank { "127.0.0.1" }
                 val port = params.optInt("port", -1)
-                require(port in 1..65535) { "Port nggak valid" }
+                require(port in 1..65535) { t("Port nggak valid", "Invalid port") }
                 adb.connectManual(host, port).getOrThrow()
                 emitEvent("adb.stateChanged", buildStatusJson())
                 JSONObject().put("connected", true)
@@ -368,7 +383,7 @@ class KodokRpcRouter(
 
             "diag.gfxinfo" -> {
                 val pkg = params.optString("packageName", "").trim()
-                require(pkg.isNotEmpty()) { "packageName wajib diisi" }
+                require(pkg.isNotEmpty()) { t("packageName wajib diisi", "packageName is missing") }
                 resolveTarget(params).inventory.collectGfxInfo(pkg)
             }
 
@@ -390,25 +405,25 @@ class KodokRpcRouter(
                 val height = if (params.isNull("height")) null else params.optInt("height", 0).takeIf { it > 0 }
                 val density = if (params.isNull("density")) null else params.optInt("density", 0).takeIf { it > 0 }
                 val revertSec = params.optInt("revertSec", 15).coerceIn(5, 60)
-                require(width != null || density != null) { "Isi resolusi atau DPI dulu" }
+                require(width != null || density != null) { t("Isi resolusi atau DPI dulu", "Enter a resolution or DPI first") }
                 val cmds = mutableListOf<String>()
                 val resetCmds = mutableListOf<String>()
                 if (width != null || height != null) {
                     val w = width ?: 0
                     val h = height ?: 0
-                    require(SafetyGuard.isValidDisplayDimension(w, h)) { "Resolusi nggak valid (360..4096)" }
+                    require(SafetyGuard.isValidDisplayDimension(w, h)) { t("Resolusi nggak valid (360..4096)", "Invalid resolution (360..4096)") }
                     cmds.add("wm size ${w}x${h}")
                     resetCmds.add("wm size reset")
                 }
                 if (density != null) {
-                    require(SafetyGuard.isValidDensity(density)) { "DPI nggak valid (120..720)" }
+                    require(SafetyGuard.isValidDensity(density)) { t("DPI nggak valid (120..720)", "Invalid DPI (120..720)") }
                     cmds.add("wm density $density")
                     resetCmds.add("wm density reset")
                 }
                 cancelRevertJob(t.id)
                 val res = t.adb.exec(cmds.joinToString(" && "))
                 if (res.exitCode != 0 || res.miuiSecurityBlocked) {
-                    throw IllegalArgumentException("Gagal menerapkan wm: ${res.stdout}")
+                    throw IllegalArgumentException(t("Gagal menerapkan wm: ${res.stdout}", "Couldn't apply wm: ${res.stdout}"))
                 }
                 val revertScript = resetCmds.joinToString("; ")
                 val targetAdb = t.adb
@@ -440,26 +455,26 @@ class KodokRpcRouter(
                 cancelRevertJob(t.id)
                 val res = t.adb.exec("wm size reset; wm density reset")
                 if (res.exitCode != 0 || res.miuiSecurityBlocked) {
-                    throw IllegalArgumentException("Gagal mereset tampilan: ${res.stdout}")
+                    throw IllegalArgumentException(t("Gagal mereset tampilan: ${res.stdout}", "Couldn't reset the display: ${res.stdout}"))
                 }
                 t.inventory.collectDisplayMetrics()
             }
 
             "app.extractApk" -> {
                 val pkg = params.optString("packageName", "").trim()
-                require(pkg.isNotEmpty()) { "packageName wajib diisi" }
+                require(pkg.isNotEmpty()) { t("packageName wajib diisi", "packageName is missing") }
                 resolveTarget(params).inventory.extractApk(pkg)
             }
 
             "app.forceStop" -> {
                 val pkg = params.optString("packageName", "").trim()
-                require(pkg.isNotEmpty()) { "packageName wajib diisi" }
+                require(pkg.isNotEmpty()) { t("packageName wajib diisi", "packageName is missing") }
                 resolveTarget(params).inventory.forceStopPackage(pkg)
             }
 
             "app.openDetails" -> {
                 val pkg = params.optString("packageName", "").trim()
-                require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
+                require(SafetyGuard.isValidPackageName(pkg)) { t("Nama paket nggak valid: $pkg", "Invalid package name: $pkg") }
                 val t = resolveTarget(params)
                 // HP lain: SELALU lewat adb HP itu (jangan buka layar Pengaturan HP ini).
                 val launchedLocally = if (t.isRemote) {
@@ -477,7 +492,7 @@ class KodokRpcRouter(
                         timeoutMs = 8_000L,
                         detectMiuiBlock = false,
                     )
-                    require(res.exitCode == 0) { "Gagal membuka Info Aplikasi: ${res.stdout}" }
+                    require(res.exitCode == 0) { t("Gagal membuka Info Aplikasi: ${res.stdout}", "Couldn't open App info: ${res.stdout}") }
                 }
                 JSONObject().apply {
                     put("opened", true)
@@ -487,7 +502,7 @@ class KodokRpcRouter(
 
             "app.inspect" -> {
                 val pkg = params.optString("packageName", "").trim()
-                require(pkg.isNotEmpty()) { "packageName wajib diisi" }
+                require(pkg.isNotEmpty()) { t("packageName wajib diisi", "packageName is missing") }
                 resolveTarget(params).inventory.inspectPackage(pkg)
             }
 
@@ -517,7 +532,7 @@ class KodokRpcRouter(
 
             "autopilot.saveProfile" -> {
                 val c = pro()
-                c.saveProfile(params.optJSONObject("profile") ?: throw IllegalArgumentException("Profil wajib diisi"))
+                c.saveProfile(params.optJSONObject("profile") ?: throw IllegalArgumentException(t("Profil wajib diisi", "The profile is missing")))
             }
 
             "autopilot.deleteProfile" -> {
@@ -527,7 +542,7 @@ class KodokRpcRouter(
 
             "autopilot.saveRule" -> {
                 val c = pro()
-                c.saveRule(params.optJSONObject("rule") ?: throw IllegalArgumentException("Aturan wajib diisi"))
+                c.saveRule(params.optJSONObject("rule") ?: throw IllegalArgumentException(t("Aturan wajib diisi", "The rule is missing")))
             }
 
             "autopilot.deleteRule" -> {
@@ -537,7 +552,7 @@ class KodokRpcRouter(
 
             "autopilot.saveScript" -> {
                 val c = pro()
-                c.saveScript(params.optJSONObject("script") ?: throw IllegalArgumentException("Skrip wajib diisi"))
+                c.saveScript(params.optJSONObject("script") ?: throw IllegalArgumentException(t("Skrip wajib diisi", "The script is missing")))
             }
 
             "autopilot.deleteScript" -> {
@@ -587,7 +602,7 @@ class KodokRpcRouter(
 
             "installer.remove" -> {
                 val stageId = params.optString("stageId", "").trim()
-                require(stageId.isNotEmpty()) { "stageId kosong" }
+                require(stageId.isNotEmpty()) { t("stageId kosong", "stageId is empty") }
                 installerOrThrow().remove(stageId)
             }
 
@@ -612,24 +627,24 @@ class KodokRpcRouter(
             "doze.appState" -> {
                 val c = pro()
                 val pkg = params.optString("packageName", "").trim()
-                require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
+                require(SafetyGuard.isValidPackageName(pkg)) { t("Nama paket nggak valid: $pkg", "Invalid package name: $pkg") }
                 c.dozeAppState(pkg)
             }
 
             "profile.apply" -> {
                 val t = resolveTarget(params)
                 val profileId = params.optString("profileId", "custom")
-                val profileName = params.optString("profileName", "Mode Fokus")
+                val profileName = params.optString("profileName", t("Mode Fokus", "Focus mode"))
                 val opsArray = params.optJSONArray("operations") ?: JSONArray()
                 val ops = buildList {
                     for (i in 0 until opsArray.length()) {
                         val parsed = SafetyGuard.parseOperation(opsArray.getJSONObject(i))
-                            ?: throw IllegalArgumentException("Operasi ke-$i nggak dikenali")
+                            ?: throw IllegalArgumentException(t("Operasi ke-$i nggak dikenali", "Unknown operation #$i"))
                         add(parsed)
                     }
                 }
                 if (proFeatures == null && ops.any { it is ProfileOp.SetNetworkBlocked || it is ProfileOp.SetDozeWhitelist }) {
-                    throw IllegalArgumentException("Fitur ini nggak tersedia.")
+                    throw IllegalArgumentException(t("Fitur ini nggak bisa dipakai.", "This feature isn't available."))
                 }
                 if (t.isRemote && ops.any { it is ProfileOp.SetNetworkBlocked || it is ProfileOp.SetDozeWhitelist }) {
                     throw IllegalArgumentException(MSG_LOCAL_ONLY)
@@ -768,12 +783,12 @@ class KodokRpcRouter(
                 JSONObject().put("closed", true)
             }
 
-            else -> throw IllegalArgumentException("Method RPC nggak dikenal: $method")
+            else -> throw IllegalArgumentException(t("Method RPC nggak dikenal: $method", "Unknown RPC method: $method"))
         }
     }
 
     private suspend fun dispatchTarget(method: String, params: JSONObject): JSONObject {
-        val rt = remoteTargets ?: throw IllegalArgumentException("Fitur ini nggak tersedia.")
+        val rt = remoteTargets ?: throw IllegalArgumentException(t("Fitur ini nggak bisa dipakai.", "This feature isn't available."))
         return when (method) {
             "target.list" -> rt.list()
 
@@ -799,7 +814,7 @@ class KodokRpcRouter(
 
             "target.reconnect" -> {
                 val serial = params.optString("serial", "").trim()
-                require(serial.isNotEmpty()) { "serial wajib diisi" }
+                require(serial.isNotEmpty()) { t("serial wajib diisi", "serial is missing") }
                 rt.reconnect(serial)
             }
 
@@ -807,11 +822,11 @@ class KodokRpcRouter(
 
             "target.forget" -> {
                 val serial = params.optString("serial", "").trim()
-                require(serial.isNotEmpty()) { "serial wajib diisi" }
+                require(serial.isNotEmpty()) { t("serial wajib diisi", "serial is missing") }
                 rt.forget(serial)
             }
 
-            else -> throw IllegalArgumentException("Method RPC nggak dikenal: $method")
+            else -> throw IllegalArgumentException(t("Method RPC nggak dikenal: $method", "Unknown RPC method: $method"))
         }
     }
 

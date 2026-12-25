@@ -4,6 +4,7 @@ import { KodokApi, getKodokTransport } from '../bridge/transport';
 import { AppIcon } from './AppIcon';
 import { DmButton, DmCard, DmSectionHeader } from './ui/Primitives';
 import { Switch } from './ui/Switch';
+import { t } from '../logic/bahasa';
 
 interface AksesAplikasiProps {
   adbReady: boolean;
@@ -55,15 +56,15 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
   return (
     <DmCard className="space-y-3">
       <DmSectionHeader
-        title="Akses aplikasi"
-        subtitle="Aplikasi yang mendukung Shizuku bisa pakai akses ADB lewat Kakas. Tiap aplikasi harus kamu izinkan dulu."
+        title={t('Akses aplikasi', 'App access')}
+        subtitle={t('Aplikasi yang bisa pakai Shizuku dapat akses ADB lewat Kakas. Tiap aplikasi harus kamu izinkan dulu.', 'Apps that support Shizuku can get ADB access through Kakas. You have to allow each app first.')}
         right={
           <Switch
-            label="Akses aplikasi"
+            label={t('Akses aplikasi', 'App access')}
             checked={nyala}
             disabled={mati || !akses || (!nyala && !adbReady)}
             onChange={(v) =>
-              void jalankan(() => KodokApi.aksesSetEnabled(v), v ? 'Akses aplikasi nyala.' : 'Akses aplikasi mati.')
+              void jalankan(() => KodokApi.aksesSetEnabled(v), v ? t('Akses aplikasi nyala.', 'App access is on.') : t('Akses aplikasi mati.', 'App access is off.'))
             }
           />
         }
@@ -71,22 +72,22 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
 
       {!nyala && (
         <p className="text-xs leading-relaxed text-muted">
-          Nggak semua aplikasi cocok. Yang cuma mau aplikasi Shizuku asli tetap nolak.
+          {t('Nggak semua aplikasi cocok. Yang cuma mau aplikasi Shizuku asli tetap nolak.', 'Not every app works. Ones that only accept the real Shizuku app will still refuse.')}
         </p>
       )}
 
       {nyala && !jalan && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-warn/60 bg-warn-tint p-2.5 text-xs text-warn-ink">
-          <span>{adbReady ? 'Layanannya lagi mati.' : 'Layanannya lagi mati. Hubungkan ADB dulu.'}</span>
+          <span>{adbReady ? t('Layanannya lagi mati.', 'The service is off.') : t('Layanannya lagi mati. Hubungkan ADB dulu.', 'The service is off. Connect ADB first.')}</span>
           {adbReady && (
             <DmButton
               type="button"
               size="sm"
               variant="amber"
               disabled={mati}
-              onClick={() => void jalankan(() => KodokApi.aksesSetEnabled(true), 'Akses aplikasi nyala.')}
+              onClick={() => void jalankan(() => KodokApi.aksesSetEnabled(true), t('Akses aplikasi nyala.', 'App access is on.'))}
             >
-              Nyalakan
+              {t('Nyalakan', 'Turn on')}
             </DmButton>
           )}
         </div>
@@ -94,7 +95,7 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
 
       {nyala && !akses!.usbDebugging && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-warn/60 bg-warn-tint p-2.5 text-xs text-warn-ink">
-          <span>Debugging USB mati. Aksesnya bisa putus kalau Debugging nirkabel ikut mati.</span>
+          <span>{t('Debugging USB mati. Aksesnya bisa putus kalau Debugging nirkabel ikut mati.', 'USB debugging is off. Access can drop if Wireless debugging turns off too.')}</span>
           <DmButton
             type="button"
             size="sm"
@@ -102,7 +103,7 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
             disabled={mati || !adbReady}
             onClick={() => void jalankan(KodokApi.aksesEnableUsbDebugging)}
           >
-            Nyalakan
+            {t('Nyalakan', 'Turn on')}
           </DmButton>
         </div>
       )}
@@ -110,7 +111,7 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
       {jalan && (
         <div className="space-y-2">
           {akses!.apps.length === 0 && (
-            <p className="text-xs text-muted">Belum ada aplikasi yang mendukung. Pasang dulu, nanti muncul di sini.</p>
+            <p className="text-xs text-muted">{t('Belum ada aplikasi yang cocok. Pasang dulu, nanti muncul di sini.', 'No compatible apps yet. Install one and it shows up here.')}</p>
           )}
           {akses!.apps.map((a) => (
             <div key={a.packageName} className="flex items-center gap-2.5 rounded-2xl border border-line bg-well px-2.5 py-2">
@@ -120,7 +121,7 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
                 <code className="block truncate text-[10px] text-muted">{a.packageName}</code>
               </span>
               <Switch
-                label={`Izinkan ${a.label}`}
+                label={t(`Izinkan ${a.label}`, `Allow ${a.label}`)}
                 checked={a.allowed}
                 disabled={mati}
                 onChange={(v) => void jalankan(() => KodokApi.aksesSetAllowed(a.uid, v))}
@@ -128,7 +129,7 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
             </div>
           ))}
           <p className="text-[11px] leading-relaxed text-muted">
-            Yang diizinkan bisa ubah setelan, pasang, dan hapus aplikasi tanpa nanya lagi.
+            {t('Yang diizinkan bisa ubah setelan, pasang, dan hapus aplikasi tanpa nanya lagi.', 'Allowed apps can change settings, install, and uninstall apps without asking again.')}
           </p>
           {akses!.apps.some((a) => a.allowed) && (
             <DmButton
@@ -136,9 +137,9 @@ export const AksesAplikasi: React.FC<AksesAplikasiProps> = ({ adbReady, disabled
               size="sm"
               className="w-full"
               disabled={mati}
-              onClick={() => void jalankan(KodokApi.aksesRevokeAll, 'Semua izin dicabut.')}
+              onClick={() => void jalankan(KodokApi.aksesRevokeAll, t('Semua izin dicabut.', 'All access revoked.'))}
             >
-              Cabut semua izin
+              {t('Cabut semua izin', 'Revoke all')}
             </DmButton>
           )}
         </div>

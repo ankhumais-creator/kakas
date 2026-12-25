@@ -10,6 +10,36 @@ import {
   segarkanSiapPakai,
 } from '../siapPakai';
 
+/** Modul yang sama, dimuat ulang dalam bahasa Inggris. */
+async function versiInggris() {
+  vi.stubGlobal('BAHASA', 'en');
+  vi.resetModules();
+  const modul = await import('../siapPakai');
+  vi.unstubAllGlobals();
+  vi.resetModules();
+  return modul;
+}
+
+/** Isi berkas situs: kolom lama (Indonesia, dibaca juga oleh Kakas versi lama) ditambah kolom `*En`. */
+async function berkasSitus() {
+  const en = (await versiInggris()).SIAP_PAKAI_BAWAAN;
+  const { versi, grup, daftar } = SIAP_PAKAI_BAWAAN;
+  return {
+    versi,
+    grup,
+    grupEn: en.grup,
+    daftar: daftar.map(({ grup, judul, ket, pilihan, ...sisa }, n) => ({
+      grup,
+      judul,
+      judulEn: en.daftar[n].judul,
+      ket,
+      ketEn: en.daftar[n].ket,
+      pilihan: pilihan.map(({ label, perintah }, k) => ({ label, labelEn: en.daftar[n].pilihan[k].label, perintah })),
+      ...sisa,
+    })),
+  };
+}
+
 const judul = (cari: string, grup: string | null, sdkInt: number, isXiaomi: boolean) =>
   saringSiapPakai(cari, grup, { sdkInt, isXiaomi }).map((i) => i.judul);
 
@@ -37,7 +67,7 @@ describe('siapPakai', () => {
   it('mencari di judul, ket, dan perintah tanpa peduli huruf besar', () => {
     expect(judul('UKURAN HURUF', null, 34, false)).toEqual(['Ukuran huruf']);
     expect(judul('hp kentang', null, 34, false)).toEqual(['Efek blur']);
-    expect(judul('run_any_in_background', null, 34, false)).toEqual(['Larang jalan di latar']);
+    expect(judul('run_any_in_background', null, 34, false)).toEqual(['Larang jalan di background']);
     expect(judul('', 'Jaringan', 34, false)).toEqual(['Wi-Fi', 'Data seluler', 'Mode pesawat', 'Tes koneksi']);
     expect(judul('zzz', null, 34, false)).toEqual([]);
   });
@@ -51,13 +81,22 @@ const contoh = () => ({
 
 describe('siap-pakai.json', () => {
   it('berkas situs sama dengan sumbernya (perbarui: npx vitest run -u)', async () => {
-    await expect(`${JSON.stringify(SIAP_PAKAI_BAWAAN, null, 1)}\n`).toMatchFileSnapshot(
+    await expect(`${JSON.stringify(await berkasSitus(), null, 1)}\n`).toMatchFileSnapshot(
       '../../../public/downloads/siap-pakai.json',
     );
   });
 
   it('daftar bawaan lolos pemeriksaan', () => {
     expect(bacaSiapPakai(JSON.stringify(SIAP_PAKAI_BAWAAN))).toEqual(SIAP_PAKAI_BAWAAN);
+  });
+
+  it('di Inggris memakai kolom *En', async () => {
+    const json = JSON.stringify(await berkasSitus());
+    const en = await versiInggris();
+    expect(en.bacaSiapPakai(json)).toEqual(en.SIAP_PAKAI_BAWAAN);
+    const kunci = en.SIAP_PAKAI.map((i) => `${i.grup}/${i.judul}`);
+    expect(new Set(kunci).size).toBe(kunci.length);
+    for (const i of en.SIAP_PAKAI) expect(new Set(i.pilihan.map((p) => p.label)).size).toBe(i.pilihan.length);
   });
 
   it('membuang kolom tak dikenal', () => {
@@ -84,6 +123,8 @@ describe('siap-pakai.json', () => {
     expect(rusak((d) => (d.daftar[0].grup = 'B'))).toBeNull();
     expect(rusak((d) => (d.daftar[0].hanya = 'samsung'))).toBeNull();
     expect(rusak((d) => (d.daftar[0].minSdk = '31'))).toBeNull();
+    expect(rusak((d) => (d.grupEn = ['A', 'B']))).toBeNull();
+    expect(rusak((d) => (d.daftar[0].judulEn = 'J\u202e'))).toBeNull();
     expect(bacaSiapPakai('bukan json')).toBeNull();
     expect(bacaSiapPakai(JSON.stringify(contoh()) + ' '.repeat(200 * 1024))).toBeNull();
   });

@@ -3,6 +3,7 @@ import { Gauge } from 'lucide-react';
 import type { AppPackageInfo, GfxInfoResult } from '@shared/rpc';
 import { KodokApi } from '../../bridge/transport';
 import { DmBadge, DmButton, DmCard, DmSectionHeader } from '../ui/Primitives';
+import { t } from '../../logic/bahasa';
 
 /** Kelancaran layar (jank). */
 export const Layar: React.FC<{ packages: AppPackageInfo[] }> = ({ packages }) => {
@@ -45,7 +46,7 @@ export const Layar: React.FC<{ packages: AppPackageInfo[] }> = ({ packages }) =>
   return (
     <DmCard className="space-y-3">
       <DmSectionHeader
-        title="Kelancaran layar (jank)"
+        title={t('Kelancaran layar (jank)', 'Screen smoothness (jank)')}
         right={<Gauge className="h-4 w-4 text-brand-ink" />}
       />
       <div className="flex gap-2">
@@ -54,7 +55,7 @@ export const Layar: React.FC<{ packages: AppPackageInfo[] }> = ({ packages }) =>
           onChange={(e) => setSelectedPkg(e.target.value)}
           className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink"
         >
-          <option value="">Pilih aplikasi buat diukur</option>
+          <option value="">{t('Pilih aplikasi buat diukur', 'Pick an app to measure')}</option>
           {selectableApps.map((app) => (
             <option key={app.packageName} value={app.packageName}>
               {app.label} ({app.packageName})
@@ -67,7 +68,7 @@ export const Layar: React.FC<{ packages: AppPackageInfo[] }> = ({ packages }) =>
           disabled={loadingGfx || (!selectedPkg && selectableApps.length === 0)}
           onClick={() => void measureGfx()}
         >
-          {loadingGfx ? 'Mengukur...' : 'Ukur jank'}
+          {loadingGfx ? t('Mengukur...', 'Measuring...') : t('Ukur jank', 'Measure jank')}
         </DmButton>
       </div>
 

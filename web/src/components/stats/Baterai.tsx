@@ -5,6 +5,7 @@ import { dozeModeOps } from '../../logic/autopilot';
 import { formatAngka, formatDurasi } from '../../logic/stats';
 import { DmButton, DmCard, DmSectionHeader } from '../ui/Primitives';
 import { BarisApp, Kosong, StatusMuat, TombolSegarkan, type Sumber } from './Bersama';
+import { t } from '../../logic/bahasa';
 
 interface BateraiProps {
   sumber: Sumber<DiagBatteryResult>;
@@ -23,14 +24,14 @@ function keterangan(e: DiagBatteryEntry) {
   return (
     <>
       {e.mah !== null && e.backgroundMah !== null && (
-        <div>
+        <div>{t(<>
           Dibuka {mahTeks(Math.max(0, e.mah - e.backgroundMah))} · Latar belakang {mahTeks(e.backgroundMah)} mAh
-        </div>
+        </>, <>In use {mahTeks(Math.max(0, e.mah - e.backgroundMah))} · Background {mahTeks(e.backgroundMah)} mAh</>)}</div>
       )}
       {melek && (
-        <div>
+        <div>{t(<>
           Bikin HP melek {formatDurasi(e.wakelockMs)} ({e.wakelockTag}, {formatAngka(e.wakelockCount)}×)
-        </div>
+        </>, <>Kept the phone awake {formatDurasi(e.wakelockMs)} ({e.wakelockTag}, {formatAngka(e.wakelockCount)}×)</>)}</div>
       )}
     </>
   );
@@ -50,10 +51,10 @@ export const Baterai: React.FC<BateraiProps> = ({
     try {
       await KodokApi.applyProfile({
         profileId: 'wakelock_lock',
-        profileName: `Batasi ${label}`,
+        profileName: t(`Batasi ${label}`, `Limit ${label}`),
         operations: dozeModeOps(pkg, 'restricted', getRpcTarget() !== 'local'),
       });
-      onActionSuccess?.(`${label} dibatasi di latar belakang.`);
+      onActionSuccess?.(t(`${label} dibatasi di latar belakang.`, `${label} is limited in the background.`));
     } catch (e) {
       if (!isSilentRpcError(e)) onActionError?.(e instanceof Error ? e.message : String(e));
     }
@@ -65,38 +66,38 @@ export const Baterai: React.FC<BateraiProps> = ({
   if (data && data.onBatteryMs !== null) {
     sejak =
       data.onBatteryMs < 60_000
-        ? 'Baru dicas, hitungannya belum banyak.'
-        : `Sejak terakhir dicas: ${formatDurasi(data.onBatteryMs)} pakai baterai` +
-          (data.screenOnMs !== null ? `, layar nyala ${formatDurasi(data.screenOnMs)}.` : '.');
+        ? t('Baru dicas, hitungannya belum banyak.', 'Just charged, so there’s not much to count yet.')
+        : t(`Sejak terakhir dicas: ${formatDurasi(data.onBatteryMs)} pakai baterai`, `Since the last charge: ${formatDurasi(data.onBatteryMs)} on battery`) +
+          (data.screenOnMs !== null ? t(`, layar nyala ${formatDurasi(data.screenOnMs)}.`, `, screen on ${formatDurasi(data.screenOnMs)}.`) : '.');
   }
 
   return (
     <div className="space-y-4">
       <DmCard className="space-y-3">
-        <DmSectionHeader title="Kesehatan baterai" right={<TombolSegarkan sumber={sumber} />} />
+        <DmSectionHeader title={t('Kesehatan baterai', 'Battery health')} right={<TombolSegarkan sumber={sumber} />} />
         <StatusMuat sumber={sumber} />
         {health && (
           <>
             {health.healthPercent !== null && health.fullMah !== null && health.designMah !== null ? (
               <div>
                 <div className="font-dot text-3xl text-ink">{health.healthPercent}%</div>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
+                <p className="mt-1 text-xs leading-relaxed text-muted">{t(<>
                   Terukur {formatAngka(health.fullMah)} dari {formatAngka(health.designMah)} mAh. Ini perkiraan
-                  sistem, bukan alat ukur.
-                </p>
+                  sistem, bukan hasil alat ukur.
+                </>, <>Measured {formatAngka(health.fullMah)} of {formatAngka(health.designMah)} mAh. This is the system’s estimate, not a meter reading.</>)}</p>
               </div>
             ) : (
-              <p className="text-xs text-muted">HP ini nggak ngasih datanya.</p>
+              <p className="text-xs text-muted">{t('HP ini nggak ngasih datanya.', 'This phone doesn’t report it.')}</p>
             )}
             <div className="border-t border-line pt-3">
-              <div className="text-xs font-bold text-muted">Cycle</div>
+              <div className="text-xs font-bold text-muted">{t('Cycle', 'Cycles')}</div>
               {health.cycleCount !== null ? (
                 <>
-                  <div className="font-dot mt-1 text-xl text-ink">{formatAngka(health.cycleCount)} kali</div>
-                  <p className="mt-1 text-xs text-muted">Satu cycle = total pakai 100%.</p>
+                  <div className="font-dot mt-1 text-xl text-ink">{t(<>{formatAngka(health.cycleCount)} kali</>, <>{formatAngka(health.cycleCount)} {health.cycleCount === 1 ? 'cycle' : 'cycles'}</>)}</div>
+                  <p className="mt-1 text-xs text-muted">{t('Satu cycle = total pemakaian 100%.', 'One cycle = 100% total battery use.')}</p>
                 </>
               ) : (
-                <p className="mt-1 text-xs text-muted">HP ini nggak ngasih datanya.</p>
+                <p className="mt-1 text-xs text-muted">{t('HP ini nggak ngasih datanya.', 'This phone doesn’t report it.')}</p>
               )}
             </div>
           </>
@@ -105,7 +106,7 @@ export const Baterai: React.FC<BateraiProps> = ({
 
       {data && (
         <DmCard className="space-y-3">
-          <DmSectionHeader title="Boros baterai" subtitle={sejak} />
+          <DmSectionHeader title={t('Boros baterai', 'Battery drain')} subtitle={sejak} />
           {data.entries.length === 0 && <Kosong />}
           <ul className="space-y-4">
             {data.entries.map((e) => {
@@ -129,7 +130,7 @@ export const Baterai: React.FC<BateraiProps> = ({
                         className="ml-auto shrink-0"
                         onClick={() => void batasi(pkg, e.label)}
                       >
-                        Batasi
+                        {t('Batasi', 'Limit')}
                       </DmButton>
                     ) : undefined
                   }

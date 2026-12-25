@@ -5,6 +5,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Log
 import id.kodok.bridge.diag.DumpsysParser
+import id.kodok.bridge.t
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbAuthenticationFailedException
 import io.github.muntashirakon.adb.AdbPairingRequiredException
@@ -137,7 +138,7 @@ class KodokAdbManager private constructor(
         if (state == AdbState.PAIRING && pairingPort != null) {
             trace("mDNS pairing port: $pairingPort")
         } else if (clearPairingPort) {
-            trace("mDNS pairing port ditutup")
+            trace(t("Port pairing mDNS ditutup", "mDNS pairing port closed"))
         }
         _status.value = current.copy(
             state = state,
@@ -162,10 +163,10 @@ class KodokAdbManager private constructor(
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val cleanCode = PairingLogic.sanitizePairingCode(code)
         if (port !in 1..65535) {
-            return@withContext Result.failure(IllegalArgumentException("Port pairing nggak valid ($port)."))
+            return@withContext Result.failure(IllegalArgumentException(t("Port pairing nggak valid ($port).", "Invalid pairing port ($port).")))
         }
         if (cleanCode.length != 6) {
-            return@withContext Result.failure(IllegalArgumentException("Kode pairing harus tepat 6 angka."))
+            return@withContext Result.failure(IllegalArgumentException(t("Kode pairing harus tepat 6 angka.", "The pairing code must be exactly 6 digits.")))
         }
 
         connectionMutex.withLock {
@@ -184,7 +185,7 @@ class KodokAdbManager private constructor(
                     PairingLogic.buildHostCandidates(host, preferLoopbackFirst)
                 }
                 if (candidates.isEmpty()) {
-                    error("Alamat IP HP lain nggak valid.")
+                    error(t("Alamat IP HP lain nggak valid.", "Invalid IP address for the other phone."))
                 }
                 var lastFailure: Throwable? = null
                 for (candidate in candidates) {
@@ -211,13 +212,17 @@ class KodokAdbManager private constructor(
                 val triedText = candidates.joinToString(", ")
                 val detail = lastFailure?.message?.let { " ($it)" } ?: ""
                 error(
-                    "Pairing ditolak oleh adbd di $triedText pada port $port$detail. " +
-                        "Pastikan pop-up 'Pair device with pairing code' tetap terbuka (Android mengubah port & kode tiap pop-up ditutup).",
+                    t(
+                        "Pairing ditolak adbd di $triedText port $port$detail. " +
+                            "Biarkan pop-up 'Pair device with pairing code' tetap terbuka. Android mengganti port dan kode tiap pop-up ditutup.",
+                        "adbd rejected pairing at $triedText on port $port$detail. " +
+                            "Keep the 'Pair device with pairing code' pop-up open. Android changes the port and code each time it closes.",
+                    ),
                 )
             }.onFailure { err ->
                 _status.value = _status.value.copy(
                     state = AdbState.DISCONNECTED,
-                    lastError = err.message ?: "Gagal pairing",
+                    lastError = err.message ?: t("Gagal pairing", "Pairing failed"),
                     debugTrace = snapshotTrace(),
                 )
             }
@@ -234,7 +239,7 @@ class KodokAdbManager private constructor(
                         connect(host, port)
                     }
                     if (!ok || !isConnected) {
-                        error("Gagal tersambung ke $host:$port")
+                        error(t("Gagal tersambung ke $host:$port", "Couldn't connect to $host:$port"))
                     }
                     trace("connected $host:$port")
                     if (isRemote) remoteEndpoint = host to port
@@ -248,15 +253,19 @@ class KodokAdbManager private constructor(
                     trace("connectManual fail: ${err.javaClass.simpleName}: ${err.message}")
                     if (isAuthOrPairingError(err)) {
                         error(
-                            "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak adbd. " +
-                                "Hapus entri lama (Kakas atau Kodok) di Wireless Debugging → Paired devices lalu Pair ulang.",
+                            t(
+                                "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak adbd. " +
+                                    "Hapus entri lama (Kakas atau Kodok) di Wireless debugging → Paired devices lalu pair ulang.",
+                                "adbd rejected the Kakas RSA key (${getKeyFingerprint()}). " +
+                                    "Remove the old entry (Kakas or Kodok) under Wireless debugging → Paired devices, then pair again.",
+                            ),
                         )
                     }
                     throw err
                 }.onFailure { err ->
                     _status.value = AdbConnectionStatus(
                         state = AdbState.DISCONNECTED,
-                        lastError = err.message ?: "Koneksi gagal",
+                        lastError = err.message ?: t("Koneksi gagal", "Connection failed"),
                         debugTrace = snapshotTrace(),
                     )
                 }
@@ -269,13 +278,15 @@ class KodokAdbManager private constructor(
     ): Result<Pair<String, Int>> = withContext(Dispatchers.IO) {
         if (isRemote) {
             return@withContext Result.failure(
-                IllegalStateException("Instance HP lain nggak pakai auto-connect lokal"),
+                IllegalStateException(t("Instance HP lain nggak pakai auto-connect lokal", "The other-phone instance doesn't use local auto-connect")),
             )
         }
         if (skipIfBusy && connectionMutex.isLocked) {
-            trace("autoConnect dilewati (operasi ADB lain aktif)")
+            trace(t("autoConnect dilewati (operasi ADB lain aktif)", "autoConnect skipped (another ADB operation is running)"))
             return@withContext Result.failure(
-                IllegalStateException("Auto-connect dilewati karena operasi ADB lain lagi berjalan"),
+                IllegalStateException(
+                    t("Auto-connect dilewati karena operasi ADB lain lagi berjalan", "Auto-connect skipped because another ADB operation is running"),
+                ),
             )
         }
 
@@ -305,8 +316,12 @@ class KodokAdbManager private constructor(
                     if (discovered == null || discovered.second <= 0) {
                         trace("mDNS timeout (${scanTimeout}ms)")
                         error(
-                            "Nggak menemukan layanan Wireless Debugging di mDNS. " +
-                                "Pastikan Wi-Fi & Wireless Debugging nyala, atau pakai Connect Manual dengan port yang tampil di layar Wireless Debugging.",
+                            t(
+                                "Layanan Debugging nirkabel nggak ketemu di mDNS. " +
+                                    "Nyalakan Wi-Fi dan Wireless debugging, atau pakai Connect Manual dengan port yang tampil di layar Wireless debugging.",
+                                "No Wireless debugging service found over mDNS. " +
+                                    "Turn on Wi-Fi and Wireless debugging, or connect manually with the port shown on the Wireless debugging screen.",
+                            ),
                         )
                     }
 
@@ -340,8 +355,12 @@ class KodokAdbManager private constructor(
                             if (isAuthOrPairingError(err)) {
                                 trace("auth/pairing rejected ($candidate)")
                                 error(
-                                    "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak adbd. " +
-                                        "Hapus entri lama (Kakas atau Kodok) di Wireless Debugging → Paired devices lalu Pair ulang.",
+                                    t(
+                                        "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak adbd. " +
+                                            "Hapus entri lama (Kakas atau Kodok) di Wireless debugging → Paired devices lalu pair ulang.",
+                                        "adbd rejected the Kakas RSA key (${getKeyFingerprint()}). " +
+                                            "Remove the old entry (Kakas or Kodok) under Wireless debugging → Paired devices, then pair again.",
+                                    ),
                                 )
                             }
                             lastFailure = err
@@ -353,7 +372,10 @@ class KodokAdbManager private constructor(
 
                     val detail = lastFailure?.message?.let { " ($it)" } ?: ""
                     error(
-                        "Gagal connect ke port $port$detail. Cek Wireless Debugging atau coba Connect Manual.",
+                        t(
+                            "Gagal tersambung ke port $port$detail. Cek Debugging nirkabel atau coba Connect Manual.",
+                            "Couldn't connect to port $port$detail. Check Wireless debugging or connect manually.",
+                        ),
                     )
                 } finally {
                     runCatching {
@@ -365,7 +387,7 @@ class KodokAdbManager private constructor(
             }.onFailure { err ->
                 _status.value = AdbConnectionStatus(
                     state = AdbState.DISCONNECTED,
-                    lastError = err.message ?: "Auto-connect gagal",
+                    lastError = err.message ?: t("Auto-connect gagal", "Auto-connect failed"),
                     debugTrace = snapshotTrace(),
                 )
             }
@@ -386,7 +408,7 @@ class KodokAdbManager private constructor(
                 if (PairingLogic.buildHostCandidates(host, preferLoopbackFirst = true).any { acceptsConnection(it, port) }) {
                     discovered.complete(host to port)
                 } else {
-                    trace("mDNS port lama dilewati ($port)")
+                    trace(t("mDNS port lama dilewati ($port)", "mDNS stale port skipped ($port)"))
                 }
             }
         }
@@ -431,7 +453,7 @@ class KodokAdbManager private constructor(
                 ensureConnected(timeoutMs = 3000L)
             }
             if (!isConnected) {
-                throw IllegalStateException("ADB belum terhubung")
+                throw IllegalStateException(t("ADB belum terhubung", "ADB isn't connected"))
             }
             try {
                 execOnce(command, timeoutMs, maxBytes, detectMiuiBlock, logCommand)
@@ -456,7 +478,7 @@ class KodokAdbManager private constructor(
             ensureConnected(timeoutMs = 3000L)
         }
         if (!isConnected) {
-            throw IllegalStateException("ADB belum terhubung")
+            throw IllegalStateException(t("ADB belum terhubung", "ADB isn't connected"))
         }
         openStream("shell:")
     }
@@ -480,14 +502,14 @@ class KodokAdbManager private constructor(
         withContext(Dispatchers.IO) {
             if (!isRemote) {
                 return@withContext Result.failure(
-                    IllegalStateException("reconnectRemote cuma buat instance HP lain"),
+                    IllegalStateException(t("reconnectRemote cuma buat instance HP lain", "reconnectRemote is only for the other-phone instance")),
                 )
             }
             connectionMutex.withLock {
                 runCatching {
                     if (isConnected) {
                         val ep = remoteEndpoint
-                        val h = ep?.first ?: hostAddress ?: error("Alamat HP lain nggak diketahui")
+                        val h = ep?.first ?: hostAddress ?: error(t("Alamat HP lain nggak diketahui", "The other phone's address is unknown"))
                         val p = ep?.second ?: _status.value.port ?: 0
                         _status.value = AdbConnectionStatus(
                             state = AdbState.CONNECTED,
@@ -502,7 +524,7 @@ class KodokAdbManager private constructor(
 
                     suspend fun tryConnect(host: String, port: Int): Boolean {
                         if (PairingLogic.buildRemoteHostCandidates(host).isEmpty()) {
-                            trace("reconnectRemote menolak host $host")
+                            trace(t("reconnectRemote menolak host $host", "reconnectRemote rejected host $host"))
                             return false
                         }
                         runCatching { disconnect() }
@@ -526,8 +548,12 @@ class KodokAdbManager private constructor(
                             if (isAuthOrPairingError(err)) {
                                 trace("auth/pairing rejected ($host)")
                                 error(
-                                    "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak HP lain. " +
-                                        "Pasangkan ulang HP itu dari tab Koneksi.",
+                                    t(
+                                        "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak HP lain. " +
+                                            "Pasangkan ulang HP itu dari tab Koneksi.",
+                                        "The other phone rejected the Kakas RSA key (${getKeyFingerprint()}). " +
+                                            "Pair that phone again from the Connection tab.",
+                                    ),
                                 )
                             }
                             lastFailure = err
@@ -548,24 +574,33 @@ class KodokAdbManager private constructor(
                             minOf(timeoutMs, 5000L),
                         ) { AdbLanScanner.serialFromServiceName(it.name) == serial }
                         if (svc != null) {
-                            trace("mDNS menemukan HP lain ${svc.name} di ${svc.host}:${svc.port}")
+                            trace(
+                                t(
+                                    "mDNS menemukan HP lain ${svc.name} di ${svc.host}:${svc.port}",
+                                    "mDNS found the other phone ${svc.name} at ${svc.host}:${svc.port}",
+                                ),
+                            )
                             if (tryConnect(svc.host, svc.port)) {
                                 return@runCatching svc.host to svc.port
                             }
                         } else {
-                            trace("mDNS nggak menemukan HP lain (serial $serial)")
+                            trace(t("mDNS nggak menemukan HP lain (serial $serial)", "mDNS couldn't find the other phone (serial $serial)"))
                         }
                     }
 
                     val detail = lastFailure?.message?.let { " ($it)" } ?: ""
                     error(
-                        "Nggak bisa tersambung ke HP lain$detail. " +
-                            "Pastikan Wireless debugging HP itu nyala dan satu Wi-Fi dengan HP ini.",
+                        t(
+                            "Nggak bisa tersambung ke HP lain$detail. " +
+                                "Pastikan Wireless debugging HP itu nyala dan satu Wi-Fi dengan HP ini.",
+                            "Can't connect to the other phone$detail. " +
+                                "Turn on Wireless debugging on that phone and use the same Wi-Fi as this one.",
+                        ),
                     )
                 }.onFailure { err ->
                     _status.value = AdbConnectionStatus(
                         state = AdbState.DISCONNECTED,
-                        lastError = err.message ?: "Sambung ulang HP lain gagal",
+                        lastError = err.message ?: t("Gagal sambung ulang ke HP lain", "Couldn't reconnect to the other phone"),
                         debugTrace = snapshotTrace(),
                     )
                 }
@@ -593,10 +628,10 @@ class KodokAdbManager private constructor(
         IllegalStateException("Timeout ${timeoutMs}ms: ${label.take(80)}")
 
     private fun markAdbUnresponsive() {
-        trace("ADB nggak merespons, koneksi ditutup")
+        trace(t("ADB nggak merespons, koneksi ditutup", "ADB isn't responding, connection closed"))
         _status.value = AdbConnectionStatus(
             state = AdbState.DISCONNECTED,
-            lastError = "ADB nggak merespons (timeout)",
+            lastError = t("ADB nggak merespons (timeout)", "ADB isn't responding (timeout)"),
             debugTrace = snapshotTrace(),
         )
     }
@@ -740,7 +775,7 @@ class KodokAdbManager private constructor(
             ensureConnected(timeoutMs = 3000L)
         }
         if (!isConnected) {
-            throw IllegalStateException("ADB belum terhubung")
+            throw IllegalStateException(t("ADB belum terhubung", "ADB isn't connected"))
         }
         val start = System.currentTimeMillis()
         val out = ByteArrayOutputStream()
@@ -755,9 +790,9 @@ class KodokAdbManager private constructor(
                         val n = try {
                             input.read(buf, 0, want)
                         } catch (e: IOException) {
-                            throw SourceException("Gagal membaca file sumber: ${e.message}")
+                            throw SourceException(t("Gagal membaca file sumber: ${e.message}", "Couldn't read the source file: ${e.message}"))
                         }
-                        if (n < 0) throw SourceException("Data sumber lebih pendek dari ukuran yang diumumkan")
+                        if (n < 0) throw SourceException(t("Data sumber lebih pendek dari ukuran yang tercatat", "The source data is shorter than the declared size"))
                         if (n == 0) continue
                         adbOut.write(buf, 0, n)
                         sent += n
@@ -789,7 +824,7 @@ class KodokAdbManager private constructor(
             if (!isConnected) {
                 _status.value = AdbConnectionStatus(
                     state = AdbState.DISCONNECTED,
-                    lastError = e.message ?: "Koneksi ADB terputus saat streaming",
+                    lastError = e.message ?: t("Koneksi ADB terputus saat mengirim data", "ADB disconnected while sending data"),
                     debugTrace = snapshotTrace(),
                 )
             }
@@ -839,9 +874,11 @@ class KodokAdbManager private constructor(
         ): Pair<Int, String> {
             val regex = buildSentinelRegex(sentinel)
             val match = regex.find(tailText) ?: regex.find(rawText)
-                ?: throw IOException("ADB shell stream berakhir nggak lengkap sebelum exit code diterima")
+                ?: throw IOException(
+                    t("Stream ADB shell terputus sebelum exit code diterima", "The ADB shell stream ended before the exit code arrived"),
+                )
             val exitCode = match.groupValues.getOrNull(1)?.toIntOrNull()
-                ?: throw IOException("Exit code ADB nggak valid")
+                ?: throw IOException(t("Exit code ADB nggak valid", "Invalid ADB exit code"))
 
             var text = rawText
             val marker = "\n$sentinel"

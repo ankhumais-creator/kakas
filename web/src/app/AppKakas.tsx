@@ -62,6 +62,7 @@ import { compareVersions, fetchLatest, YANG_BARU_URL, type LatestRelease } from 
 import { setTelemetryContext, setTelemetryEnabled, catatPakai, trackEvent } from '../logic/telemetry';
 import { shouldAutoOpenInstaller } from '../logic/installer';
 import { describeRemoteAction, mergeTargetEvent, targetDisplayName } from '../logic/target';
+import { t } from '../logic/bahasa';
 
 const UPDATE_DISMISS_KEY = 'kodok_pro_update_dismissed';
 
@@ -85,22 +86,22 @@ type TabId =
   | 'snapshots';
 
 const BASE_TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: typeof Link2 }> = [
-  { id: 'connection', label: 'Koneksi', shortLabel: 'Koneksi', icon: Link2 },
-  { id: 'adblock', label: 'Anti-Iklan', shortLabel: 'Iklan', icon: ShieldCheck },
-  { id: 'dumbphone', label: 'Dumbphone', shortLabel: 'Fokus', icon: Moon },
+  { id: 'connection', label: t('Koneksi', 'Connection'), shortLabel: t('Koneksi', 'Connect'), icon: Link2 },
+  { id: 'adblock', label: t('Anti-Iklan', 'Ad blocker'), shortLabel: t('Iklan', 'Ads'), icon: ShieldCheck },
+  { id: 'dumbphone', label: 'Dumbphone', shortLabel: t('Fokus', 'Focus'), icon: Moon },
   { id: 'optimizer', label: 'Optimizer', shortLabel: 'Optim', icon: Sliders },
-  { id: 'control', label: 'Kontrol', shortLabel: 'Kontrol', icon: Zap },
+  { id: 'control', label: t('Kontrol', 'Control'), shortLabel: t('Kontrol', 'Control'), icon: Zap },
   { id: 'terminal', label: 'Terminal', shortLabel: 'Terminal', icon: SquareTerminal },
-  { id: 'diagnostics', label: 'Diagnostik', shortLabel: 'Stats', icon: Activity },
+  { id: 'diagnostics', label: t('Diagnostik', 'Diagnostics'), shortLabel: 'Stats', icon: Activity },
   { id: 'tools', label: 'Tools', shortLabel: 'Tools', icon: Wrench },
   { id: 'snapshots', label: 'Snapshot', shortLabel: 'Snap', icon: History },
 ];
 
 const CONN_LABELS: Record<AdbConnectionState, string> = {
-  connected: 'Terhubung',
-  discovering: 'Mencari',
+  connected: t('Terhubung', 'Connected'),
+  discovering: t('Mencari', 'Searching'),
   pairing: 'Pairing',
-  disconnected: 'Terputus',
+  disconnected: t('Terputus', 'Disconnected'),
 };
 
 interface AppMainProps {
@@ -297,7 +298,7 @@ function AppMain({
   const executeProfile = useCallback(
     async (params: ProfileApplyParams, _summary: string) => {
       if (params.operations.length === 0) {
-        showToast('err', 'Pilih minimal satu item dulu.');
+        showToast('err', t('Pilih minimal satu item dulu.', 'Pick at least one item first.'));
         return;
       }
 
@@ -389,8 +390,8 @@ function AppMain({
         showToast(
           failCount === 0 ? 'ok' : 'err',
           failCount === 0
-            ? `${okCount} app terpasang.`
-            : `${okCount} app terpasang, ${failCount} gagal.`,
+            ? t(`${okCount} app terpasang.`, `${okCount} ${okCount === 1 ? 'app' : 'apps'} installed.`)
+            : t(`${okCount} app terpasang, ${failCount} gagal.`, `${okCount} ${okCount === 1 ? 'app' : 'apps'} installed, ${failCount} failed.`),
         );
         void KodokApi.listInstallItems()
           .then(applyInstallerList)
@@ -403,7 +404,7 @@ function AppMain({
       } else if (evt.event === 'command.progress') {
         const p = evt.params as { current?: number; total?: number; label?: string };
         if (p.current && p.total) {
-          setProgressText(`Menjalankan ${p.current}/${p.total}: ${p.label ?? ''}`);
+          setProgressText(t(`Menjalankan ${p.current}/${p.total}: ${p.label ?? ''}`, `Running ${p.current}/${p.total}: ${p.label ?? ''}`));
         }
       } else if (evt.event === 'snapshot.changed') {
         const p = evt.params as { target?: string } | undefined;
@@ -522,8 +523,8 @@ function AppMain({
       action === 'uninstall'
         ? `Uninstall ${pkg}`
         : action === 'freeze'
-          ? `Bekukan ${pkg}`
-          : `Pulihkan ${pkg}`;
+          ? t(`Bekukan ${pkg}`, `Freeze ${pkg}`)
+          : t(`Pulihkan ${pkg}`, `Restore ${pkg}`);
     void executeProfile(
       {
         profileId: `single_${action}`,
@@ -553,7 +554,7 @@ function AppMain({
     <div className="dm-dot-canvas min-h-screen text-ink">
       {transport.kind === 'preview' && (
         <div className="border-b border-warn/60 bg-warn-tint px-4 py-2 text-center text-xs font-bold text-warn-ink">
-          Mode pratinjau. Buka lewat aplikasi Kakas di HP.
+          {t('Mode pratinjau. Buka lewat aplikasi Kakas di HP.', 'Preview mode. Open it in the Kakas app on your phone.')}
         </div>
       )}
 
@@ -578,7 +579,7 @@ function AppMain({
               <p className="truncate text-[11px] text-muted">
                 {status?.device.model && status.device.brand !== 'Preview Browser'
                   ? `${status.device.brand} ${status.device.model}`
-                  : 'Kendali ADB di HP'}
+                  : t('Kontrol ADB di HP', 'ADB control on your phone')}
               </p>
             </div>
           </div>
@@ -597,7 +598,7 @@ function AppMain({
                         : 'bg-muted',
                 )}
               />
-              <span>{effectiveStatus ? CONN_LABELS[effectiveStatus.state] : 'Memuat'}</span>
+              <span>{effectiveStatus ? CONN_LABELS[effectiveStatus.state] : t('Memuat', 'Loading')}</span>
             </DmBadge>
           </div>
         </div>
@@ -614,12 +615,15 @@ function AppMain({
       <main className="mx-auto max-w-3xl px-4 pb-28 pt-4">
         {updateInfo && (
           <DmCard tone="lime" className="mb-4 flex flex-wrap items-center justify-between gap-2 p-3">
-            <span className="text-xs leading-relaxed text-brand-ink">
-              Ada Kakas v{updateInfo.latest} (terpasang v{updateInfo.installed}).{' '}
+            <span className="text-xs leading-relaxed text-brand-ink">{t(<>
+              Ada versi baru Kakas v{updateInfo.latest} (terpasang v{updateInfo.installed}).{' '}
               <a href={YANG_BARU_URL} target="_blank" rel="noopener noreferrer" className="font-bold underline">
                 Lihat yang baru
               </a>
-            </span>
+            </>, <>Kakas v{updateInfo.latest} is out (you have v{updateInfo.installed}).{' '}
+              <a href={YANG_BARU_URL} target="_blank" rel="noopener noreferrer" className="font-bold underline">
+                See what’s new
+              </a></>)}</span>
             <div className="flex items-center gap-1.5">
               {updateInfo.url && (
                 <a
@@ -628,7 +632,7 @@ function AppMain({
                   rel="noopener noreferrer"
                   className="inline-flex items-center rounded-xl border border-brand bg-brand px-3 py-1.5 text-xs font-bold text-on-brand transition hover:border-brand-hover hover:bg-brand-hover"
                 >
-                  Unduh
+                  {t('Unduh', 'Download')}
                 </a>
               )}
               <DmButton
@@ -643,7 +647,7 @@ function AppMain({
                   setUpdateInfo(null);
                 }}
               >
-                Nanti
+                {t('Nanti', 'Not now')}
               </DmButton>
             </div>
           </DmCard>
@@ -784,7 +788,7 @@ function AppMain({
 
       {/* Navigasi bawah */}
       <nav
-        aria-label="Navigasi Utama Kakas"
+        aria-label={t('Navigasi Utama Kakas', 'Kakas main navigation')}
         className="fixed bottom-3 left-1/2 z-40 w-[calc(100%-16px)] max-w-3xl -translate-x-1/2 rounded-3xl border border-line bg-surface/95 p-1.5 shadow-[0_8px_28px_rgba(20,66,84,0.28)] backdrop-blur-md"
       >
         <div className="relative">
@@ -856,7 +860,7 @@ function AppMain({
               <button
                 type="button"
                 onClick={() => setToast(null)}
-                aria-label="Tutup notifikasi"
+                aria-label={t('Tutup notifikasi', 'Close notification')}
                 className="shrink-0 rounded-full bg-surface/80 p-1 text-muted hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" />
@@ -906,7 +910,7 @@ function AppMain({
                   void runDetailAction(
                     {
                       profileId: 'doze',
-                      profileName: `Baterai: ${app.label} (${DOZE_MODE_LABELS[mode]})`,
+                      profileName: t(`Baterai: ${app.label} (${DOZE_MODE_LABELS[mode]})`, `Battery: ${app.label} (${DOZE_MODE_LABELS[mode]})`),
                       operations: dozeModeOps(app.packageName, mode),
                     },
                     app.packageName,
@@ -981,7 +985,7 @@ export function AppKakas() {
     targetRef.current = info;
     setTarget(info);
     setTargetId(info.id);
-    setNotice(`Tersambung ke ${targetDisplayName(info)}`);
+    setNotice(t(`Tersambung ke ${targetDisplayName(info)}`, `Connected to ${targetDisplayName(info)}`));
     setEpoch((e) => e + 1);
   }, []);
 
@@ -999,7 +1003,7 @@ export function AppKakas() {
     setTarget(next);
     // Tersambung lagi setelah putus: muat ulang semua data dari HP lain.
     if (prev && prev.id === next.id && prev.state === 'disconnected' && next.state === 'connected') {
-      setNotice(`Tersambung lagi ke ${targetDisplayName(next)}`);
+      setNotice(t(`Tersambung lagi ke ${targetDisplayName(next)}`, `Reconnected to ${targetDisplayName(next)}`));
       setEpoch((e) => e + 1);
     }
   }, []);

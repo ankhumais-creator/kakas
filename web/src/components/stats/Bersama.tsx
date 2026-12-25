@@ -4,6 +4,7 @@ import type { AppPackageInfo } from '@shared/rpc';
 import { isSilentRpcError } from '../../bridge/transport';
 import { AppIcon } from '../AppIcon';
 import { DmButton, cn } from '../ui/Primitives';
+import { t } from '../../logic/bahasa';
 
 /** Data yang dimuat saat pertama dibuka; disimpan di induk supaya nggak diulang tiap ganti sub-tab. */
 export function useMuat<T>(ambil: () => Promise<T>) {
@@ -40,23 +41,23 @@ export const StatusMuat: React.FC<{ sumber: Sumber<unknown> }> = ({ sumber }) =>
       <div className="flex items-center justify-between gap-2 text-xs text-danger-ink">
         <span className="min-w-0 break-words">{sumber.galat}</span>
         <DmButton type="button" size="sm" className="shrink-0" onClick={() => void sumber.muat()}>
-          Coba lagi
+          {t('Coba lagi', 'Try again')}
         </DmButton>
       </div>
     );
   }
-  if (sumber.memuat && !sumber.data) return <div className="text-xs text-muted">Memuat...</div>;
+  if (sumber.memuat && !sumber.data) return <div className="text-xs text-muted">{t('Memuat...', 'Loading...')}</div>;
   return null;
 };
 
 export const TombolSegarkan: React.FC<{ sumber: Sumber<unknown> }> = ({ sumber }) => (
   <DmButton type="button" size="sm" disabled={sumber.memuat} onClick={() => void sumber.muat()}>
     <RefreshCw className={cn('h-3.5 w-3.5', sumber.memuat && 'animate-spin')} />
-    <span>Segarkan</span>
+    <span>{t('Segarkan', 'Refresh')}</span>
   </DmButton>
 );
 
-export const Kosong: React.FC = () => <div className="text-xs text-muted">Belum ada data.</div>;
+export const Kosong: React.FC = () => <div className="text-xs text-muted">{t('Belum ada data.', 'No data yet.')}</div>;
 
 export const Batang: React.FC<{ porsi: number }> = ({ porsi }) => (
   <div className="h-1.5 w-full overflow-hidden rounded-full bg-sunken">

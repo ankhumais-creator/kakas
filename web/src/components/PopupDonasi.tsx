@@ -7,6 +7,7 @@ import {
   sudahDonasi,
   tandaiSudahDonasi,
 } from '../logic/donasi';
+import { bahasa } from '../logic/bahasa';
 import { DmBottomSheet, DmButton } from './ui/Primitives';
 
 /** Jeda tenang sesudah perintah/lembar terakhir sebelum popup dibuka. */
@@ -26,7 +27,8 @@ export const PopupDonasi: React.FC<PopupDonasiProps> = ({ siap, sembunyikan, onS
   const terbuka = muncul && !sembunyikan;
 
   useEffect(() => {
-    if (muncul || !siap || sudahDonasi()) return;
+    // Donasi lewat QRIS cuma buat Indonesia.
+    if (muncul || !siap || bahasa === 'en' || sudahDonasi()) return;
     let timer: number | undefined;
     const jadwalkan = () => {
       if (timer !== undefined) return;

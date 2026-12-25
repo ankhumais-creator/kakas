@@ -7,6 +7,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import id.kodok.bridge.MainActivity
 import id.kodok.bridge.remote.KodokBridgeRuntime
+import id.kodok.bridge.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,11 +31,11 @@ abstract class KodokTileBase(private val slot: Int) : TileService() {
         tile.state = if (info != null && info.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when {
-                busy -> "Memproses…"
-                info == null || !info.assigned -> "Atur di Kakas"
-                info.script -> "Skrip"
-                info.active -> "Aktif"
-                else -> "Mati"
+                busy -> t("Memproses…", "Working…")
+                info == null || !info.assigned -> t("Atur di Kakas", "Set up in Kakas")
+                info.script -> t("Skrip", "Script")
+                info.active -> t("Aktif", "On")
+                else -> t("Mati", "Off")
             }
         }
         tile.updateTile()

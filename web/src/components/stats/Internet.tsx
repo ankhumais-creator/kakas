@@ -4,6 +4,7 @@ import { formatBytes } from '../../logic/installer';
 import { DmChip } from '../ui/KartuPrimitives';
 import { DmCard, DmSectionHeader } from '../ui/Primitives';
 import { BarisApp, Kosong, StatusMuat, TombolSegarkan, type Sumber } from './Bersama';
+import { t } from '../../logic/bahasa';
 
 interface InternetProps {
   sumber: Sumber<DiagNetworkResult>;
@@ -21,13 +22,13 @@ export const Internet: React.FC<InternetProps> = ({ sumber, packages, onInspectA
 
   return (
     <DmCard className="space-y-3">
-      <DmSectionHeader title="Internet per aplikasi" right={<TombolSegarkan sumber={sumber} />} />
+      <DmSectionHeader title={t('Internet per aplikasi', 'Internet per app')} right={<TombolSegarkan sumber={sumber} />} />
       <div className="flex flex-wrap gap-2">
         <DmChip active={periode === 'today'} onClick={() => setPeriode('today')}>
-          Hari ini
+          {t('Hari ini', 'Today')}
         </DmChip>
         <DmChip active={periode === 'week'} onClick={() => setPeriode('week')}>
-          7 hari
+          {t('7 hari', '7 days')}
         </DmChip>
       </div>
       <StatusMuat sumber={sumber} />
@@ -36,7 +37,7 @@ export const Internet: React.FC<InternetProps> = ({ sumber, packages, onInspectA
           <div className="grid grid-cols-2 gap-2">
             {[
               { label: 'Wi-Fi', bytes: pilihan.wifiBytes },
-              { label: 'Seluler', bytes: pilihan.mobileBytes },
+              { label: t('Seluler', 'Mobile data'), bytes: pilihan.mobileBytes },
             ].map((t) => (
               <div key={t.label} className="rounded-2xl border border-line bg-well p-2.5">
                 <div className="text-[11px] text-muted">{t.label}</div>
@@ -53,7 +54,7 @@ export const Internet: React.FC<InternetProps> = ({ sumber, packages, onInspectA
                 label={e.label}
                 nilai={formatBytes(e.wifiBytes + e.mobileBytes)}
                 porsi={(e.wifiBytes + e.mobileBytes) / terbesar}
-                keterangan={`Wi-Fi ${formatBytes(e.wifiBytes)} · Seluler ${formatBytes(e.mobileBytes)}`}
+                keterangan={t(`Wi-Fi ${formatBytes(e.wifiBytes)} · Seluler ${formatBytes(e.mobileBytes)}`, `Wi-Fi ${formatBytes(e.wifiBytes)} · Mobile ${formatBytes(e.mobileBytes)}`)}
                 packages={packages}
                 onInspectApp={onInspectApp}
               />

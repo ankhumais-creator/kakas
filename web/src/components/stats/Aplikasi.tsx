@@ -4,6 +4,7 @@ import { formatAngka, formatDurasi } from '../../logic/stats';
 import { DmChip } from '../ui/KartuPrimitives';
 import { DmCard, DmSectionHeader } from '../ui/Primitives';
 import { BarisApp, Kosong, StatusMuat, TombolSegarkan, type Sumber } from './Bersama';
+import { LOKAL, t } from '../../logic/bahasa';
 
 interface AplikasiProps {
   pakai: Sumber<DiagUsageResult>;
@@ -26,17 +27,17 @@ export const Aplikasi: React.FC<AplikasiProps> = ({ pakai, ram, packages, onInsp
   return (
     <div className="space-y-4">
       <DmCard className="space-y-3">
-        <DmSectionHeader title="Lama dipakai" right={<TombolSegarkan sumber={pakai} />} />
+        <DmSectionHeader title={t('Lama dipakai', 'Screen time')} right={<TombolSegarkan sumber={pakai} />} />
         <div className="flex flex-wrap items-center gap-2">
           <DmChip active={periode === 'today'} onClick={() => setPeriode('today')}>
-            Hari ini
+            {t('Hari ini', 'Today')}
           </DmChip>
           <DmChip active={periode === 'week'} onClick={() => setPeriode('week')}>
-            Minggu ini
+            {t('Minggu ini', 'This week')}
           </DmChip>
           {periode === 'week' && weekStart ? (
             <span className="text-[11px] text-muted">
-              Sejak {new Date(weekStart).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+              {t('Sejak ', 'Since ')}{new Date(weekStart).toLocaleDateString(LOKAL, { day: 'numeric', month: 'short' })}
             </span>
           ) : null}
         </div>
@@ -59,8 +60,8 @@ export const Aplikasi: React.FC<AplikasiProps> = ({ pakai, ram, packages, onInsp
 
       <DmCard className="space-y-3">
         <DmSectionHeader
-          title="Pemakan RAM"
-          subtitle="Perkiraan. Memori yang dipakai bareng ikut kehitung."
+          title={t('Pemakan RAM', 'RAM hogs')}
+          subtitle={t('Perkiraan. Memori yang dipakai bareng ikut kehitung.', 'An estimate. Shared memory is counted too.')}
           right={<TombolSegarkan sumber={ram} />}
         />
         <StatusMuat sumber={ram} />

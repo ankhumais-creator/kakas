@@ -1,6 +1,7 @@
 package id.kodok.bridge.autopilot
 
 import id.kodok.bridge.safety.SafetyGuard
+import id.kodok.bridge.t
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -112,28 +113,28 @@ object AutopilotCodec {
             "time" -> {
                 val hour = o.optInt("hour", -1)
                 val minute = o.optInt("minute", -1)
-                if (hour !in 0..23) invalid("Jam harus 0-23")
-                if (minute !in 0..59) invalid("Menit harus 0-59")
+                if (hour !in 0..23) invalid(t("Jam harus 0-23", "Hour must be 0-23"))
+                if (minute !in 0..59) invalid(t("Menit harus 0-59", "Minute must be 0-59"))
                 val arr = o.optJSONArray("days") ?: JSONArray()
                 val days = buildList { for (i in 0 until arr.length()) add(arr.getInt(i)) }
-                if (days.any { it !in 1..7 }) invalid("Hari harus 1 (Senin) sampai 7 (Minggu)")
-                if (days.toSet().size != days.size) invalid("Hari nggak boleh duplikat")
+                if (days.any { it !in 1..7 }) invalid(t("Hari harus 1 (Senin) sampai 7 (Minggu)", "Days must be 1 (Monday) to 7 (Sunday)"))
+                if (days.toSet().size != days.size) invalid(t("Hari nggak boleh duplikat", "Days can't repeat"))
                 AutopilotTrigger.Time(hour, minute, days.sorted())
             }
             "battery_below" -> {
                 val percent = o.optInt("percent", -1)
-                if (percent !in 5..95) invalid("Persen baterai harus 5-95")
+                if (percent !in 5..95) invalid(t("Persen baterai harus 5-95", "Battery level must be 5-95"))
                 AutopilotTrigger.BatteryBelow(percent)
             }
             "charging" -> when (o.optString("state")) {
                 "start" -> AutopilotTrigger.Charging(true)
                 "stop" -> AutopilotTrigger.Charging(false)
-                else -> invalid("Status pengisian daya harus 'start' atau 'stop'")
+                else -> invalid(t("Status pengisian daya harus 'start' atau 'stop'", "Charging state must be 'start' or 'stop'"))
             }
-            else -> invalid("Jenis pemicu nggak dikenal")
+            else -> invalid(t("Jenis pemicu nggak dikenal", "Unknown trigger type"))
         }
     } catch (e: JSONException) {
-        invalid("Format pemicu nggak valid")
+        invalid(t("Format pemicu nggak valid", "Invalid trigger format"))
     }
 
     fun actionToJson(a: AutopilotAction): JSONObject = JSONObject().apply {
@@ -152,15 +153,15 @@ object AutopilotCodec {
     fun parseAction(o: JSONObject): AutopilotAction {
         if (o.optString("type") == "run_script") {
             val sid = o.optString("scriptId", "")
-            if (sid.isBlank()) invalid("Skrip buat aksi wajib dipilih")
+            if (sid.isBlank()) invalid(t("Skrip buat aksi wajib dipilih", "Pick a script for the action"))
             return AutopilotAction.RunScript(sid)
         }
         val pid = o.optString("profileId", "")
-        if (pid.isBlank()) invalid("Profil buat aksi wajib dipilih")
+        if (pid.isBlank()) invalid(t("Profil buat aksi wajib dipilih", "Pick a profile for the action"))
         return when (o.optString("type")) {
             "apply_profile" -> AutopilotAction.ApplyProfile(pid)
             "rollback_profile" -> AutopilotAction.RollbackProfile(pid)
-            else -> invalid("Jenis aksi nggak dikenal")
+            else -> invalid(t("Jenis aksi nggak dikenal", "Unknown action type"))
         }
     }
 
@@ -168,7 +169,7 @@ object AutopilotCodec {
 
     private fun parseName(o: JSONObject): String {
         val name = o.optString("name", "").trim()
-        if (name.isEmpty() || name.length > MAX_NAME) invalid("Nama harus 1-$MAX_NAME karakter")
+        if (name.isEmpty() || name.length > MAX_NAME) invalid(t("Nama harus 1-$MAX_NAME karakter", "Name must be 1-$MAX_NAME characters"))
         return name
     }
 
@@ -176,22 +177,22 @@ object AutopilotCodec {
         if (!o.has("id") || o.isNull("id")) return null
         val id = o.optString("id", "")
         if (id.isEmpty()) return null
-        if (!ID_REGEX.matches(id)) invalid("ID nggak valid")
+        if (!ID_REGEX.matches(id)) invalid(t("ID nggak valid", "Invalid ID"))
         return id
     }
 
     fun parseProfileInput(o: JSONObject, existing: AutopilotProfile?, nowMillis: Long): AutopilotProfile {
         try {
             val name = parseName(o)
-            val arr = o.optJSONArray("operations") ?: invalid("Operasi profil wajib diisi")
-            if (arr.length() == 0) invalid("Profil harus punya minimal 1 operasi")
-            if (arr.length() > MAX_OPERATIONS) invalid("Maksimal $MAX_OPERATIONS operasi per profil")
+            val arr = o.optJSONArray("operations") ?: invalid(t("Operasi profil wajib diisi", "A profile needs operations"))
+            if (arr.length() == 0) invalid(t("Profil harus punya minimal 1 operasi", "A profile needs at least 1 operation"))
+            if (arr.length() > MAX_OPERATIONS) invalid(t("Maksimal $MAX_OPERATIONS operasi per profil", "Up to $MAX_OPERATIONS operations per profile"))
             val ops = buildList {
                 for (i in 0 until arr.length()) {
                     val raw = arr.getJSONObject(i)
-                    val parsed = SafetyGuard.parseOperation(raw) ?: invalid("Operasi ke-${i + 1} nggak dikenali")
+                    val parsed = SafetyGuard.parseOperation(raw) ?: invalid(t("Operasi ke-${i + 1} nggak dikenali", "Unknown operation #${i + 1}"))
                     val check = SafetyGuard.validate(parsed, emptySet())
-                    if (!check.allowed) invalid(check.reason ?: "Operasi ke-${i + 1} ditolak")
+                    if (!check.allowed) invalid(check.reason ?: t("Operasi ke-${i + 1} ditolak", "Operation #${i + 1} was rejected"))
                     add(JSONObject(raw.toString()))
                 }
             }
@@ -202,15 +203,15 @@ object AutopilotCodec {
                 createdAt = existing?.createdAt ?: nowMillis,
             )
         } catch (e: JSONException) {
-            invalid("Format profil nggak valid")
+            invalid(t("Format profil nggak valid", "Invalid profile format"))
         }
     }
 
     fun parseScriptInput(o: JSONObject, existing: AutopilotScript?, nowMillis: Long): AutopilotScript {
         val name = parseName(o)
         val body = o.optString("body", "").replace("\r\n", "\n").replace('\r', '\n')
-        if (body.isBlank() || body.length > MAX_SCRIPT_BODY) invalid("Isi skrip harus 1-$MAX_SCRIPT_BODY karakter")
-        if ('\u0000' in body) invalid("Isi skrip nggak boleh ada karakter NUL")
+        if (body.isBlank() || body.length > MAX_SCRIPT_BODY) invalid(t("Isi skrip harus 1-$MAX_SCRIPT_BODY karakter", "A script must be 1-$MAX_SCRIPT_BODY characters"))
+        if ('\u0000' in body) invalid(t("Isi skrip nggak boleh ada karakter NUL", "A script can't contain NUL characters"))
         return AutopilotScript(
             id = existing?.id ?: parseId(o) ?: UUID.randomUUID().toString(),
             name = name,
@@ -227,17 +228,17 @@ object AutopilotCodec {
     ): AutopilotRule {
         try {
             val name = parseName(o)
-            val trigger = parseTrigger(o.optJSONObject("trigger") ?: invalid("Pemicu wajib diisi"))
-            val action = parseAction(o.optJSONObject("action") ?: invalid("Aksi wajib diisi"))
-            if (!o.has("enabled")) invalid("Status aktif wajib diisi")
+            val trigger = parseTrigger(o.optJSONObject("trigger") ?: invalid(t("Pemicu wajib diisi", "Add a trigger")))
+            val action = parseAction(o.optJSONObject("action") ?: invalid(t("Aksi wajib diisi", "Add an action")))
+            if (!o.has("enabled")) invalid(t("Status aktif wajib diisi", "The on/off state is missing"))
             if (action is AutopilotAction.RunScript) {
-                val script = scripts.firstOrNull { it.id == action.scriptId } ?: invalid("Skrip buat aksi nggak ketemu")
+                val script = scripts.firstOrNull { it.id == action.scriptId } ?: invalid(t("Skrip buat aksi nggak ketemu", "Script for the action not found"))
                 // Mematikan aturan tetap boleh walau skripnya belakangan diubah jadi punya isian.
                 if (o.optBoolean("enabled") && hasPlaceholder(script.body)) {
-                    invalid("Skrip ini masih punya isian. Isi dulu sebelum dijadwalkan.")
+                    invalid(t("Skrip ini masih ada bagian yang kosong. Isi dulu sebelum dijadwalkan.", "This script still has blanks. Fill them in before scheduling it."))
                 }
             } else if (profiles.none { it.id == action.profileId }) {
-                invalid("Profil buat aksi nggak ketemu")
+                invalid(t("Profil buat aksi nggak ketemu", "Profile for the action not found"))
             }
             return AutopilotRule(
                 id = existing?.id ?: parseId(o) ?: UUID.randomUUID().toString(),
@@ -249,7 +250,7 @@ object AutopilotCodec {
                 lastResult = existing?.lastResult,
             )
         } catch (e: JSONException) {
-            invalid("Format aturan nggak valid")
+            invalid(t("Format aturan nggak valid", "Invalid rule format"))
         }
     }
 

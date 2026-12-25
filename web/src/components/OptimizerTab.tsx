@@ -45,6 +45,7 @@ import {
 import { PisauKakas } from './ui/PisauKakas';
 import { AppIcon } from './AppIcon';
 import { ConfirmAppsSheet } from './ConfirmAppsSheet';
+import { t } from '../logic/bahasa';
 
 interface OptimizerTabProps {
   status: BridgeStatusResult | null;
@@ -59,9 +60,9 @@ interface OptimizerTabProps {
 }
 
 const RISK_LABEL: Record<BloatRiskTier, string> = {
-  Safe: 'Aman',
-  Moderate: 'Sedang',
-  Caution: 'Hati-hati',
+  Safe: t('Aman', 'Safe'),
+  Moderate: t('Sedang', 'Moderate'),
+  Caution: t('Hati-hati', 'Caution'),
 };
 
 type SubSection = 'debloat' | 'battery' | 'perf' | 'display';
@@ -115,7 +116,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     if (revertCountdown <= 0) {
       setRevertCountdown(null);
       void KodokApi.displayGet().then(setDisplayMetrics).catch(() => {});
-      onActionError('Waktunya habis. DPI otomatis dibalikin ke awal.');
+      onActionError(t('Waktunya habis. DPI otomatis dibalikin ke awal.', 'Time’s up. DPI went back to what it was.'));
       return;
     }
     const timer = window.setTimeout(
@@ -143,7 +144,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     try {
       await KodokApi.displayConfirm();
       setRevertCountdown(null);
-      onActionSuccess('Perubahan DPI dikonfirmasi permanen.');
+      onActionSuccess(t('Perubahan DPI disimpan.', 'DPI change saved.'));
     } catch (e) {
       if (!isSilentRpcError(e)) onActionError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -157,7 +158,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       const res = await KodokApi.displayReset();
       setDisplayMetrics(res);
       setRevertCountdown(null);
-      onActionSuccess('Resolusi & DPI dibalikin ke ukuran pabrik.');
+      onActionSuccess(t('Resolusi & DPI dibalikin ke setelan pabrik.', 'Resolution and DPI are back to factory defaults.'));
     } catch (e) {
       if (!isSilentRpcError(e)) onActionError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -213,7 +214,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     try {
       const ops = buildOps();
       if (ops.length === 0) {
-        onActionError('Pilih minimal satu item dulu.');
+        onActionError(t('Pilih minimal satu item dulu.', 'Pick at least one item first.'));
         return;
       }
       await onCaptureBaseline();
@@ -263,7 +264,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     onInspectApp && app ? (
       <button
         type="button"
-        aria-label={`Detail ${app.label}`}
+        aria-label={t(`Detail ${app.label}`, `Details for ${app.label}`)}
         onClick={(e) => {
           e.stopPropagation();
           onInspectApp(app, meta);
@@ -297,40 +298,40 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     if (action === 'freeze') {
       void runProfile(
         'debloat_freeze',
-        `Bekukan Bloat (${selectedBloat.size} paket)`,
+        t(`Bekukan Bloat (${selectedBloat.size} paket)`, `Freeze bloat (${selectedBloat.size} ${selectedBloat.size === 1 ? 'package' : 'packages'})`),
         () => buildDebloatOperations(Array.from(selectedBloat), 'freeze'),
-        (ok, fail, sid) => `Debloat selesai: ${ok} dibekukan (${fail} gagal). Snapshot: ${sid}`,
+        (ok, fail, sid) => t(`Debloat selesai: ${ok} dibekukan (${fail} gagal). Snapshot: ${sid}`, `Debloat done: ${ok} frozen (${fail} failed). Snapshot: ${sid}`),
       );
     } else if (action === 'uninstall') {
       void runProfile(
         'debloat_uninstall',
-        `Uninstall Bloat (${selectedBloat.size} paket)`,
+        t(`Uninstall Bloat (${selectedBloat.size} paket)`, `Uninstall bloat (${selectedBloat.size} ${selectedBloat.size === 1 ? 'package' : 'packages'})`),
         () => buildDebloatOperations(Array.from(selectedBloat), 'uninstall'),
-        (ok, fail, sid) => `Uninstall selesai: ${ok} dihapus (${fail} gagal). Snapshot: ${sid}`,
+        (ok, fail, sid) => t(`Uninstall selesai: ${ok} dihapus (${fail} gagal). Snapshot: ${sid}`, `Uninstall done: ${ok} removed (${fail} failed). Snapshot: ${sid}`),
       );
     } else if (action === 'restore') {
       void runProfile(
         'debloat_restore',
-        `Pulihkan Bloat (${selectedBloat.size} paket)`,
+        t(`Pulihkan Bloat (${selectedBloat.size} paket)`, `Restore bloat (${selectedBloat.size} ${selectedBloat.size === 1 ? 'package' : 'packages'})`),
         () => buildDebloatOperations(Array.from(selectedBloat), 'restore', packages),
-        (ok, fail) => `${ok} paket dipulihkan (${fail} gagal).`,
+        (ok, fail) => t(`${ok} paket dipulihkan (${fail} gagal).`, `${ok} ${ok === 1 ? 'package' : 'packages'} restored (${fail} failed).`),
       );
     } else if (action === 'battery') {
       void runProfile(
         'battery_lock',
-        `Background Lock (${selectedBatteryApps.size} app)`,
+        t(`Batasi background (${selectedBatteryApps.size} aplikasi)`, `Background lock (${selectedBatteryApps.size} ${selectedBatteryApps.size === 1 ? 'app' : 'apps'})`),
         () =>
           Array.from(selectedBatteryApps).flatMap((pkg) =>
             dozeModeOps(pkg, 'restricted', getRpcTarget() !== 'local'),
           ),
-        (ok, fail) => `Background Lock diterapkan: ${ok} operasi sukses (${fail} gagal).`,
+        (ok, fail) => t(`Background dibatasi: ${ok} operasi sukses (${fail} gagal).`, `Background lock applied: ${ok} ${ok === 1 ? 'operation' : 'operations'} succeeded (${fail} failed).`),
       );
     } else {
       void runProfile(
         'art_compile',
         `ART Compile (${compileMode})`,
         () => buildArtCompileOperations(Array.from(selectedCompileApps), compileMode),
-        (ok, fail) => `ART Compile (${compileMode}): ${ok} sukses, ${fail} gagal.`,
+        (ok, fail) => t(`Kompilasi ART (${compileMode}): ${ok} sukses, ${fail} gagal.`, `ART compile (${compileMode}): ${ok} succeeded, ${fail} failed.`),
       );
     }
   };
@@ -347,63 +348,63 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
     }
   > = {
     freeze: {
-      title: 'Bekukan aplikasi?',
-      badge: 'Bekukan',
+      title: t('Bekukan aplikasi?', 'Freeze apps?'),
+      badge: t('Bekukan', 'Freeze'),
       tone: 'amber',
-      confirmLabel: 'Ya, bekukan',
+      confirmLabel: t('Ya, bekukan', 'Yes, freeze'),
       confirmVariant: 'primary',
       description: (n) => (
-        <span>
+        <span>{t(<>
           Bekukan <strong className="text-warn-ink">{n} paket</strong> tanpa hapus data. Snapshot otomatis dibuat.
-        </span>
+        </>, <>Freeze <strong className="text-warn-ink">{n} {n === 1 ? 'package' : 'packages'}</strong> without deleting data. A snapshot is saved automatically.</>)}</span>
       ),
     },
     uninstall: {
       title: 'Uninstall bloatware?',
-      badge: 'Hapus dari User 0',
+      badge: t('Hapus dari User 0', 'Remove from user 0'),
       tone: 'red',
-      confirmLabel: 'Ya, uninstall',
+      confirmLabel: t('Ya, uninstall', 'Yes, uninstall'),
       confirmVariant: 'danger',
       description: (n) => (
-        <span>
+        <span>{t(<>
           Hapus <strong className="text-danger-ink">{n} paket</strong> buat User 0 lewat{' '} <code>pm uninstall -k --user 0</code>. Snapshot otomatis dibuat. Aplikasi bawaan tetap bisa dibalikin lewat tombol <strong>Pulihkan</strong> atau tab <strong>Snapshot</strong>. Di Android 17+ tanpa root, aplikasi sistem otomatis dialihkan ke{' '} <strong>Bekukan</strong> (<code>disable-user</code> / <code>suspend</code>).
-        </span>
+        </>, <>Remove <strong className="text-danger-ink">{n} {n === 1 ? 'package' : 'packages'}</strong> for user 0 with{' '} <code>pm uninstall -k --user 0</code>. A snapshot is saved automatically. You can still bring preinstalled apps back with the <strong>Restore</strong> button or the <strong>Snapshot</strong> tab. On Android 17+ without root, system apps are switched to{' '} <strong>Freeze</strong> (<code>disable-user</code> / <code>suspend</code>) instead.</>)}</span>
       ),
     },
     restore: {
-      title: 'Pulihkan aplikasi?',
-      badge: 'Pulihkan',
+      title: t('Pulihkan aplikasi?', 'Restore apps?'),
+      badge: t('Pulihkan', 'Restore'),
       tone: 'ok',
-      confirmLabel: 'Ya, pulihkan',
+      confirmLabel: t('Ya, pulihkan', 'Yes, restore'),
       confirmVariant: 'primary',
       description: (n) => (
-        <span>
+        <span>{t(<>
           Pulihkan <strong className="text-ok-ink">{n} paket</strong> biar aktif lagi.
-        </span>
+        </>, <>Restore <strong className="text-ok-ink">{n} {n === 1 ? 'package' : 'packages'}</strong> so they’re active again.</>)}</span>
       ),
     },
     battery: {
-      title: 'Batasi background?',
-      badge: 'Bucket restricted',
+      title: t('Batasi background?', 'Limit background?'),
+      badge: t('Bucket restricted', 'Restricted bucket'),
       tone: 'amber',
-      confirmLabel: 'Ya, batasi',
+      confirmLabel: t('Ya, batasi', 'Yes, limit'),
       confirmVariant: 'amber',
       description: (n) => (
-        <span>
+        <span>{t(<>
           Kunci <strong className="text-warn-ink">{n} aplikasi</strong> ke bucket restricted dan cabut izin RUN_ANY_IN_BACKGROUND + WAKE_LOCK.
-        </span>
+        </>, <>Lock <strong className="text-warn-ink">{n} {n === 1 ? 'app' : 'apps'}</strong> into the restricted bucket and revoke RUN_ANY_IN_BACKGROUND + WAKE_LOCK.</>)}</span>
       ),
     },
     art: {
-      title: 'Kompilasi ART?',
-      badge: 'Kompilasi ART',
+      title: t('Kompilasi ART?', 'Run ART compile?'),
+      badge: t('Kompilasi ART', 'ART compile'),
       tone: 'lime',
-      confirmLabel: 'Ya, kompilasi',
+      confirmLabel: t('Ya, kompilasi', 'Yes, compile'),
       confirmVariant: 'primary',
       description: (n) => (
-        <span>
+        <span>{t(<>
           Kompilasi <strong className="text-brand-ink">{n} aplikasi</strong> pakai mode{' '} <code>{compileMode}</code>.
-        </span>
+        </>, <>Compile <strong className="text-brand-ink">{n} {n === 1 ? 'app' : 'apps'}</strong> with{' '} <code>{compileMode}</code> mode.</>)}</span>
       ),
     },
   };
@@ -414,9 +415,9 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_6px_20px_rgba(20,66,84,0.08)]">
         {[
           { id: 'debloat' as const, label: 'Debloat', icon: Trash2 },
-          { id: 'battery' as const, label: 'Baterai', icon: Battery },
-          { id: 'perf' as const, label: 'Performa', icon: Cpu },
-          { id: 'display' as const, label: 'Tampilan', icon: Monitor },
+          { id: 'battery' as const, label: t('Baterai', 'Battery'), icon: Battery },
+          { id: 'perf' as const, label: t('Performa', 'Speed'), icon: Cpu },
+          { id: 'display' as const, label: t('Tampilan', 'Display'), icon: Monitor },
         ].map((item) => {
           const Icon = item.icon;
           const active = section === item.id;
@@ -449,8 +450,8 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       {section === 'debloat' && (
         <DmCard className="space-y-3">
           <DmSectionHeader
-            title={`Debloat pintar (${matchedBloat.length})`}
-            subtitle="Bekukan (matikan) aplikasi, atau uninstall buat User 0 lewat pm uninstall -k --user 0. Tetap bisa dipulihkan."
+            title={t(`Debloat pintar (${matchedBloat.length})`, `Smart debloat (${matchedBloat.length})`)}
+            subtitle={t('Bekukan (matikan) aplikasi, atau uninstall buat User 0 lewat pm uninstall -k --user 0. Tetap bisa dipulihkan.', 'Freeze apps (turn them off), or uninstall them for user 0 with pm uninstall -k --user 0. You can restore them either way.')}
             right={
               <DmButton
                 type="button"
@@ -463,7 +464,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   setSelectedBloat(new Set(safeEnabled));
                 }}
               >
-                Pilih yang aman
+                {t('Pilih yang aman', 'Select safe')}
               </DmButton>
             }
           />
@@ -481,7 +482,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                     : 'border-line bg-well text-muted',
                 )}
               >
-                {tier === 'Semua' || tier === 'Iklan' ? tier : RISK_LABEL[tier]}
+                {tier === 'Semua' ? t('Semua', 'All') : tier === 'Iklan' ? t('Iklan', 'Ads') : RISK_LABEL[tier]}
               </button>
             ))}
           </div>
@@ -494,8 +495,8 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                 )}
                 <span>
                   {packages.length === 0
-                    ? 'Sambung HP lewat ADB dulu buat pindai bloatware yang terpasang.'
-                    : 'Nggak ada paket di kategori ini.'}
+                    ? t('Sambung HP lewat ADB dulu buat pindai bloatware yang terpasang.', 'Connect your phone over ADB first to scan for installed bloatware.')
+                    : t('Nggak ada paket di kategori ini.', 'No packages in this category.')}
                 </span>
               </div>
             ) : (
@@ -524,9 +525,9 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                         <DmBadge tone={riskBadgeTone(item.risk)}>{RISK_LABEL[item.risk]}</DmBadge>
                         <DmBadge tone={isOem ? 'amber' : 'neutral'}>{item.vendor}</DmBadge>
                         {item.isUninstalled ? (
-                          <DmBadge tone="red">Dihapus (User 0)</DmBadge>
+                          <DmBadge tone="red">{t('Dihapus (User 0)', 'Removed (user 0)')}</DmBadge>
                         ) : !item.isEnabled ? (
-                          <DmBadge tone="amber">Sudah dibekukan</DmBadge>
+                          <DmBadge tone="amber">{t('Sudah dibekukan', 'Already frozen')}</DmBadge>
                         ) : null}
                       </div>
                       <code className="mt-0.5 block break-all text-[11px] text-muted">
@@ -562,9 +563,9 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
               className="flex-1"
               disabled={busy || disconnectedNative || selectedBloat.size === 0}
               onClick={() => setPendingBulk('freeze')}
-            >
+            >{t(<>
               Bekukan ({selectedBloat.size})
-            </DmButton>
+            </>, <>Freeze ({selectedBloat.size})</>)}</DmButton>
             <DmButton
               type="button"
               variant="danger"
@@ -580,7 +581,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
               disabled={busy || disconnectedNative || selectedBloat.size === 0}
               onClick={() => setPendingBulk('restore')}
             >
-              Pulihkan
+              {t('Pulihkan', 'Restore')}
             </DmButton>
           </div>
         </DmCard>
@@ -590,15 +591,15 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       {section === 'battery' && (
         <DmCard className="space-y-3">
           <DmSectionHeader
-            title="Kontrol background & baterai"
-            subtitle="Aplikasi terpilih dikunci ke bucket restricted. Izin RUN_ANY_IN_BACKGROUND dan WAKE_LOCK dicabut."
+            title={t('Kontrol background & baterai', 'Background and battery control')}
+            subtitle={t('Aplikasi terpilih dikunci ke bucket restricted. Izin RUN_ANY_IN_BACKGROUND dan WAKE_LOCK dicabut.', 'Selected apps get locked into the restricted bucket. Their RUN_ANY_IN_BACKGROUND and WAKE_LOCK permissions are revoked.')}
           />
 
           <div className="rounded-2xl border border-warn/40 bg-warn-tint p-3 text-xs text-warn-ink">
             <div className="flex items-start gap-2">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Jangan dipakai buat WhatsApp, Telegram, atau alarm kalau kamu butuh notifikasi langsung.
+                {t('Jangan dipakai buat WhatsApp, Telegram, atau alarm kalau kamu butuh notifikasi langsung.', 'Don’t use it on WhatsApp, Telegram, or alarms if you need instant notifications.')}
               </span>
             </div>
           </div>
@@ -606,7 +607,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
           <input
             value={batterySearch}
             onChange={(e) => setBatterySearch(e.target.value)}
-            placeholder="Cari aplikasi..."
+            placeholder={t('Cari aplikasi...', 'Search apps...')}
             className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink"
           />
 
@@ -659,9 +660,9 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
             className="w-full"
             disabled={busy || disconnectedNative || selectedBatteryApps.size === 0}
             onClick={() => setPendingBulk('battery')}
-          >
+          >{t(<>
             Batasi background ({selectedBatteryApps.size} aplikasi)
-          </DmButton>
+          </>, <>Limit background ({selectedBatteryApps.size} {selectedBatteryApps.size === 1 ? 'app' : 'apps'})</>)}</DmButton>
         </DmCard>
       )}
 
@@ -670,8 +671,8 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
         <div className="space-y-4">
           <DmCard className="space-y-3">
             <DmSectionHeader
-              title="Kompilasi ART / AOT"
-              subtitle="Kompilasi aplikasi prioritas ke kode native sebelum dibuka."
+              title={t('Kompilasi ART / AOT', 'ART / AOT compile')}
+              subtitle={t('Kompilasi aplikasi prioritas ke kode native sebelum dibuka.', 'Compile your key apps to native code before you open them.')}
               right={<Sparkles className="h-4 w-4 text-brand-ink" />}
             />
 
@@ -740,14 +741,14 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
               className="w-full"
               disabled={busy || disconnectedNative || selectedCompileApps.size === 0}
               onClick={() => setPendingBulk('art')}
-            >
+            >{t(<>
               Kompilasi ART ({selectedCompileApps.size} aplikasi)
-            </DmButton>
+            </>, <>Compile ART ({selectedCompileApps.size} {selectedCompileApps.size === 1 ? 'app' : 'apps'})</>)}</DmButton>
           </DmCard>
 
           <DmCard className="space-y-3">
             <DmSectionHeader
-              title="Game Mode & downscale"
+              title={t('Game Mode & downscale', 'Game Mode and downscale')}
               right={<Gamepad2 className="h-4 w-4 text-brand-ink" />}
             />
 
@@ -756,7 +757,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
               onChange={(e) => setGamePkg(e.target.value)}
               className="w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-xs text-ink"
             >
-              <option value="">Pilih game atau aplikasi</option>
+              <option value="">{t('Pilih game atau aplikasi', 'Pick a game or app')}</option>
               {gameCandidates.map((app) => (
                 <option key={app.packageName} value={app.packageName}>
                   {app.label} ({app.packageName})
@@ -772,15 +773,15 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   onChange={(e) => setGameMode(e.target.value as GameModeValue)}
                   className="w-full rounded-xl border border-line bg-canvas px-2.5 py-2 text-ink"
                 >
-                  <option value="performance">Performa</option>
-                  <option value="battery">Hemat baterai</option>
-                  <option value="standard">Standar</option>
-                  <option value="reset">Reset ke bawaan</option>
+                  <option value="performance">{t('Performa', 'Performance')}</option>
+                  <option value="battery">{t('Hemat baterai', 'Battery saver')}</option>
+                  <option value="standard">{t('Standar', 'Standard')}</option>
+                  <option value="reset">{t('Reset ke bawaan', 'Reset to default')}</option>
                 </select>
               </div>
               <div>
                 <div className="mb-1 text-[11px] font-semibold text-muted">
-                  Downscale GPU
+                  {t('Downscale GPU', 'GPU downscale')}
                 </div>
                 <select
                   value={gameDownscale}
@@ -788,12 +789,12 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   onChange={(e) => setGameDownscale(e.target.value as 'none' | GameDownscaleValue)}
                   className="w-full rounded-xl border border-line bg-canvas px-2.5 py-2 text-ink disabled:opacity-45"
                 >
-                  <option value="none">Tidak diubah</option>
-                  <option value="0.9">0.9x (Ringan)</option>
-                  <option value="0.8">0.8x (Seimbang)</option>
-                  <option value="0.75">0.75x (Stabil)</option>
-                  <option value="0.7">0.7x (Hemat GPU)</option>
-                  <option value="disable">Nonaktif (ukuran asli)</option>
+                  <option value="none">{t('Tidak diubah', 'Unchanged')}</option>
+                  <option value="0.9">{t('0.9x (Ringan)', '0.9x (light)')}</option>
+                  <option value="0.8">{t('0.8x (Seimbang)', '0.8x (balanced)')}</option>
+                  <option value="0.75">{t('0.75x (Stabil)', '0.75x (stable)')}</option>
+                  <option value="0.7">{t('0.7x (Hemat GPU)', '0.7x (saves GPU)')}</option>
+                  <option value="disable">{t('Nonaktif (ukuran asli)', 'Off (original size)')}</option>
                 </select>
               </div>
             </div>
@@ -813,11 +814,11 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                       gameMode,
                       gameDownscale === 'none' ? undefined : gameDownscale,
                     ),
-                  (ok, fail) => `Game Mode diperbarui (${ok} sukses, ${fail} gagal).`,
+                  (ok, fail) => t(`Game Mode diperbarui (${ok} sukses, ${fail} gagal).`, `Game Mode updated (${ok} succeeded, ${fail} failed).`),
                 )
               }
             >
-              Terapkan Game Mode
+              {t('Terapkan Game Mode', 'Apply Game Mode')}
             </DmButton>
           </DmCard>
         </div>
@@ -828,7 +829,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
         <div className="space-y-4">
           <DmCard className="space-y-3">
             <DmSectionHeader
-              title="Skala animasi UI"
+              title={t('Skala animasi UI', 'UI animation scale')}
               right={
                 <DmBadge tone="neutral">
                   {inventory?.settings.windowAnimationScale ?? '1.0'}x
@@ -844,21 +845,21 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   onClick={() =>
                     void runProfile(
                       `anim_${scale}`,
-                      `Skala Animasi ${scale}x`,
+                      t(`Skala Animasi ${scale}x`, `Animation scale ${scale}x`),
                       () => buildAnimationScaleOperations(scale),
-                      () => `Skala animasi diatur ke ${scale}x.`,
+                      () => t(`Skala animasi diatur ke ${scale}x.`, `Animation scale set to ${scale}x.`),
                     )
                   }
                   className="rounded-xl border border-line bg-well py-2.5 font-bold text-ink transition hover:border-brand disabled:opacity-45"
                 >
-                  {scale === '0' ? 'Mati (0x)' : `${scale}x`}
+                  {scale === '0' ? t('Mati (0x)', 'Off (0x)') : `${scale}x`}
                 </button>
               ))}
             </div>
             {busy && (
               <div className="flex items-center gap-1.5 text-xs text-brand-ink">
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                <span>Menerapkan perubahan...</span>
+                <span>{t('Menerapkan perubahan...', 'Applying changes...')}</span>
               </div>
             )}
           </DmCard>
@@ -866,8 +867,8 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
           {/* DPI & resolusi dengan pengembalian otomatis 15 detik */}
           <DmCard className="space-y-3">
             <DmSectionHeader
-              title="DPI & resolusi"
-              subtitle="Kalau nggak dikonfirmasi dalam 15 detik, Kakas balikin DPI awal biar layar nggak macet."
+              title={t('DPI & resolusi', 'DPI and resolution')}
+              subtitle={t('Kalau nggak dikonfirmasi dalam 15 detik, Kakas balikin DPI awal biar layar nggak macet.', 'If you don’t confirm within 15 seconds, Kakas restores the old DPI so your screen doesn’t get stuck.')}
               right={
                 displayMetrics ? (
                   <DmBadge tone="neutral">
@@ -896,7 +897,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                 value={customDpi}
                 onChange={(e) => setCustomDpi(e.target.value)}
                 inputMode="numeric"
-                placeholder="DPI kustom (120–720)"
+                placeholder={t('DPI kustom (120–720)', 'Custom DPI (120–720)')}
                 className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink"
               />
               <DmButton
@@ -907,13 +908,13 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                 onClick={() => {
                   const dpi = Number(customDpi.trim());
                   if (!Number.isInteger(dpi) || dpi < 120 || dpi > 720) {
-                    onActionError('DPI harus angka bulat antara 120–720.');
+                    onActionError(t('DPI harus angka bulat 120–720.', 'DPI must be a whole number from 120 to 720.'));
                     return;
                   }
                   void applyTempDensity(dpi);
                 }}
               >
-                Tes DPI
+                {t('Tes DPI', 'Test DPI')}
               </DmButton>
               <DmButton
                 type="button"
@@ -922,7 +923,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                 disabled={busy || disconnectedNative}
                 onClick={() => void resetDisplay()}
               >
-                Reset ke asli
+                {t('Reset ke asli', 'Reset to original')}
               </DmButton>
             </div>
           </DmCard>
@@ -930,8 +931,8 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
           <DmBottomSheet
             open={revertCountdown !== null}
             onClose={() => void resetDisplay()}
-            title="Konfirmasi DPI baru"
-            badge={`Balik otomatis ${revertCountdown ?? 0} dtk`}
+            title={t('Konfirmasi DPI baru', 'Confirm new DPI')}
+            badge={t(`Balik otomatis ${revertCountdown ?? 0} dtk`, `Reverts in ${revertCountdown ?? 0} s`)}
             tone="amber"
             footer={
               <>
@@ -941,7 +942,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   className="flex-1"
                   onClick={() => void resetDisplay()}
                 >
-                  Kembalikan
+                  {t('Balikin', 'Revert')}
                 </DmButton>
                 <DmButton
                   type="button"
@@ -949,13 +950,13 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                   className="flex-1"
                   onClick={() => void confirmDisplayChange()}
                 >
-                  Simpan DPI
+                  {t('Simpan DPI', 'Keep DPI')}
                 </DmButton>
               </>
             }
-          >
+          >{t(<>
             DPI bakal dibalikin otomatis ke setelan pabrik dalam{' '} <strong className="text-warn-ink">{revertCountdown} detik</strong>.
-          </DmBottomSheet>
+          </>, <>DPI goes back to the factory setting in{' '} <strong className="text-warn-ink">{revertCountdown} {revertCountdown === 1 ? 'second' : 'seconds'}</strong>.</>)}</DmBottomSheet>
         </div>
       )}
 

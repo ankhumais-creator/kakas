@@ -1,6 +1,7 @@
 package id.kodok.bridge.snapshot
 
 import android.content.Context
+import id.kodok.bridge.t
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -125,7 +126,7 @@ class SnapshotStore(
         return try {
             parseSnapshot(JSONObject(file.readText()))
         } catch (e: JSONException) {
-            throw IllegalStateException("Snapshot $safeId rusak (${e.message})", e)
+            throw IllegalStateException(t("Snapshot $safeId rusak (${e.message})", "Snapshot $safeId is damaged (${e.message})"), e)
         }
     }
 

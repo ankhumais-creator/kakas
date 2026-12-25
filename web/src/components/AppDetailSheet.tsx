@@ -5,6 +5,7 @@ import { KodokApi } from '../bridge/transport';
 import type { BloatwareCatalogItem } from '../logic/optimizer';
 import { AppIcon } from './AppIcon';
 import { DmBadge, DmButton, LiteBottomSheet, RISK_LABEL } from './ui/KartuPrimitives';
+import { t } from '../logic/bahasa';
 
 interface AppDetailSheetProps {
   open: boolean;
@@ -24,9 +25,9 @@ interface AppDetailSheetProps {
 }
 
 const DOZE_OPTIONS: Array<{ mode: 'unrestricted' | 'optimized' | 'restricted'; label: string }> = [
-  { mode: 'unrestricted', label: 'Tanpa batas' },
-  { mode: 'optimized', label: 'Optimal' },
-  { mode: 'restricted', label: 'Dibatasi' },
+  { mode: 'unrestricted', label: t('Tanpa batas', 'Unrestricted') },
+  { mode: 'optimized', label: t('Optimal', 'Optimized') },
+  { mode: 'restricted', label: t('Dibatasi', 'Restricted') },
 ];
 
 function formatBytes(bytes: number): string {
@@ -83,7 +84,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
       open={open}
       onClose={onClose}
       title={app.label}
-      badge={catalogMeta ? `${catalogMeta.vendor} · ${RISK_LABEL[catalogMeta.risk] ?? catalogMeta.risk}` : app.isSystem ? 'Aplikasi sistem' : 'Aplikasi pengguna'}
+      badge={catalogMeta ? `${catalogMeta.vendor} · ${RISK_LABEL[catalogMeta.risk] ?? catalogMeta.risk}` : app.isSystem ? t('Aplikasi sistem', 'System app') : t('Aplikasi pengguna', 'User app')}
       tone={catalogMeta?.risk === 'Caution' ? 'amber' : 'default'}
     >
       <div className="space-y-3">
@@ -98,15 +99,15 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
               {isProtected && (
                 <DmBadge tone="outline">
                   <Lock className="h-3 w-3" />
-                  <span>Dilindungi</span>
+                  <span>{t('Dilindungi', 'Protected')}</span>
                 </DmBadge>
               )}
               {isUninstalled ? (
-                <DmBadge tone="red">Terhapus (User 0)</DmBadge>
+                <DmBadge tone="red">{t('Terhapus (User 0)', 'Removed (user 0)')}</DmBadge>
               ) : !isEnabled ? (
-                <DmBadge tone="amber">Dibekukan</DmBadge>
+                <DmBadge tone="amber">{t('Dibekukan', 'Frozen')}</DmBadge>
               ) : (
-                <DmBadge tone="ok">Aktif</DmBadge>
+                <DmBadge tone="ok">{t('Aktif', 'Active')}</DmBadge>
               )}
             </div>
           </div>
@@ -120,20 +121,20 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
 
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-2xl border border-line bg-well p-2.5">
-            <div className="text-[11px] text-muted">Versi</div>
+            <div className="text-[11px] text-muted">{t('Versi', 'Version')}</div>
             <div className="mt-0.5 truncate font-semibold text-ink">
-              {loading ? 'Memuat...' : inspect ? `${inspect.versionName} (${inspect.versionCode})` : '-'}
+              {loading ? t('Memuat...', 'Loading...') : inspect ? `${inspect.versionName} (${inspect.versionCode})` : '-'}
             </div>
           </div>
           <div className="rounded-2xl border border-line bg-well p-2.5">
-            <div className="text-[11px] text-muted">Ukuran APK</div>
+            <div className="text-[11px] text-muted">{t('Ukuran APK', 'APK size')}</div>
             <div className="mt-0.5 font-semibold text-ink">
-              {loading ? 'Memuat...' : inspect ? formatBytes(inspect.apkSizeBytes) : '-'}
+              {loading ? t('Memuat...', 'Loading...') : inspect ? formatBytes(inspect.apkSizeBytes) : '-'}
             </div>
           </div>
           {inspect?.sourceDir && (
             <div className="col-span-2 rounded-2xl border border-line bg-well p-2.5">
-              <div className="text-[11px] text-muted">Lokasi paket</div>
+              <div className="text-[11px] text-muted">{t('Lokasi paket', 'Package location')}</div>
               <code className="mt-0.5 block break-all text-[11px] text-muted-2">
                 {inspect.sourceDir}
               </code>
@@ -148,7 +149,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
           onClick={() => void KodokApi.openAppDetails(app.packageName)}
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          <span>Buka info aplikasi Android</span>
+          <span>{t('Buka info aplikasi Android', 'Open Android app info')}</span>
         </DmButton>
 
         {firewall && (
@@ -157,8 +158,8 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
                   <WifiOff className="h-3.5 w-3.5 text-warn-ink" />
-                  <span>Blokir internet</span>
-                  {firewall.blocked && <DmBadge tone="red">Diblokir</DmBadge>}
+                  <span>{t('Blokir internet', 'Block internet')}</span>
+                  {firewall.blocked && <DmBadge tone="red">{t('Diblokir', 'Blocked')}</DmBadge>}
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-muted">{firewall.label}</p>
               </div>
@@ -169,7 +170,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                 disabled={busy || firewall.busy || (isProtected && !firewall.blocked)}
                 onClick={firewall.onToggle}
               >
-                {firewall.blocked ? 'Buka blokir' : 'Blokir'}
+                {firewall.blocked ? t('Buka blokir', 'Unblock') : t('Blokir', 'Block')}
               </DmButton>
             </div>
           </div>
@@ -179,7 +180,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
           <div className="rounded-2xl border border-line bg-well p-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
               <BatteryCharging className="h-3.5 w-3.5 text-brand-ink" />
-              <span>Baterai di latar belakang</span>
+              <span>{t('Baterai di latar belakang', 'Background battery')}</span>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-1.5">
               {DOZE_OPTIONS.map((opt) => (
@@ -213,15 +214,15 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                 }}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Pulihkan aplikasi</span>
+                <span>{t('Pulihkan aplikasi', 'Restore app')}</span>
               </DmButton>
             ) : tanyaHapus ? (
               <div className="space-y-2 rounded-2xl border border-danger/40 bg-danger-tint p-3">
                 <div className="text-xs font-bold text-ink">Uninstall {app.label}?</div>
                 <p className="text-[11px] leading-relaxed text-muted">
                   {app.isSystem
-                    ? 'Bisa dipulihkan lewat Snapshot. Di Android 17+ tanpa root, aplikasi sistem otomatis dibekukan, bukan dihapus.'
-                    : 'Kalau mau dipakai lagi, pasang ulang dari Play Store atau berkas APK-nya.'}
+                    ? t('Bisa dipulihkan lewat Snapshot. Di Android 17+ tanpa root, aplikasi sistem otomatis dibekukan, bukan dihapus.', 'You can restore it from Snapshot. On Android 17+ without root, system apps get frozen instead of removed.')
+                    : t('Kalau mau dipakai lagi, pasang ulang dari Play Store atau file APK-nya.', 'To use it again, reinstall it from the Play Store or its APK file.')}
                 </p>
                 <div className="flex gap-2">
                   <DmButton
@@ -230,7 +231,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                     className="flex-1"
                     onClick={() => setTanyaHapus(false)}
                   >
-                    Batal
+                    {t('Batal', 'Cancel')}
                   </DmButton>
                   <DmButton
                     type="button"
@@ -242,7 +243,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                       onSingleAction(app.packageName, 'uninstall');
                     }}
                   >
-                    Ya, uninstall
+                    {t('Ya, uninstall', 'Yes, uninstall')}
                   </DmButton>
                 </div>
               </div>
@@ -259,7 +260,7 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                   }}
                 >
                   <Snowflake className="h-3.5 w-3.5" />
-                  <span>Bekukan</span>
+                  <span>{t('Bekukan', 'Freeze')}</span>
                 </DmButton>
                 <DmButton
                   type="button"

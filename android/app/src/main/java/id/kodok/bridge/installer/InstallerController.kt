@@ -12,6 +12,7 @@ import android.util.Base64
 import android.util.Log
 import id.kodok.bridge.adb.KodokAdbManager
 import id.kodok.bridge.safety.SafetyGuard
+import id.kodok.bridge.t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,7 +78,7 @@ class InstallerController(
     }
 
     fun pickFiles(): JSONObject {
-        val p = picker ?: throw IllegalStateException("Buka aplikasi Kakas di HP buat memilih file.")
+        val p = picker ?: throw IllegalStateException(t("Buka aplikasi Kakas di HP buat memilih file.", "Open the Kakas app on the phone to pick files."))
         p()
         return JSONObject().put("started", true)
     }
@@ -93,7 +94,7 @@ class InstallerController(
     }
 
     suspend fun remove(stageId: String): JSONObject {
-        if (busy.get()) throw IllegalStateException("Sedang memasang aplikasi, tunggu sampai selesai")
+        if (busy.get()) throw IllegalStateException(t("Sedang memasang aplikasi, tunggu sampai selesai", "Installing an app. Wait until it finishes."))
         dropStage(stageId)
         return list()
     }
@@ -134,7 +135,7 @@ class InstallerController(
                 if (staged.item.format == InstallFormat.APK) singles.add(staged.stage to staged.info) else add(staged.stage)
             } catch (e: Exception) {
                 Log.w("KodokInstaller", "stage failed: $name", e)
-                errors.add(e.message ?: "Gagal membaca $name")
+                errors.add(e.message ?: t("Gagal membaca $name", "Couldn't read $name"))
             }
         }
         // Beberapa .apk dengan paket sama = base + split: gabung jadi satu item.
@@ -144,7 +145,7 @@ class InstallerController(
             } else {
                 runCatching { add(merge(group)) }.onFailure { e ->
                     group.forEach { runCatching { it.first.dir.deleteRecursively() } }
-                    errors.add(e.message ?: "Gagal menggabungkan split")
+                    errors.add(e.message ?: t("Gagal menggabungkan split", "Couldn't merge the splits"))
                 }
             }
         }
@@ -169,12 +170,12 @@ class InstallerController(
         try {
             val src = File(dir, "source.bin")
             val input = appContext.contentResolver.openInputStream(uri)
-                ?: throw IllegalArgumentException("Nggak bisa membuka $fileName")
+                ?: throw IllegalArgumentException(t("Nggak bisa membuka $fileName", "Can't open $fileName"))
             input.use { inp -> src.outputStream().use { inp.copyTo(it, 64 * 1024) } }
 
             val zipNames = runCatching { ZipFile(src).use { z -> z.entries().toList().map { it.name } } }.getOrNull()
             val format = InstallerLogic.detectFormat(fileName, zipNames)
-                ?: throw IllegalArgumentException("File bukan APK/APKS/XAPK yang valid: $fileName")
+                ?: throw IllegalArgumentException(t("File bukan APK/APKS/XAPK yang valid: $fileName", "Not a valid APK, APKS, or XAPK file: $fileName"))
 
             val parts: List<Part>
             val parseFile = File(dir, "base.apk")
@@ -183,7 +184,7 @@ class InstallerController(
             var allApkSizes: Map<String, Long> = emptyMap()
             val zipSizes = HashMap<String, Long>()
             if (format == InstallFormat.APK) {
-                if (!src.renameTo(parseFile)) throw IllegalStateException("Gagal menyiapkan $fileName")
+                if (!src.renameTo(parseFile)) throw IllegalStateException(t("Gagal menyiapkan $fileName", "Couldn't prepare $fileName"))
                 parts = listOf(Part(parseFile, null, parseFile.length(), fileName))
             } else {
                 val (selected, mj) = ZipFile(src).use { z ->
@@ -193,7 +194,7 @@ class InstallerController(
                     }
                     val apkEntries = zipSizes.keys.filter { it.lowercase().endsWith(".apk") }.sorted()
                     val sel = InstallerLogic.selectSplits(apkEntries, Build.SUPPORTED_ABIS.toList())
-                    if (sel.isEmpty()) throw IllegalArgumentException("Nggak ada APK di dalam $fileName")
+                    if (sel.isEmpty()) throw IllegalArgumentException(t("Nggak ada APK di dalam $fileName", "No APK inside $fileName"))
                     z.getInputStream(z.getEntry(sel.first())).use { inp ->
                         parseFile.outputStream().use { inp.copyTo(it, 64 * 1024) }
                     }
@@ -203,13 +204,17 @@ class InstallerController(
                 sourceZip = src
                 allApkSizes = zipSizes.filterKeys { it.lowercase().endsWith(".apk") }
                 parts = selected.map { Part(src, it, zipSizes[it] ?: -1L, InstallerLogic.baseName(it)) }
-                if (parts.any { it.size < 0 }) throw IllegalArgumentException("Ukuran entri zip nggak diketahui: $fileName")
+                if (parts.any { it.size < 0 }) {
+                    throw IllegalArgumentException(t("Ukuran entri zip nggak diketahui: $fileName", "Unknown zip entry size: $fileName"))
+                }
             }
 
             val info = archiveInfo(parseFile)
-                ?: throw IllegalArgumentException("APK nggak bisa dibaca (rusak atau bukan base APK): $fileName")
+                ?: throw IllegalArgumentException(
+                    t("APK nggak bisa dibaca (rusak atau bukan base APK): $fileName", "Can't read the APK (damaged or not a base APK): $fileName"),
+                )
             if (!SafetyGuard.isValidPackageName(info.packageName)) {
-                throw IllegalArgumentException("Nama paket nggak valid: ${info.packageName}")
+                throw IllegalArgumentException(t("Nama paket nggak valid: ${info.packageName}", "Invalid package name: ${info.packageName}"))
             }
             val obbEntries = manifestJson?.let { InstallerLogic.parseXapkObbs(it, info.packageName) }
             val obbs = obbEntries?.valid?.mapNotNull { o ->
@@ -219,12 +224,22 @@ class InstallerController(
             val extraWarnings = ArrayList<String>()
             val rejectedObb = (obbEntries?.rejected?.size ?: 0) +
                 (obbEntries?.valid?.size ?: 0) - obbs.size
-            if (rejectedObb > 0) extraWarnings.add("$rejectedObb file OBB dengan path nggak aman/nggak ada diabaikan.")
+            if (rejectedObb > 0) {
+                extraWarnings.add(
+                    t(
+                        "$rejectedObb file OBB dengan path nggak aman/nggak ada diabaikan.",
+                        "Skipped $rejectedObb OBB ${if (rejectedObb == 1) "file" else "files"} with an unsafe or missing path.",
+                    ),
+                )
+            }
             if (format != InstallFormat.APK) {
                 val apkNames = zipSizes.keys.filter { it.lowercase().endsWith(".apk") }
                 if (InstallerLogic.abiSplitMissing(apkNames, Build.SUPPORTED_ABIS.toList())) {
                     extraWarnings.add(
-                        "Paket ini nggak punya split buat CPU HP ini (${Build.SUPPORTED_ABIS.firstOrNull()}); pemasangan kemungkinan gagal.",
+                        t(
+                            "Paket ini nggak punya split buat CPU HP ini (${Build.SUPPORTED_ABIS.firstOrNull()}); pemasangan kemungkinan gagal.",
+                            "This package has no split for this phone's CPU (${Build.SUPPORTED_ABIS.firstOrNull()}). Installing will likely fail.",
+                        ),
                     )
                 }
             }
@@ -246,7 +261,12 @@ class InstallerController(
             val n = input.read(buf)
             if (n <= 0) break
             if (out.size() + n > maxBytes) {
-                throw IllegalArgumentException("manifest.json terlalu besar (maksimal ${maxBytes / (1024 * 1024)} MB)")
+                throw IllegalArgumentException(
+                    t(
+                        "manifest.json terlalu besar (maksimal ${maxBytes / (1024 * 1024)} MB)",
+                        "manifest.json is too big (max ${maxBytes / (1024 * 1024)} MB)",
+                    ),
+                )
             }
             out.write(buf, 0, n)
         }
@@ -273,7 +293,9 @@ class InstallerController(
         try {
             val parts = ordered.map { (st, _) ->
                 val target = File(dir, st.dir.name)
-                if (!st.dir.renameTo(target)) throw IllegalStateException("Gagal menggabungkan split ${st.item.fileName}")
+                if (!st.dir.renameTo(target)) {
+                    throw IllegalStateException(t("Gagal menggabungkan split ${st.item.fileName}", "Couldn't merge split ${st.item.fileName}"))
+                }
                 val p = st.parts.single()
                 Part(File(target, p.file.name), null, p.size, p.name)
             }
@@ -313,16 +335,38 @@ class InstallerController(
         val bypass = InstallerLogic.needsLowSdkBypass(Build.VERSION.SDK_INT, targetSdk)
         val warnings = ArrayList<String>()
         if (minSdk > Build.VERSION.SDK_INT) {
-            warnings.add("Butuh Android API $minSdk, HP ini API ${Build.VERSION.SDK_INT}: pemasangan bakal gagal.")
+            warnings.add(
+                t(
+                    "Butuh Android API $minSdk, HP ini API ${Build.VERSION.SDK_INT}: pemasangan bakal gagal.",
+                    "Needs Android API $minSdk, this phone is API ${Build.VERSION.SDK_INT}: installing will fail.",
+                ),
+            )
         }
         warnings.addAll(extraWarnings)
         if (mismatch) {
             warnings.add(
-                "Tanda tangan berbeda dengan app yang terpasang: pemasangan bakal gagal kecuali app lama di-uninstall dulu (datanya hilang).",
+                t(
+                    "Signature berbeda dengan app yang terpasang: pemasangan bakal gagal kecuali app lama di-uninstall dulu (datanya hilang).",
+                    "The signature doesn't match the installed app: installing will fail unless you uninstall the old app first (its data will be lost).",
+                ),
             )
         }
-        if (bypass) warnings.add("App lama (targetSdk $targetSdk): Kakas pakai bypass blokir Android 14+.")
-        if (obbs.isNotEmpty()) warnings.add("${obbs.size} file OBB akan disalin ke Android/obb/$pkg/.")
+        if (bypass) {
+            warnings.add(
+                t(
+                    "App lama (targetSdk $targetSdk): Kakas pakai bypass blokir Android 14+.",
+                    "Old app (targetSdk $targetSdk): Kakas uses the Android 14+ block bypass.",
+                ),
+            )
+        }
+        if (obbs.isNotEmpty()) {
+            warnings.add(
+                t(
+                    "${obbs.size} file OBB akan disalin ke Android/obb/$pkg/.",
+                    "${obbs.size} OBB ${if (obbs.size == 1) "file" else "files"} will be copied to Android/obb/$pkg/.",
+                ),
+            )
+        }
         val label = runCatching { app?.loadLabel(pm)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: pkg
         return InstallStagedItem(
             stageId = stageId,
@@ -395,14 +439,17 @@ class InstallerController(
         verifySession: () -> Unit = {},
     ): JSONObject {
         verifySession()
-        require(stageIds.isNotEmpty()) { "Pilih minimal satu app" }
+        require(stageIds.isNotEmpty()) { t("Pilih minimal satu app", "Pick at least one app") }
         val selected = stageIds.distinct().map { id ->
-            stages[id] ?: throw IllegalArgumentException("Item nggak ketemu (mungkin sudah dihapus): $id")
+            stages[id] ?: throw IllegalArgumentException(t("Item nggak ketemu (mungkin sudah dihapus): $id", "Item not found (maybe already removed): $id"))
         }
         if (!targetAdb.isConnected) {
-            throw IllegalStateException(if (remote) "HP lain belum tersambung" else "ADB belum terhubung")
+            throw IllegalStateException(
+                if (remote) t("HP lain belum tersambung", "The other phone isn't connected yet")
+                else t("ADB belum terhubung", "ADB isn't connected"),
+            )
         }
-        if (!busy.compareAndSet(false, true)) throw IllegalStateException("Sedang memasang aplikasi lain")
+        if (!busy.compareAndSet(false, true)) throw IllegalStateException(t("Sedang memasang aplikasi lain", "Another app is being installed"))
         val jobId = UUID.randomUUID().toString().substring(0, 12)
         scope.launch(Dispatchers.IO) {
             val results = JSONArray()
@@ -410,7 +457,7 @@ class InstallerController(
                 for (s in selected) {
                     val r = runCatching { installOne(jobId, s, grantAll, allowDowngrade, targetAdb, remote, remoteSdkInt, verifySession) }.getOrElse { e ->
                         Log.w("KodokInstaller", "install failed ${s.item.packageName}", e)
-                        InstallItemResult(s.item.stageId, s.item.packageName, false, null, e.message ?: "Pemasangan gagal")
+                        InstallItemResult(s.item.stageId, s.item.packageName, false, null, e.message ?: t("Pemasangan gagal", "Install failed"))
                     }
                     if (r.ok) dropStage(s.item.stageId)
                     results.put(r.toJson())
@@ -428,7 +475,7 @@ class InstallerController(
             file.inputStream().use { block(it) }
         } else {
             ZipFile(file).use { z ->
-                val e = z.getEntry(zipEntry) ?: throw IllegalStateException("Entri hilang: $zipEntry")
+                val e = z.getEntry(zipEntry) ?: throw IllegalStateException(t("Entri hilang: $zipEntry", "Missing entry: $zipEntry"))
                 z.getInputStream(e).use { block(it) }
             }
         }
@@ -483,13 +530,16 @@ class InstallerController(
                         InstallOutcome(
                             false,
                             "INSTALL_FAILED_NO_MATCHING_ABIS",
-                            "Paket nggak punya split ABI buat CPU HP lain (${remoteAbis.firstOrNull()}).",
+                            t(
+                                "Paket nggak punya split ABI buat CPU HP lain (${remoteAbis.firstOrNull()}).",
+                                "The package has no ABI split for the other phone's CPU (${remoteAbis.firstOrNull()}).",
+                            ),
                         ),
                     )
                 }
                 InstallerLogic.selectSplits(apkList, remoteAbis).map { entry ->
                     val sz = s.allApkSizes[entry] ?: -1L
-                    if (sz < 0L) throw IllegalArgumentException("Ukuran entri zip nggak diketahui: $entry")
+                    if (sz < 0L) throw IllegalArgumentException(t("Ukuran entri zip nggak diketahui: $entry", "Unknown zip entry size: $entry"))
                     Part(s.sourceZip, entry, sz, InstallerLogic.baseName(entry))
                 }
             } else {
@@ -502,7 +552,7 @@ class InstallerController(
         val total = effectiveParts.sumOf { it.size }
         val progress = Progress(jobId, item.stageId, total + s.obbs.sumOf { it.size })
 
-        progress.emit("create", "Menyiapkan sesi pemasangan", 0L, force = true)
+        progress.emit("create", t("Menyiapkan sesi pemasangan", "Setting up the install session"), 0L, force = true)
         verifySession()
         val createOut = adb.exec(
             InstallerLogic.buildInstallCreateCommand(total, grantAll, allowDowngrade, lowSdkBypass),
@@ -516,7 +566,7 @@ class InstallerController(
             var done = 0L
             for ((i, p) in effectiveParts.withIndex()) {
                 verifySession()
-                val label = "Mengirim ${p.name} (${i + 1}/${effectiveParts.size})"
+                val label = t("Mengirim ${p.name} (${i + 1}/${effectiveParts.size})", "Sending ${p.name} (${i + 1}/${effectiveParts.size})")
                 progress.emit("write", label, done, force = true)
                 val sentBefore = done
                 val out = open(p.file, p.zipEntry) { input ->
@@ -534,12 +584,17 @@ class InstallerController(
                 }
                 if (!out.contains("Success")) {
                     val o = InstallerLogic.parseInstallResult(out)
-                    return fail(if (out.isBlank()) InstallOutcome(false, null, "Gagal mengirim ${p.name}") else o)
+                    return fail(if (out.isBlank()) InstallOutcome(false, null, t("Gagal mengirim ${p.name}", "Couldn't send ${p.name}")) else o)
                 }
                 done += p.size
             }
             verifySession()
-            progress.emit("commit", "Menyelesaikan pemasangan (cek layar HP bila diminta)", done, force = true)
+            progress.emit(
+                "commit",
+                t("Menyelesaikan pemasangan (cek layar HP kalau diminta)", "Finishing the install (check the phone screen if asked)"),
+                done,
+                force = true,
+            )
             val commitOut = adb.exec(InstallerLogic.buildInstallCommitCommand(session), timeoutMs = 180_000L).stdout
             committed = true
             val outcome = InstallerLogic.parseInstallResult(commitOut)
@@ -551,7 +606,7 @@ class InstallerController(
                 verifySession()
                 val abs = "/sdcard/" + o.installPath
                 val dir = abs.substringBeforeLast('/')
-                val label = "Menyalin OBB (${i + 1}/${s.obbs.size})"
+                val label = t("Menyalin OBB (${i + 1}/${s.obbs.size})", "Copying OBB (${i + 1}/${s.obbs.size})")
                 progress.emit("obb", label, obbDone, force = true)
                 val before = obbDone
                 val ok = try {
@@ -597,10 +652,14 @@ class InstallerController(
                     item.packageName,
                     false,
                     "OBB_COPY_FAILED",
-                    "APK terpasang, tapi $obbFailed file OBB gagal disalin. Coba pasang ulang buat menyalin OBB.",
+                    t(
+                        "APK terpasang, tapi $obbFailed file OBB gagal disalin. Coba pasang ulang buat menyalin OBB.",
+                        "The APK is installed, but $obbFailed OBB ${if (obbFailed == 1) "file" else "files"} failed to copy. " +
+                            "Install again to copy the OBB.",
+                    ),
                 )
             }
-            return InstallItemResult(item.stageId, item.packageName, true, null, "Terpasang")
+            return InstallItemResult(item.stageId, item.packageName, true, null, t("Terpasang", "Installed"))
         } finally {
             if (!committed) {
                 runCatching {

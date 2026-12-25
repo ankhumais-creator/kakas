@@ -1,11 +1,12 @@
 import type { InstallKind, InstallStagedItem, InstallerProgressEvent } from '@shared/rpc';
+import { t } from './bahasa';
 
 export type KindTone = 'lime' | 'amber' | 'red' | 'neutral';
 
 const KIND_LABELS: Record<InstallKind, { label: string; tone: KindTone }> = {
-  new: { label: 'Baru', tone: 'lime' },
+  new: { label: t('Baru', 'New'), tone: 'lime' },
   update: { label: 'Update', tone: 'lime' },
-  same: { label: 'Versi sama', tone: 'neutral' },
+  same: { label: t('Versi sama', 'Same version'), tone: 'neutral' },
   downgrade: { label: 'Downgrade', tone: 'amber' },
 };
 
@@ -16,7 +17,7 @@ export function kindLabel(kind: InstallKind): { label: string; tone: KindTone } 
 /** Format byte ke KB/MB/GB dengan koma desimal (gaya Indonesia). */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-  const fmt = (n: number) => n.toFixed(1).replace('.', ',');
+  const fmt = (n: number) => n.toFixed(1).replace('.', t(',', '.'));
   if (bytes < 1024) return `${Math.round(bytes)} B`;
   if (bytes < 1024 * 1024) return `${fmt(bytes / 1024)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${fmt(bytes / (1024 * 1024))} MB`;

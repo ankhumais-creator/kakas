@@ -19,6 +19,7 @@ import id.kodok.bridge.diag.NetBytes
 import id.kodok.bridge.diag.ThermalStats
 import id.kodok.bridge.safety.ProfileOp
 import id.kodok.bridge.safety.SafetyGuard
+import id.kodok.bridge.t
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -124,7 +125,7 @@ class DeviceInventoryService(
 
     suspend fun collectInventory(): JSONObject {
         val remote = isRemote
-        if (remote && !adb.isConnected) throw IllegalStateException("HP lain belum tersambung")
+        if (remote && !adb.isConnected) throw IllegalStateException(t("HP lain belum tersambung", "The other phone isn't connected yet"))
         val pm = context.packageManager
         val dynamicProtected = getDynamicProtectedPackages()
         val allProtected = SafetyGuard.STATIC_PROTECTED_PACKAGES + dynamicProtected
@@ -162,7 +163,7 @@ class DeviceInventoryService(
         }
 
         if (remote && installedSet.isEmpty()) {
-            throw IllegalStateException("Gagal membaca daftar aplikasi HP lain")
+            throw IllegalStateException(t("Gagal membaca daftar aplikasi HP lain", "Couldn't read the other phone's app list"))
         }
 
         // Mode HP lain: JANGAN pakai PackageManager lokal (data HP ini) untuk flag/daftar paket.
@@ -414,13 +415,13 @@ class DeviceInventoryService(
             val dasar = if (kembaran) uid % 100_000 else uid
             var pkg: String? = null
             val label = when {
-                dasar == 0 -> "Inti sistem (kernel)"
-                dasar == 1000 -> "Sistem Android"
-                dasar == 1001 -> "Telepon & sinyal"
-                dasar == 2000 -> "ADB (termasuk Kakas)"
-                dasar == -4 -> "Aplikasi yang sudah dihapus"
+                dasar == 0 -> t("Inti sistem (kernel)", "System core (kernel)")
+                dasar == 1000 -> t("Sistem Android", "Android system")
+                dasar == 1001 -> t("Telepon & sinyal", "Phone & signal")
+                dasar == 2000 -> t("ADB (termasuk Kakas)", "ADB (including Kakas)")
+                dasar == -4 -> t("Aplikasi yang sudah dihapus", "Removed apps")
                 dasar == -5 -> "Hotspot & tethering"
-                dasar < 10_000 -> "Sistem ($dasar)"
+                dasar < 10_000 -> t("Sistem ($dasar)", "System ($dasar)")
                 else -> {
                     pkg = if (isRemote) {
                         remoteUids[dasar]
@@ -430,7 +431,7 @@ class DeviceInventoryService(
                     pkg?.let { borrowedLabel(it) } ?: "UID $uid"
                 }
             }
-            if (kembaran) null to "$label (kembaran)" else pkg to label
+            if (kembaran) null to t("$label (kembaran)", "$label (clone)") else pkg to label
         }
     }
 
@@ -496,7 +497,7 @@ class DeviceInventoryService(
                 val system = name == "system_server"
                 put(JSONObject().apply {
                     putOrNull("packageName", name.takeUnless { system })
-                    put("label", if (system) "Sistem Android" else borrowedLabel(name))
+                    put("label", if (system) t("Sistem Android", "Android system") else borrowedLabel(name))
                     put("mb", kb / 1024)
                 })
             }
@@ -573,7 +574,7 @@ class DeviceInventoryService(
 
     suspend fun collectGfxInfo(packageName: String): JSONObject {
         require(SafetyGuard.isValidPackageName(packageName)) {
-            "Nama paket nggak valid: $packageName"
+            t("Nama paket nggak valid: $packageName", "Invalid package name: $packageName")
         }
         val raw = adb.exec("dumpsys gfxinfo $packageName", detectMiuiBlock = false).stdout
         val stats = DumpsysParser.parseGfxInfo(packageName, raw)
@@ -606,14 +607,14 @@ class DeviceInventoryService(
 
     suspend fun extractApk(packageName: String): JSONObject {
         require(SafetyGuard.isValidPackageName(packageName)) {
-            "Nama paket nggak valid: $packageName"
+            t("Nama paket nggak valid: $packageName", "Invalid package name: $packageName")
         }
         val pathsRaw = adb.exec("pm path $packageName", detectMiuiBlock = false).stdout
         val apkPaths = pathsRaw.lineSequence()
             .map { it.removePrefix("package:").trim() }
             .filter { it.isNotEmpty() }
             .toList()
-        require(apkPaths.isNotEmpty()) { "Path APK nggak ketemu buat $packageName" }
+        require(apkPaths.isNotEmpty()) { t("Path APK nggak ketemu buat $packageName", "No APK path found for $packageName") }
 
         val outDir = "/sdcard/Download/Kakas/$packageName"
         val copyCmd = buildString {
@@ -624,7 +625,7 @@ class DeviceInventoryService(
             append(" && ls -1 -- ").append(SafetyGuard.shellQuote(outDir))
         }
         val res = adb.exec(copyCmd, timeoutMs = 30_000L)
-        require(res.exitCode == 0) { "Gagal menyalin APK: ${res.stdout}" }
+        require(res.exitCode == 0) { t("Gagal menyalin APK: ${res.stdout}", "Couldn't copy the APK: ${res.stdout}") }
         val files = res.stdout.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
         return JSONObject().apply {
             put("packageName", packageName)
@@ -639,7 +640,7 @@ class DeviceInventoryService(
             ProfileOp.ForceStop(packageName),
             getDynamicProtectedPackages(),
         )
-        require(check.allowed) { check.reason ?: "Operasi ditolak SafetyGuard" }
+        require(check.allowed) { check.reason ?: t("Operasi ditolak SafetyGuard", "SafetyGuard blocked this action") }
 
         var res = adb.exec("am force-stop $packageName")
         if (res.exitCode != 0 && !res.miuiSecurityBlocked) {
@@ -807,7 +808,7 @@ class DeviceInventoryService(
                             put("category", "temp")
                             put("scope", "universal")
                             put("sizeKb", kb)
-                            put("description", "File/folder sementara ADB di /data/local/tmp.")
+                            put("description", t("File/folder sementara ADB di /data/local/tmp.", "Temporary ADB files and folders in /data/local/tmp."))
                         })
                     }
                     "__KNOWN__" -> {
@@ -821,18 +822,24 @@ class DeviceInventoryService(
                         }
                         val (label, desc) = when (path) {
                             "/sdcard/DCIM/.thumbnails", "/sdcard/Pictures/.thumbnails" ->
-                                "Cache Thumbnail Galeri" to "Cache pratinjau foto (.thumbnails); foto asli nggak tersentuh."
+                                t("Cache Thumbnail Galeri", "Gallery thumbnail cache") to
+                                    t("Cache pratinjau foto (.thumbnails). Foto asli nggak ikut terhapus.", "Photo preview cache (.thumbnails). Your original photos aren't touched.")
                             "/sdcard/MxPlayerAd" ->
-                                "Folder Iklan MX Player" to "Cache aset iklan yang dibuat oleh MX Player."
+                                t("Folder Iklan MX Player", "MX Player ad folder") to
+                                    t("Cache aset iklan yang dibuat oleh MX Player.", "Cached ad files made by MX Player.")
                             "/sdcard/.SHAREit" ->
-                                "Folder Tersembunyi SHAREit" to "Sisa cache tersembunyi SHAREit."
+                                t("Folder Tersembunyi SHAREit", "Hidden SHAREit folder") to
+                                    t("Sisa cache tersembunyi SHAREit.", "Leftover hidden SHAREit cache.")
                             "/sdcard/.estrongs" ->
-                                "Sisa Cache ES File Explorer" to "Folder konfigurasi/cache lama (.estrongs)."
+                                t("Sisa Cache ES File Explorer", "ES File Explorer leftovers") to
+                                    t("Folder konfigurasi/cache lama (.estrongs).", "Old settings and cache folder (.estrongs).")
                             "/sdcard/MIUI/debug_log" ->
-                                "Log Debug MIUI / HyperOS" to "Log diagnostik sistem bawaan Xiaomi/POCO."
+                                t("Log Debug MIUI / HyperOS", "MIUI / HyperOS debug logs") to
+                                    t("Log diagnostik sistem bawaan Xiaomi/POCO.", "System diagnostic logs from Xiaomi/POCO.")
                             "/sdcard/MIUI/BugReportCache" ->
-                                "Cache Bug Report MIUI / HyperOS" to "Arsip cache laporan bug sistem Xiaomi/POCO."
-                            else -> path.substringAfterLast('/') to "Folder sampah tersembunyi."
+                                t("Cache Bug Report MIUI / HyperOS", "MIUI / HyperOS bug report cache") to
+                                    t("Arsip cache laporan bug sistem Xiaomi/POCO.", "Cached system bug reports from Xiaomi/POCO.")
+                            else -> path.substringAfterLast('/') to t("Folder sampah tersembunyi.", "Hidden junk folder.")
                         }
                         rawItems.add(JSONObject().apply {
                             put("id", "known:$path")
@@ -854,11 +861,17 @@ class DeviceInventoryService(
                         rawItems.add(JSONObject().apply {
                             put("id", "extcache:$path")
                             put("path", path)
-                            put("label", "Cache Eksternal: $label")
+                            put("label", t("Cache Eksternal: $label", "External cache: $label"))
                             put("category", "app_ext_cache")
                             put("scope", "universal")
                             put("sizeKb", kb)
-                            put("description", "Cache eksternal (/sdcard/Android/data/.../cache) yang sering dilewati pm trim-caches.")
+                            put(
+                                "description",
+                                t(
+                                    "Cache eksternal (/sdcard/Android/data/.../cache) yang sering dilewati pm trim-caches.",
+                                    "External cache (/sdcard/Android/data/.../cache) that pm trim-caches often skips.",
+                                ),
+                            )
                         })
                     }
                     "__PKGS__" -> {
@@ -896,11 +909,14 @@ class DeviceInventoryService(
                     rawItems.add(JSONObject().apply {
                         put("id", "orphan:$path")
                         put("path", path)
-                        put("label", "Folder Yatim: $pkg")
+                        put("label", t("Folder sisa: $pkg", "Orphaned folder: $pkg"))
                         put("category", "orphans")
                         put("scope", "universal")
                         put("sizeKb", kb)
-                        put("description", "Sisa data aplikasi yang sudah nggak terpasang di HP.")
+                        put(
+                            "description",
+                            t("Sisa data aplikasi yang sudah nggak terpasang di HP.", "Data left over from apps that are no longer installed."),
+                        )
                     })
                 }
             }
@@ -1039,7 +1055,7 @@ class DeviceInventoryService(
 
     suspend fun inspectPackage(packageName: String): JSONObject = withContext(Dispatchers.IO) {
         val pkg = packageName.trim()
-        require(SafetyGuard.isValidPackageName(pkg)) { "Nama paket nggak valid: $pkg" }
+        require(SafetyGuard.isValidPackageName(pkg)) { t("Nama paket nggak valid: $pkg", "Invalid package name: $pkg") }
         if (isRemote) return@withContext inspectRemotePackage(pkg)
 
         val pm = context.packageManager

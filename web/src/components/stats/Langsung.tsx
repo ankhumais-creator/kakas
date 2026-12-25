@@ -7,6 +7,7 @@ import { formatBytes } from '../../logic/installer';
 import { formatAngka, persenCpu, rentangSuhu, titikSvg, type SampelCpu } from '../../logic/stats';
 import { DmBadge, DmButton, DmCard } from '../ui/Primitives';
 import { Batang } from './Bersama';
+import { t } from '../../logic/bahasa';
 
 const JEDA_MS = 3000;
 /** 60 titik x 3 detik = 3 menit. */
@@ -14,10 +15,10 @@ const SLOT = 60;
 const TINGGI = 48;
 
 const STATUS_BATERAI: Record<string, string> = {
-  Charging: 'Lagi dicas',
-  Discharging: 'Lagi dipakai',
-  'Not charging': 'Nggak ngecas',
-  Full: 'Penuh',
+  Charging: t('Lagi dicas', 'Charging'),
+  Discharging: t('Lagi dipakai', 'In use'),
+  'Not charging': t('Nggak ngecas', 'Not charging'),
+  Full: t('Penuh', 'Full'),
 };
 
 interface Riwayat {
@@ -111,7 +112,7 @@ const KartuGrafik: React.FC<KartuGrafikProps> = ({ judul, icon, data, min, max, 
             <span>{judul}</span>
           </div>
           <div className="mt-1 text-[11px] text-muted">
-            Tertinggi {teks(data.length ? Math.max(...data) : undefined)}
+            {t('Tertinggi ', 'Peak ')}{teks(data.length ? Math.max(...data) : undefined)}
           </div>
         </div>
         <div className="font-dot text-2xl text-ink">{teks(data.at(-1))}</div>
@@ -160,25 +161,25 @@ export const Langsung: React.FC<LangsungProps> = ({ metrics, baseline }) => {
         <DmCard tone="lime">
           <div className="mb-2 flex items-center gap-2">
             <Activity className="h-4 w-4 text-brand-ink" />
-            <span className="font-dot text-sm text-brand-ink">Perbandingan sebelum vs sesudah mode</span>
+            <span className="font-dot text-sm text-brand-ink">{t('Perbandingan sebelum vs sesudah mode', 'Before vs after the mode')}</span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="rounded-2xl border border-line bg-well p-2.5">
-              <div className="text-[11px] text-muted">RAM bebas</div>
+              <div className="text-[11px] text-muted">{t('RAM bebas', 'Free RAM')}</div>
               <div className="font-dot mt-1 text-sm text-brand-ink">
                 {delta.availableRamDeltaMb >= 0 ? '+' : ''}
                 {delta.availableRamDeltaMb} MB
               </div>
             </div>
             <div className="rounded-2xl border border-line bg-well p-2.5">
-              <div className="text-[11px] text-muted">App beku</div>
+              <div className="text-[11px] text-muted">{t('App beku', 'Frozen apps')}</div>
               <div className="font-dot mt-1 text-sm text-ink">
                 {delta.disabledPackagesDelta >= 0 ? '+' : ''}
                 {delta.disabledPackagesDelta}
               </div>
             </div>
             <div className="rounded-2xl border border-line bg-well p-2.5">
-              <div className="text-[11px] text-muted">Suhu baterai</div>
+              <div className="text-[11px] text-muted">{t('Suhu baterai', 'Battery temp')}</div>
               <div className="font-dot mt-1 text-sm text-ink">
                 {delta.batteryTempDeltaC >= 0 ? '+' : ''}
                 {delta.batteryTempDeltaC}°C
@@ -191,10 +192,10 @@ export const Langsung: React.FC<LangsungProps> = ({ metrics, baseline }) => {
       {berhenti && (
         <DmCard tone="amber" className="flex items-center justify-between gap-3">
           <span className="text-xs text-warn-ink">
-            Pantauan berhenti. Cek sambungan ADB, lalu pencet Lanjut.
+            {t('Pantauan berhenti. Cek sambungan ADB, lalu pencet Lanjut.', 'Monitoring stopped. Check the ADB connection, then tap Resume.')}
           </span>
           <DmButton type="button" size="sm" className="shrink-0" onClick={lanjut}>
-            Lanjut
+            {t('Lanjut', 'Resume')}
           </DmButton>
         </DmCard>
       )}
@@ -209,7 +210,7 @@ export const Langsung: React.FC<LangsungProps> = ({ metrics, baseline }) => {
           satuan="%"
         >
           {live && live.cpuTotal === null && (
-            <div className="text-[11px] text-muted">HP ini nggak ngasih datanya.</div>
+            <div className="text-[11px] text-muted">{t('HP ini nggak ngasih datanya.', 'This phone doesn’t report it.')}</div>
           )}
         </KartuGrafik>
         <KartuGrafik
@@ -220,12 +221,12 @@ export const Langsung: React.FC<LangsungProps> = ({ metrics, baseline }) => {
           max={100}
           satuan="%"
         >
-          <div className="text-[11px] text-muted">
+          <div className="text-[11px] text-muted">{t(<>
             Bebas {formatAngka(memory.availableMb)} dari {formatAngka(memory.totalMb)} MB
-          </div>
+          </>, <>{formatAngka(memory.availableMb)} of {formatAngka(memory.totalMb)} MB free</>)}</div>
         </KartuGrafik>
         <KartuGrafik
-          judul="Suhu terpanas"
+          judul={t('Suhu tertinggi', 'Highest temp')}
           icon={<Flame className="h-4 w-4 text-warn-ink" />}
           data={riwayat.suhu}
           min={suhuMin}
@@ -243,33 +244,34 @@ export const Langsung: React.FC<LangsungProps> = ({ metrics, baseline }) => {
           <div className="flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 font-bold text-muted">
               <BatteryCharging className="h-4 w-4 text-brand-ink" />
-              <span>Baterai</span>
+              <span>{t('Baterai', 'Battery')}</span>
             </span>
             <span className="font-dot text-sm text-ink">{battery.level}%</span>
           </div>
           <div className="mt-2 text-xs text-ink-2">
-            Status: <strong className="text-ink">{STATUS_BATERAI[battery.status] ?? 'Nggak diketahui'}</strong>
+            Status: <strong className="text-ink">{STATUS_BATERAI[battery.status] ?? t('Nggak diketahui', 'Unknown')}</strong>
           </div>
-          <div className="mt-1 text-[11px] text-muted">
+          <div className="mt-1 text-[11px] text-muted">{t(<>
             Suhu {formatAngka(battery.tempC, 1)}°C · Tegangan {formatAngka(battery.voltageMv)} mV
-          </div>
+          </>, <>Temp {formatAngka(battery.tempC, 1)}°C · Voltage {formatAngka(battery.voltageMv)} mV</>)}</div>
         </DmCard>
 
         <DmCard>
           <div className="flex items-center gap-1.5 text-xs font-bold text-muted">
             <HardDrive className="h-4 w-4 text-brand-ink" />
-            <span>Penyimpanan</span>
+            <span>{t('Penyimpanan', 'Storage')}</span>
           </div>
           {storage ? (
             <div className="mt-2 space-y-2">
-              <div className="text-xs text-ink-2">
+              <div className="text-xs text-ink-2">{t(<>
                 Sisa <strong className="text-ink">{formatBytes(storage.freeBytes)}</strong> dari{' '}
                 {formatBytes(storage.totalBytes)}
-              </div>
+              </>, <><strong className="text-ink">{formatBytes(storage.freeBytes)}</strong> free of{' '}
+                {formatBytes(storage.totalBytes)}</>)}</div>
               <Batang porsi={(storage.totalBytes - storage.freeBytes) / storage.totalBytes} />
             </div>
           ) : (
-            <div className="mt-2 text-xs text-muted">HP ini nggak ngasih datanya.</div>
+            <div className="mt-2 text-xs text-muted">{t('HP ini nggak ngasih datanya.', 'This phone doesn’t report it.')}</div>
           )}
         </DmCard>
 
@@ -277,17 +279,18 @@ export const Langsung: React.FC<LangsungProps> = ({ metrics, baseline }) => {
           <div className="flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 font-bold text-muted">
               <PackageX className="h-4 w-4 text-brand-ink" />
-              <span>Paket &amp; tampilan</span>
+              <span>{t('Paket & tampilan', 'Packages and display')}</span>
             </span>
-            <DmBadge tone="neutral">{metrics.packages.disabledCount} beku</DmBadge>
+            <DmBadge tone="neutral">{t(<>{metrics.packages.disabledCount} beku</>, <>{metrics.packages.disabledCount} frozen</>)}</DmBadge>
           </div>
-          <div className="mt-2 text-xs text-ink-2">
-            Total paket: {metrics.packages.total} ({metrics.packages.userTotal} app user)
-          </div>
-          <div className="mt-1 text-[11px] text-muted">
+          <div className="mt-2 text-xs text-ink-2">{t(<>
+            Total paket: {metrics.packages.total} ({metrics.packages.userTotal} aplikasi user)
+          </>, <>Total packages: {metrics.packages.total} ({metrics.packages.userTotal} user apps)</>)}</div>
+          <div className="mt-1 text-[11px] text-muted">{t(<>
             Monokrom: {metrics.settings.daltonizerEnabled === '1' ? 'aktif' : 'mati'} · Animasi:{' '}
             {metrics.settings.windowAnimationScale ?? '1.0'}x
-          </div>
+          </>, <>Monochrome: {metrics.settings.daltonizerEnabled === '1' ? 'on' : 'off'} · Animations:{' '}
+            {metrics.settings.windowAnimationScale ?? '1.0'}x</>)}</div>
         </DmCard>
       </div>
     </div>

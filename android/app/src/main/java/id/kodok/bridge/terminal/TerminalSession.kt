@@ -1,6 +1,7 @@
 package id.kodok.bridge.terminal
 
 import id.kodok.bridge.adb.KodokAdbManager
+import id.kodok.bridge.t
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ class TerminalSession(
     }
 
     companion object {
-        const val MSG_CLOSED = "Sesi terminal sudah tutup."
+        val MSG_CLOSED get() = t("Sesi terminal sudah ditutup.", "The terminal session has closed.")
         private const val MAX_PENDING = 200_000
         private const val SEND_INTERVAL_MS = 60L
     }

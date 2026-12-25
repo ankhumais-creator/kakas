@@ -29,8 +29,8 @@ describe('describeTrigger', () => {
   });
   it('battery and charging', () => {
     expect(describeTrigger({ type: 'battery_below', percent: 20 })).toBe('Baterai < 20%');
-    expect(describeTrigger({ type: 'charging', state: 'start' })).toBe('Saat mulai mengisi daya');
-    expect(describeTrigger({ type: 'charging', state: 'stop' })).toBe('Saat berhenti mengisi daya');
+    expect(describeTrigger({ type: 'charging', state: 'start' })).toBe('Saat mulai dicas');
+    expect(describeTrigger({ type: 'charging', state: 'stop' })).toBe('Saat berhenti dicas');
   });
 });
 

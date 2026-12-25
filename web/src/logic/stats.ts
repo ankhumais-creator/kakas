@@ -1,4 +1,5 @@
 /** Logika murni tab Stats. */
+import { LOKAL, t } from './bahasa';
 
 export interface SampelCpu {
   total: number;
@@ -14,16 +15,17 @@ export function persenCpu(lalu: SampelCpu, kini: SampelCpu): number | null {
 }
 
 export function formatAngka(n: number, desimal = 0): string {
-  return n.toLocaleString('id-ID', { maximumFractionDigits: desimal });
+  return n.toLocaleString(LOKAL, { maximumFractionDigits: desimal });
 }
 
 export function formatDurasi(ms: number): string {
   const detik = Math.max(0, Math.floor(ms / 1000));
-  if (detik < 60) return `${detik} detik`;
+  if (detik < 60) return t(`${detik} detik`, `${detik} sec`);
   const menit = Math.floor(detik / 60);
-  if (menit < 60) return `${menit} menit`;
+  if (menit < 60) return t(`${menit} menit`, `${menit} min`);
   const jam = formatAngka(Math.floor(menit / 60));
-  return menit % 60 ? `${jam} jam ${menit % 60} menit` : `${jam} jam`;
+  if (!(menit % 60)) return t(`${jam} jam`, `${jam} h`);
+  return t(`${jam} jam ${menit % 60} menit`, `${jam} h ${menit % 60} min`);
 }
 
 /** Rentang grafik suhu: ikut datanya, minimal selebar 10 derajat. */

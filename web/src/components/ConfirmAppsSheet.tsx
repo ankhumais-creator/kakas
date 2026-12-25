@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppIcon } from './AppIcon';
 import { DmButton, LiteBottomSheet } from './ui/KartuPrimitives';
+import { t } from '../logic/bahasa';
 
 export interface ConfirmAppItem {
   packageName: string;
@@ -46,7 +47,7 @@ export const ConfirmAppsSheet: React.FC<ConfirmAppsSheetProps> = ({
     footer={
       <>
         <DmButton type="button" variant="secondary" className="flex-1" onClick={onClose}>
-          Batal
+          {t('Batal', 'Cancel')}
         </DmButton>
         <DmButton
           type="button"
