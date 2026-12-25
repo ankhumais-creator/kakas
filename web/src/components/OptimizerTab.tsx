@@ -4,7 +4,6 @@ import {
   Check,
   Cpu,
   Gamepad2,
-  Globe,
   Info,
   Monitor,
   RefreshCw,
@@ -24,22 +23,17 @@ import type {
 import { KodokApi, getKodokTransport, getRpcTarget, isSilentRpcError } from '../bridge/transport';
 import {
   formatProfileApplyFeedback,
-  isAndroid17OrNewer,
 } from '../logic/profileFeedback';
 import {
   type BloatRiskTier,
   type BloatwareCatalogItem,
-  PRIVATE_DNS_PRESETS,
-  type PrivateDnsPresetId,
-  buildAdTelemetryOperations,
   buildAnimationScaleOperations,
   buildArtCompileOperations,
-  buildBackgroundLockOperations,
   buildDebloatOperations,
   buildGameModeOperations,
-  buildPrivateDnsOperations,
   matchInstalledBloatware,
 } from '../logic/optimizer';
+import { dozeModeOps } from '../logic/autopilot';
 import {
   DmBadge,
   DmBottomSheet,
@@ -61,9 +55,8 @@ interface OptimizerTabProps {
   onActionSuccess: (msg: string) => void;
   onActionError: (msg: string) => void;
   onInspectApp?: (app: AppPackageInfo, meta?: BloatwareCatalogItem) => void;
+  filterAwal?: 'Iklan';
 }
-
-const INFO_BADGE = 'border-info/50 bg-info-tint text-info-ink';
 
 const RISK_LABEL: Record<BloatRiskTier, string> = {
   Safe: 'Aman',
@@ -71,7 +64,7 @@ const RISK_LABEL: Record<BloatRiskTier, string> = {
   Caution: 'Hati-hati',
 };
 
-type SubSection = 'debloat' | 'battery' | 'perf' | 'dns';
+type SubSection = 'debloat' | 'battery' | 'perf' | 'display';
 type BulkAction = 'freeze' | 'uninstall' | 'restore' | 'battery' | 'art';
 
 export const OptimizerTab: React.FC<OptimizerTabProps> = ({
@@ -83,12 +76,13 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
   onActionSuccess,
   onActionError,
   onInspectApp,
+  filterAwal,
 }) => {
   const [section, setSection] = useState<SubSection>('debloat');
   const [busy, setBusy] = useState(false);
 
   // Debloat state
-  const [riskFilter, setRiskFilter] = useState<'Semua' | BloatRiskTier>('Semua');
+  const [riskFilter, setRiskFilter] = useState<'Semua' | 'Iklan' | BloatRiskTier>(filterAwal ?? 'Semua');
   const [selectedBloat, setSelectedBloat] = useState<Set<string>>(new Set());
   const [pendingBulk, setPendingBulk] = useState<BulkAction | null>(null);
 
@@ -103,14 +97,13 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
   const [gameMode, setGameMode] = useState<GameModeValue>('performance');
   const [gameDownscale, setGameDownscale] = useState<'none' | GameDownscaleValue>('none');
 
-  // DNS & UI state
-  const [customDns, setCustomDns] = useState('');
+  // Tampilan state
   const [displayMetrics, setDisplayMetrics] = useState<DisplayMetrics | null>(null);
   const [customDpi, setCustomDpi] = useState('');
   const [revertCountdown, setRevertCountdown] = useState<number | null>(null);
 
   useEffect(() => {
-    if (section !== 'dns') return;
+    if (section !== 'display') return;
     const isPreview = getKodokTransport().kind === 'preview';
     if (isPreview || status?.state === 'connected') {
       void KodokApi.displayGet().then(setDisplayMetrics).catch(() => {});
@@ -179,9 +172,11 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
   const matchedBloat = useMemo(() => matchInstalledBloatware(packages), [packages]);
   const filteredBloat = useMemo(
     () =>
-      matchedBloat.filter((item) =>
-        riskFilter === 'Semua' ? true : item.risk === riskFilter,
-      ),
+      matchedBloat.filter((item) => {
+        if (riskFilter === 'Semua') return true;
+        if (riskFilter === 'Iklan') return item.category === 'ads_telemetry';
+        return item.risk === riskFilter;
+      }),
     [matchedBloat, riskFilter],
   );
 
@@ -324,7 +319,10 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
       void runProfile(
         'battery_lock',
         `Background Lock (${selectedBatteryApps.size} app)`,
-        () => buildBackgroundLockOperations(Array.from(selectedBatteryApps)),
+        () =>
+          Array.from(selectedBatteryApps).flatMap((pkg) =>
+            dozeModeOps(pkg, 'restricted', getRpcTarget() !== 'local'),
+          ),
         (ok, fail) => `Background Lock diterapkan: ${ok} operasi sukses (${fail} gagal).`,
       );
     } else {
@@ -418,7 +416,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
           { id: 'debloat' as const, label: 'Debloat', icon: Trash2 },
           { id: 'battery' as const, label: 'Baterai', icon: Battery },
           { id: 'perf' as const, label: 'Performa', icon: Cpu },
-          { id: 'dns' as const, label: 'DNS & UI', icon: Globe },
+          { id: 'display' as const, label: 'Tampilan', icon: Monitor },
         ].map((item) => {
           const Icon = item.icon;
           const active = section === item.id;
@@ -459,7 +457,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                 size="sm"
                 variant="secondary"
                 onClick={() => {
-                  const safeEnabled = matchedBloat
+                  const safeEnabled = filteredBloat
                     .filter((b) => b.risk === 'Safe' && b.isEnabled && !b.isUninstalled)
                     .map((b) => b.packageName);
                   setSelectedBloat(new Set(safeEnabled));
@@ -470,24 +468,8 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
             }
           />
 
-          {isAndroid17OrNewer(status?.device) ? (
-            <div className="flex items-start gap-2 rounded-2xl border border-warn/50 bg-warn-tint p-3 text-xs leading-relaxed text-warn-ink">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                <strong>Info Android 17:</strong> Android 17 batasi uninstall aplikasi sistem tanpa root (<code>only root can delete system app for a particular user</code>). Kakas otomatis alihkan ke <strong>Bekukan</strong> (<code>disable-user</code>{' '} → <code>suspend</code> di HyperOS), bisa dibalikin 1 klik lewat Snapshot.
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-start gap-2 rounded-2xl border border-line bg-well p-2.5 text-[11px] leading-relaxed text-muted-2">
-              <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
-              <span>
-                <strong className="text-ink">Info Android 17 / HyperOS 4:</strong> Kalau OS tolak uninstall aplikasi sistem tanpa root ( <code>only root can delete system app for a particular user</code>), Kakas otomatis alihkan ke <strong className="text-ink">Bekukan</strong> ( <code>disable-user</code> → <code>suspend</code> di HyperOS), bisa dibalikin 1 klik.
-              </span>
-            </div>
-          )}
-
           <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {(['Semua', 'Safe', 'Moderate', 'Caution'] as const).map((tier) => (
+            {(['Semua', 'Iklan', 'Safe', 'Moderate', 'Caution'] as const).map((tier) => (
               <button
                 key={tier}
                 type="button"
@@ -499,7 +481,7 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
                     : 'border-line bg-well text-muted',
                 )}
               >
-                {tier === 'Semua' ? tier : RISK_LABEL[tier]}
+                {tier === 'Semua' || tier === 'Iklan' ? tier : RISK_LABEL[tier]}
               </button>
             ))}
           </div>
@@ -841,95 +823,9 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
         </div>
       )}
 
-      {/* 4. Private DNS, animasi, DPI */}
-      {section === 'dns' && (
+      {/* 4. Tampilan: animasi & DPI */}
+      {section === 'display' && (
         <div className="space-y-4">
-          <DmCard className="space-y-3">
-            <DmSectionHeader
-              title="Private DNS 1 klik"
-              right={
-                <DmBadge
-                  tone={inventory?.settings.privateDnsMode === 'hostname' ? 'ok' : 'neutral'}
-                >
-                  {inventory?.settings.privateDnsMode === 'hostname'
-                    ? inventory.settings.privateDnsSpecifier
-                    : inventory?.settings.privateDnsMode ?? 'Tidak diketahui'}
-                </DmBadge>
-              }
-            />
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {(['adguard', 'cloudflare', 'quad9'] as const).map((id) => {
-                const p = PRIVATE_DNS_PRESETS[id];
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    disabled={busy || disconnectedNative}
-                    onClick={() =>
-                      void runProfile(
-                        `dns_${id}`,
-                        `Private DNS: ${p.name}`,
-                        () => buildPrivateDnsOperations(id),
-                        () => `Private DNS diubah ke ${p.hostname}`,
-                      )
-                    }
-                    className="rounded-2xl border border-line bg-well p-3 text-left transition hover:border-brand/60 disabled:opacity-45"
-                  >
-                    <div className="text-xs font-semibold text-ink">{p.name}</div>
-                    <code className="mt-0.5 block break-all text-[11px] text-brand-ink">
-                      {p.hostname}
-                    </code>
-                    <div className="mt-1 text-[11px] text-muted">{p.desc}</div>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                disabled={busy || disconnectedNative}
-                onClick={() =>
-                  void runProfile(
-                    'dns_off',
-                    'Matikan Private DNS',
-                    () => buildPrivateDnsOperations('off'),
-                    () => 'Private DNS dimatikan (off).',
-                  )
-                }
-                className="rounded-2xl border border-line bg-well p-3 text-left transition hover:border-line-strong disabled:opacity-45"
-              >
-                <div className="text-xs font-semibold text-ink">Matikan (off)</div>
-                <div className="mt-1 text-[11px] text-muted">
-                  Balik pakai DNS standar operator/router.
-                </div>
-              </button>
-            </div>
-
-            <div className="flex gap-2 pt-1">
-              <input
-                value={customDns}
-                onChange={(e) => setCustomDns(e.target.value)}
-                placeholder="Hostname kustom (mis. xxx.dns.nextdns.io)"
-                className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink"
-              />
-              <DmButton
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={busy || disconnectedNative || !customDns.trim()}
-                onClick={() =>
-                  void runProfile(
-                    'dns_custom',
-                    'Private DNS kustom',
-                    () => buildPrivateDnsOperations('custom' as PrivateDnsPresetId, customDns),
-                    () => `Private DNS diubah ke ${customDns.trim()}`,
-                  )
-                }
-              >
-                Pasang
-              </DmButton>
-            </div>
-          </DmCard>
-
           <DmCard className="space-y-3">
             <DmSectionHeader
               title="Skala animasi UI"
@@ -1028,107 +924,6 @@ export const OptimizerTab: React.FC<OptimizerTabProps> = ({
               >
                 Reset ke asli
               </DmButton>
-            </div>
-          </DmCard>
-
-          {/* Anti-iklan & telemetri sistem */}
-          <DmCard className="space-y-3">
-            <DmSectionHeader
-              title="Anti-iklan & telemetri sistem"
-              subtitle="Kurangi iklan sistem dan saran jaringan otomatis. Opsi merek HP dilabeli terpisah."
-            />
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <div className="rounded-2xl border border-line bg-well p-3 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">Rekomendasi jaringan Android</span>
-                  <DmBadge tone="neutral" className={INFO_BADGE}>
-                    Universal
-                  </DmBadge>
-                </div>
-                <p className="mt-1 text-[11px] text-muted">
-                  Matikan <code>network_recommendations_enabled</code>.
-                </p>
-                <div className="mt-2.5 flex gap-2">
-                  <DmButton
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    className="flex-1"
-                    disabled={busy || disconnectedNative}
-                    onClick={() =>
-                      void runProfile(
-                        'ad_netrec_off',
-                        'Matikan rekomendasi jaringan',
-                        () => buildAdTelemetryOperations('universal', true),
-                        () => 'Rekomendasi jaringan Android dimatikan.',
-                      )
-                    }
-                  >
-                    Matikan
-                  </DmButton>
-                  <DmButton
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy || disconnectedNative}
-                    onClick={() =>
-                      void runProfile(
-                        'ad_netrec_on',
-                        'Aktifkan rekomendasi jaringan',
-                        () => buildAdTelemetryOperations('universal', false),
-                        () => 'Rekomendasi jaringan dibalikin.',
-                      )
-                    }
-                  >
-                    Kembalikan
-                  </DmButton>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-warn/40 bg-warn-tint p-3 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">Iklan personalisasi HyperOS</span>
-                  <DmBadge tone="amber">Khusus Xiaomi / HyperOS</DmBadge>
-                </div>
-                <p className="mt-1 text-[11px] text-muted">
-                  Atur <code>personalized_ad_enabled=0</code> buat Xiaomi/POCO/Redmi.
-                </p>
-                <div className="mt-2.5 flex gap-2">
-                  <DmButton
-                    type="button"
-                    size="sm"
-                    variant="amber"
-                    className="flex-1"
-                    disabled={busy || disconnectedNative}
-                    onClick={() =>
-                      void runProfile(
-                        'ad_miui_off',
-                        'Matikan Personalized Ads HyperOS',
-                        () => buildAdTelemetryOperations('xiaomi_hyperos', true),
-                        () => 'Iklan personalisasi HyperOS dimatikan.',
-                      )
-                    }
-                  >
-                    Matikan
-                  </DmButton>
-                  <DmButton
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy || disconnectedNative}
-                    onClick={() =>
-                      void runProfile(
-                        'ad_miui_on',
-                        'Aktifkan Personalized Ads HyperOS',
-                        () => buildAdTelemetryOperations('xiaomi_hyperos', false),
-                        () => 'Iklan personalisasi HyperOS dibalikin.',
-                      )
-                    }
-                  >
-                    Kembalikan
-                  </DmButton>
-                </div>
-              </div>
             </div>
           </DmCard>
 

@@ -131,6 +131,53 @@ class Fase3SafetyAndStoreTest {
     }
 
     @Test
+    fun scriptsRunScriptRulesAndTilesRoundTrip() {
+        val store = AutopilotStore(storeFile())
+        val s = store.saveScript(JSONObject().put("name", "Bersih").put("body", "echo a\r\necho b")).scripts.single()
+        assertEquals("echo a\necho b", s.body)
+        val holed = store.saveScript(JSONObject().put("name", "Isian").put("body", "pm clear <paket>")).scripts.last()
+        assertFalse(AutopilotCodec.hasPlaceholder("cat <a >b"))
+
+        fun rule(scriptId: String, enabled: Boolean = true) = JSONObject()
+            .put("name", "R").put("enabled", enabled)
+            .put("trigger", JSONObject().put("type", "charging").put("state", "start"))
+            .put("action", JSONObject().put("type", "run_script").put("scriptId", scriptId))
+        expectIae { store.saveRule(rule("missing")) }
+        expectIae { store.saveRule(rule(holed.id)) }
+        expectIae { store.saveScript(JSONObject().put("name", "N").put("body", "a\u0000b")) }
+        expectIae { store.saveScript(JSONObject().put("name", "N").put("body", "x".repeat(8001))) }
+        store.saveRule(rule(s.id))
+        expectIae { store.setTile(1, "p", s.id) }
+        store.setTile(2, null, s.id)
+
+        val reloaded = AutopilotStore(storeFile()).snapshot()
+        assertEquals(store.snapshot().scripts, reloaded.scripts)
+        assertEquals(AutopilotAction.RunScript(s.id), reloaded.rules.single().action)
+        val tile = AutopilotCodec.stateJson(reloaded, 0L, ZoneId.of("UTC"), false, false, true)
+            .getJSONArray("tiles").getJSONObject(1)
+        assertEquals(s.id, tile.getString("scriptId"))
+        assertTrue(tile.isNull("profileId"))
+        assertFalse(tile.getBoolean("active"))
+
+        val after = store.deleteScript(s.id)
+        assertFalse(after.rules.single().enabled)
+        assertEquals(listOf<String?>(null, null, null), after.tiles)
+    }
+
+    @Test
+    fun oldAutopilotJsonWithoutScriptsStillParses() {
+        val old = JSONObject(
+            """{"version":1,"profiles":[],"rules":[{"id":"r1","name":"R","enabled":true,
+               "trigger":{"type":"charging","state":"start"},"action":{"type":"apply_profile","profileId":"p"}}],
+               "tiles":["p",null,null]}""",
+        )
+        val data = AutopilotCodec.dataFromJson(old)
+        assertTrue(data.scripts.isEmpty())
+        assertEquals(AutopilotAction.ApplyProfile("p"), data.rules.single().action)
+        assertEquals("p", data.tiles.first())
+    }
+
+    @Test
     fun clearSnapshotRemovesMappings() {
         val store = AutopilotStore(storeFile())
         store.setProfileSnapshot("a", "s1")

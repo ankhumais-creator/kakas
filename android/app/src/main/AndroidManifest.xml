@@ -47,5 +47,23 @@
         <receiver
             android:name=".adb.PairingReplyReceiver"
             android:exported="false" />
+
+        <!-- Akses aplikasi: dua-duanya cuma bisa dibuka proses shell (kakas_server). -->
+        <provider
+            android:name=".akses.AksesProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <activity
+            android:name=".akses.AksesIzinActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+            android:theme="@style/Theme.Kodok.Izin">
+            <intent-filter>
+                <action android:name="${applicationId}.intent.action.REQUEST_PERMISSION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

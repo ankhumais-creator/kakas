@@ -4,6 +4,7 @@ import {
   buildWebBrand,
   captureAttributionRef,
   markSent,
+  namaHalaman,
   perluDikirim,
   sanitizeAttributionRef,
 } from '../telemetry';
@@ -70,6 +71,12 @@ describe('hitungan pemakaian', () => {
     expect(perluDikirim(p, '2027-01-04')).toEqual(['aktif', 'tetap']);
     expect(perluDikirim({ ...p, tetap: true }, '2027-01-04')).toEqual(['aktif']);
   });
+});
+
+it('nama halaman dari alamat', () => {
+  expect(namaHalaman('/')).toBe('beranda');
+  expect(namaHalaman('/hayolo')).toBe('hayolo');
+  expect(namaHalaman('/dns-anti-iklan.html')).toBe('dns-anti-iklan');
 });
 
 describe('atribusi UTM web', () => {

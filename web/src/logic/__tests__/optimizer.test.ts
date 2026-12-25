@@ -4,7 +4,6 @@ import {
   buildAdTelemetryOperations,
   buildAnimationScaleOperations,
   buildArtCompileOperations,
-  buildBackgroundLockOperations,
   buildDebloatOperations,
   buildGameModeOperations,
   buildPrivateDnsOperations,
@@ -113,28 +112,6 @@ describe('optimizer builders', () => {
       { type: 'install_existing_package', packageName: 'com.miui.analytics' },
       { type: 'enable_package', packageName: 'com.facebook.appmanager' },
     ]);
-  });
-
-  it('builds strict background lock appops + standby bucket operations', () => {
-    const ops = buildBackgroundLockOperations(['com.instagram.android']);
-    expect(ops).toHaveLength(3);
-    expect(ops[0]).toEqual({
-      type: 'set_standby_bucket',
-      packageName: 'com.instagram.android',
-      bucket: 'restricted',
-    });
-    expect(ops[1]).toEqual({
-      type: 'set_appops',
-      packageName: 'com.instagram.android',
-      op: 'RUN_ANY_IN_BACKGROUND',
-      mode: 'ignore',
-    });
-    expect(ops[2]).toEqual({
-      type: 'set_appops',
-      packageName: 'com.instagram.android',
-      op: 'WAKE_LOCK',
-      mode: 'ignore',
-    });
   });
 
   it('validates Private DNS hostnames and supports presets/off', () => {

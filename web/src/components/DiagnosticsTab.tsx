@@ -15,9 +15,9 @@ import type {
   GfxInfoResult,
   WakelockAuditResult,
 } from '@shared/rpc';
-import { KodokApi, isSilentRpcError } from '../bridge/transport';
+import { KodokApi, getRpcTarget, isSilentRpcError } from '../bridge/transport';
 import { computeDiagnosticsDelta } from '../logic/dumbphone';
-import { buildBackgroundLockOperations } from '../logic/optimizer';
+import { dozeModeOps } from '../logic/autopilot';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
 import { PisauKakas } from './ui/PisauKakas';
 
@@ -81,7 +81,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({
       await KodokApi.applyProfile({
         profileId: 'wakelock_lock',
         profileName: `Batasi Wakelock ${label}`,
-        operations: buildBackgroundLockOperations([pkg]),
+        operations: dozeModeOps(pkg, 'restricted', getRpcTarget() !== 'local'),
       });
       onActionSuccess?.(`${label} (${pkg}) dibatasi di latar belakang (mode restricted, wake lock diabaikan).`);
     } catch (e) {

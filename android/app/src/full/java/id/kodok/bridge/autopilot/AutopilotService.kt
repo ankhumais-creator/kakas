@@ -51,7 +51,7 @@ class AutopilotService : Service() {
         startForegroundCompat(AutopilotNotifications.buildServiceNotification(this, ruleCount))
 
         val p = pro
-        if (p == null || !p.shouldServiceRun()) {
+        if (p == null || !(p.shouldServiceRun() || runtime.akses.pending)) {
             AutopilotAlarms.scheduleAll(this, emptyList())
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -93,6 +93,11 @@ class AutopilotService : Service() {
                     firewallReappliedAfterBoot = true
                 }
             }.onFailure { Log.w(TAG, "Firewall re-apply gagal: ${it.message}") }
+            if (runtime.akses.pending) {
+                runtime.akses.startIfPending()
+                // Kalau layanan ini hidup cuma buat menyalakan Akses aplikasi, tugasnya selesai.
+                sync(this@AutopilotService, false)
+            }
         }
     }
 
@@ -100,7 +105,8 @@ class AutopilotService : Service() {
         val pm = getSystemService(PowerManager::class.java)
         val wl = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag)?.apply {
             setReferenceCounted(false)
-            runCatching { acquire(35_000L) }
+            // Sambung ADB (20 dtk) + skrip paling lama 2 menit; dilepas begitu selesai.
+            runCatching { acquire(150_000L) }
         }
         return try {
             block()

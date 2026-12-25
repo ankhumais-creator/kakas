@@ -50,20 +50,30 @@ describe('doze modes', () => {
     expect(dozeModeOps('a.b', 'unrestricted')).toEqual([
       { type: 'set_doze_whitelist', packageName: 'a.b', exempt: true },
       { type: 'set_appops', packageName: 'a.b', op: 'RUN_ANY_IN_BACKGROUND', mode: 'allow' },
+      { type: 'set_appops', packageName: 'a.b', op: 'WAKE_LOCK', mode: 'allow' },
+      { type: 'set_standby_bucket', packageName: 'a.b', bucket: 'active' },
     ]);
   });
   it('optimized', () => {
     expect(dozeModeOps('a.b', 'optimized')).toEqual([
       { type: 'set_doze_whitelist', packageName: 'a.b', exempt: false },
       { type: 'set_appops', packageName: 'a.b', op: 'RUN_ANY_IN_BACKGROUND', mode: 'allow' },
+      { type: 'set_appops', packageName: 'a.b', op: 'WAKE_LOCK', mode: 'allow' },
+      { type: 'set_standby_bucket', packageName: 'a.b', bucket: 'active' },
     ]);
   });
   it('restricted', () => {
     expect(dozeModeOps('a.b', 'restricted')).toEqual([
       { type: 'set_doze_whitelist', packageName: 'a.b', exempt: false },
       { type: 'set_appops', packageName: 'a.b', op: 'RUN_ANY_IN_BACKGROUND', mode: 'ignore' },
+      { type: 'set_appops', packageName: 'a.b', op: 'WAKE_LOCK', mode: 'ignore' },
       { type: 'set_standby_bucket', packageName: 'a.b', bucket: 'restricted' },
     ]);
+  });
+  it('drops the doze whitelist op for another phone', () => {
+    const ops = dozeModeOps('a.b', 'restricted', true);
+    expect(ops.map((o) => o.type)).not.toContain('set_doze_whitelist');
+    expect(ops).toHaveLength(3);
   });
   it('derives mode from state', () => {
     expect(dozeModeFromState({ exempt: true, runAnyInBackground: 'ignore', bucket: 'restricted' })).toBe('unrestricted');

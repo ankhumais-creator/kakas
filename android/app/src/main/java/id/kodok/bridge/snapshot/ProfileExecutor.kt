@@ -205,7 +205,7 @@ class ProfileExecutor(
             }
         }
 
-        val snapshotId = "snap_${System.currentTimeMillis()}_${snapshotCounter.incrementAndGet()}"
+        val snapshotId = newSnapshotId()
         val initialCreatedAt = System.currentTimeMillis()
         val hasRestorableEntries = pkgSnapshots.isNotEmpty() ||
             settingSnapshots.isNotEmpty() ||
@@ -714,6 +714,8 @@ class ProfileExecutor(
 
     companion object {
         private val snapshotCounter = AtomicInteger(0)
+
+        internal fun newSnapshotId(): String = "snap_${System.currentTimeMillis()}_${snapshotCounter.incrementAndGet()}"
         internal val MODE_PROFILE_IDS = setOf("strict", "deep_work", "night_detox", "imported_preset")
 
         internal data class PackageMutationOutcome(

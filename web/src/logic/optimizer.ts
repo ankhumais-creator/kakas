@@ -691,20 +691,6 @@ export function buildDebloatOperations(
     });
 }
 
-export function buildBackgroundLockOperations(
-  packageNames: string[],
-): ProfileOperation[] {
-  const ops: ProfileOperation[] = [];
-  for (const packageName of packageNames) {
-    ops.push(
-      { type: 'set_standby_bucket', packageName, bucket: 'restricted' },
-      { type: 'set_appops', packageName, op: 'RUN_ANY_IN_BACKGROUND', mode: 'ignore' },
-      { type: 'set_appops', packageName, op: 'WAKE_LOCK', mode: 'ignore' },
-    );
-  }
-  return ops;
-}
-
 export function buildPrivateDnsOperations(
   preset: PrivateDnsPresetId,
   customHostname?: string,

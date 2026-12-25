@@ -1,4 +1,5 @@
 import type {
+  AksesStatusResult,
   ApkExtractResult,
   AppInspectResult,
   AppPackageInfo,
@@ -6,6 +7,7 @@ import type {
   AutopilotConfig,
   AutopilotProfile,
   AutopilotRule,
+  AutopilotScript,
   AutopilotState,
   AutopilotTrigger,
   BridgeStatusResult,
@@ -24,7 +26,6 @@ import type {
   JunkCleanResult,
   JunkScanResult,
   KnownTarget,
-  LogcatResult,
   ManualConnectParams,
   ManualPairParams,
   PrivacyAuditResult,
@@ -45,11 +46,15 @@ import type {
   TargetListResult,
   TargetPairParams,
   TargetPairResult,
+  TerminalCompleteResult,
+  TerminalOpenResult,
+  TerminalSaveResult,
   TrimCachesResult,
   WakelockAuditResult,
   WmApplyResult,
 } from '@shared/rpc';
 import { computeNextFireAt } from '../logic/autopilot';
+import { POLA_ISIAN } from '../logic/isian';
 
 export class RpcCallError extends Error {
   readonly code: number;
@@ -253,10 +258,18 @@ class PreviewMockTransport implements KodokTransport {
       nextFireAt: null,
     },
   ];
-  private apTiles: Array<{ slot: 1 | 2 | 3; profileId: string | null }> = [
-    { slot: 1, profileId: 'mock-prof-mono' },
-    { slot: 2, profileId: null },
-    { slot: 3, profileId: null },
+  private apScripts: AutopilotScript[] = [
+    {
+      id: 'mock-script-anim',
+      name: 'Animasi cepat',
+      body: 'settings put global window_animation_scale 0.5\nsettings put global transition_animation_scale 0.5',
+      createdAt: Date.now() - 86_400_000,
+    },
+  ];
+  private apTiles: Array<{ slot: 1 | 2 | 3; profileId: string | null; scriptId: string | null }> = [
+    { slot: 1, profileId: 'mock-prof-mono', scriptId: null },
+    { slot: 2, profileId: null, scriptId: null },
+    { slot: 3, profileId: null, scriptId: null },
   ];
   private apApplied = new Set<string>();
   private fwBlocked = new Set<string>();
@@ -297,6 +310,23 @@ class PreviewMockTransport implements KodokTransport {
 
   private mockTargetList(): TargetListResult {
     return { active: this.mockActiveTarget, known: [...this.mockKnownTargets] };
+  }
+
+  private akses: AksesStatusResult = {
+    enabled: false,
+    running: false,
+    usbDebugging: true,
+    apps: [
+      { packageName: 'io.github.samolego.canta', label: 'Canta', uid: 10301, allowed: false },
+      { packageName: 'com.aistra.hail', label: 'Hail', uid: 10302, allowed: false },
+    ],
+  };
+
+  // Terminal: shell palsu untuk ?preview=1.
+  private terminalCounter = 0;
+
+  private mockTerminalOutput(sessionId: string, data: string) {
+    queueMicrotask(() => this.emitMock('terminal.output', { sessionId, data }));
   }
 
   // Installer APK: state in-memory untuk ?preview=1.
@@ -418,9 +448,9 @@ class PreviewMockTransport implements KodokTransport {
     return {
       profiles: this.apProfiles.map((p) => ({ ...p })),
       rules: this.apRules.map((r) => ({ ...r })),
+      scripts: this.apScripts.map((s) => ({ ...s })),
       tiles: this.apTiles.map((t) => ({
-        slot: t.slot,
-        profileId: t.profileId,
+        ...t,
         active: t.profileId !== null && this.apApplied.has(t.profileId),
       })),
       config: { ...this.apConfig },
@@ -698,8 +728,6 @@ class PreviewMockTransport implements KodokTransport {
         };
         return res as R;
       }
-      case 'dev.logcat':
-        return { lines: ['12-13 17:50:00.000 I/Kodok(1): Mode Preview Browser'], filter: '', count: 1 } as R;
       case 'snapshot.list': {
         const res: SnapshotListResult = {
           activeSnapshotId: this.activeSnapshotId,
@@ -770,7 +798,7 @@ class PreviewMockTransport implements KodokTransport {
       case 'autopilot.deleteProfile': {
         const { id } = params as { id: string };
         this.apProfiles = this.apProfiles.filter((x) => x.id !== id);
-        for (const r of this.apRules) if (r.action.profileId === id) r.enabled = false;
+        for (const r of this.apRules) if ('profileId' in r.action && r.action.profileId === id) r.enabled = false;
         for (const t of this.apTiles) if (t.profileId === id) t.profileId = null;
         this.apApplied.delete(id);
         return this.autopilotState() as R;
@@ -781,7 +809,16 @@ class PreviewMockTransport implements KodokTransport {
         };
         const name = rule.name.trim();
         if (name.length < 1 || name.length > 40) throw new Error('Nama aturan harus 1-40 karakter.');
-        if (!this.apProfiles.some((x) => x.id === rule.action.profileId)) throw new Error('Profil aksi nggak ketemu.');
+        const { action } = rule;
+        if (action.type === 'run_script') {
+          const script = this.apScripts.find((x) => x.id === action.scriptId);
+          if (!script) throw new Error('Skrip buat aksi nggak ketemu.');
+          if (rule.enabled && POLA_ISIAN.test(script.body)) {
+            throw new Error('Skrip ini masih punya isian. Isi dulu sebelum dijadwalkan.');
+          }
+        } else if (!this.apProfiles.some((x) => x.id === action.profileId)) {
+          throw new Error('Profil aksi nggak ketemu.');
+        }
         const existing = rule.id ? this.apRules.find((x) => x.id === rule.id) : undefined;
         if (existing) {
           existing.name = name;
@@ -807,14 +844,46 @@ class PreviewMockTransport implements KodokTransport {
         this.apRules = this.apRules.filter((x) => x.id !== id);
         return this.autopilotState() as R;
       }
+      case 'autopilot.saveScript': {
+        const { script } = params as { script: { id?: string; name: string; body: string } };
+        const name = script.name.trim();
+        if (name.length < 1 || name.length > 40) throw new Error('Nama harus 1-40 karakter');
+        if (!script.body.trim() || script.body.length > 8000) throw new Error('Isi skrip harus 1-8000 karakter');
+        const existing = this.apScripts.find((x) => x.id === script.id);
+        if (existing) {
+          existing.name = name;
+          existing.body = script.body;
+        } else {
+          if (this.apScripts.length >= 100) throw new Error('Maksimal 100 skrip');
+          const id = `mock-script-${Date.now()}-${this.apScripts.length}`;
+          this.apScripts.push({ id, name, body: script.body, createdAt: Date.now() });
+        }
+        return this.autopilotState() as R;
+      }
+      case 'autopilot.deleteScript': {
+        const { id } = params as { id: string };
+        this.apScripts = this.apScripts.filter((x) => x.id !== id);
+        for (const r of this.apRules) if (r.action.type === 'run_script' && r.action.scriptId === id) r.enabled = false;
+        for (const t of this.apTiles) if (t.scriptId === id) t.scriptId = null;
+        return this.autopilotState() as R;
+      }
       case 'autopilot.setTile': {
-        const { slot, profileId } = params as { slot: 1 | 2 | 3; profileId: string | null };
+        const { slot, profileId, scriptId = null } = params as {
+          slot: 1 | 2 | 3;
+          profileId: string | null;
+          scriptId?: string | null;
+        };
         const tile = this.apTiles.find((t) => t.slot === slot);
         if (!tile) throw new Error('Slot tile nggak valid.');
+        if (profileId !== null && scriptId !== null) throw new Error('Pilih profil atau skrip, jangan dua-duanya.');
         if (profileId !== null && !this.apProfiles.some((x) => x.id === profileId)) {
           throw new Error('Profil nggak ketemu.');
         }
+        if (scriptId !== null && !this.apScripts.some((x) => x.id === scriptId)) {
+          throw new Error('Skrip nggak ketemu.');
+        }
         tile.profileId = profileId;
+        tile.scriptId = scriptId;
         return this.autopilotState() as R;
       }
       case 'autopilot.setConfig': {
@@ -827,10 +896,15 @@ class PreviewMockTransport implements KodokTransport {
         const { ruleId } = params as { ruleId: string };
         const rule = this.apRules.find((x) => x.id === ruleId);
         if (!rule) throw new Error('Aturan nggak ketemu.');
-        const prof = this.apProfiles.find((x) => x.id === rule.action.profileId);
+        const { action } = rule;
+        const prof = this.apProfiles.find((x) => 'profileId' in action && x.id === action.profileId);
         let message: string;
         let ok = true;
-        if (!prof) {
+        if (action.type === 'run_script') {
+          const script = this.apScripts.find((x) => x.id === action.scriptId);
+          ok = script !== undefined;
+          message = script ? `${script.name} selesai` : 'Skrip sudah dihapus';
+        } else if (!prof) {
           ok = false;
           message = 'Profil nggak ketemu';
         } else if (rule.action.type === 'apply_profile') {
@@ -945,6 +1019,53 @@ class PreviewMockTransport implements KodokTransport {
         if (this.mockActiveTarget?.serial === serial) this.mockActiveTarget = null;
         return this.mockTargetList() as R;
       }
+      case 'akses.status':
+        return structuredClone(this.akses) as R;
+      case 'akses.setEnabled': {
+        const { enabled } = params as { enabled: boolean };
+        this.akses.enabled = this.akses.running = enabled;
+        return structuredClone(this.akses) as R;
+      }
+      case 'akses.setAllowed': {
+        const { uid, allowed } = params as { uid: number; allowed: boolean };
+        for (const a of this.akses.apps) if (a.uid === uid) a.allowed = allowed;
+        return structuredClone(this.akses) as R;
+      }
+      case 'akses.revokeAll':
+        for (const a of this.akses.apps) a.allowed = false;
+        return structuredClone(this.akses) as R;
+      case 'akses.enableUsbDebugging':
+        this.akses.usbDebugging = true;
+        return structuredClone(this.akses) as R;
+      case 'terminal.open': {
+        const sessionId = `preview-term-${++this.terminalCounter}`;
+        this.mockTerminalOutput(sessionId, '@@KKS:0:/@@');
+        return { sessionId } as R;
+      }
+      case 'terminal.write': {
+        const { sessionId, data } = params as { sessionId: string; data: string };
+        for (const baris of data.replace(/\n$/, '').split('\n')) {
+          this.mockTerminalOutput(sessionId, `(pratinjau) ${baris}\n@@KKS:0:/@@`);
+        }
+        return { written: true } as R;
+      }
+      case 'terminal.complete': {
+        const { word, command } = params as { word: string; command: boolean };
+        const contoh =
+          command && !word.includes('/')
+            ? ['cat', 'cd', 'cmd', 'echo', 'getprop', 'logcat', 'ls', 'pm', 'settings']
+            : ['Download/', 'Documents/', 'catatan hari ini.txt', 'com.whatsapp'];
+        return { candidates: contoh.filter((x) => x.startsWith(word)).sort() } as R;
+      }
+      case 'terminal.saveOutput':
+        return { path: 'Download/kakas-terminal-pratinjau.txt' } as R;
+      case 'terminal.interrupt': {
+        const { sessionId } = params as { sessionId: string };
+        this.mockTerminalOutput(sessionId, '^C\n@@KKS:130:/@@');
+        return { interrupted: true } as R;
+      }
+      case 'terminal.close':
+        return { closed: true } as R;
       default:
         throw new Error(`Aksi "${method}" hanya tersedia saat dibuka di aplikasi Kakas.`);
     }
@@ -982,9 +1103,16 @@ export function getRpcTarget(): string {
   return rpcTarget;
 }
 
-// Selalu lokal: koneksi HP ini, pairing/koneksi HP lain, dan antrean file installer.
-const LOCAL_ONLY_PREFIXES = ['adb.', 'target.'];
-const LOCAL_ONLY_METHODS = new Set(['installer.pickFiles', 'installer.list', 'installer.remove']);
+// Selalu lokal: koneksi HP ini, pairing/koneksi HP lain, antrean file installer, skrip, dan berkas simpanan.
+const LOCAL_ONLY_PREFIXES = ['adb.', 'akses.', 'target.'];
+const LOCAL_ONLY_METHODS = new Set([
+  'installer.pickFiles',
+  'installer.list',
+  'installer.remove',
+  'autopilot.saveScript',
+  'autopilot.deleteScript',
+  'terminal.saveOutput',
+]);
 
 /**
  * Sisipkan `target` ke param bila target bukan 'local' dan method-nya tidak khusus-lokal.
@@ -1094,8 +1222,6 @@ export const KodokApi = {
     callRpc<JunkCleanResult>('junk.clean', { paths }, 45000),
   auditPrivacy: () =>
     callRpc<PrivacyAuditResult>('privacy.audit', undefined, 25000),
-  logcat: (lines = 100, filter = '') =>
-    callRpc<LogcatResult>('dev.logcat', { lines, filter }, 20000),
   getAutopilot: () => callRpc<AutopilotState>('autopilot.get', undefined, 15000),
   saveAutopilotProfile: (profile: { id?: string; name: string; operations: ProfileOperation[] }) =>
     callRpc<AutopilotState>('autopilot.saveProfile', { profile }, 20000),
@@ -1110,12 +1236,18 @@ export const KodokApi = {
   }) => callRpc<AutopilotState>('autopilot.saveRule', { rule }, 15000),
   deleteAutopilotRule: (id: string) =>
     callRpc<AutopilotState>('autopilot.deleteRule', { id }, 15000),
-  setAutopilotTile: (slot: 1 | 2 | 3, profileId: string | null) =>
-    callRpc<AutopilotState>('autopilot.setTile', { slot, profileId }, 15000),
+  setAutopilotTile: (slot: 1 | 2 | 3, profileId: string | null, scriptId: string | null = null) =>
+    callRpc<AutopilotState>('autopilot.setTile', { slot, profileId, scriptId }, 15000),
+  // Skrip disimpan di HP ini: dibaca tanpa `target` walau sedang mengatur HP lain.
+  getScripts: () => getKodokTransport().call<AutopilotState>('autopilot.get', undefined, 15000),
+  saveScript: (script: { id?: string; name: string; body: string }) =>
+    callRpc<AutopilotState>('autopilot.saveScript', { script }, 15000),
+  deleteScript: (id: string) => callRpc<AutopilotState>('autopilot.deleteScript', { id }, 15000),
   setAutopilotConfig: (config: Partial<AutopilotConfig>) =>
     callRpc<AutopilotState>('autopilot.setConfig', config, 15000),
   runAutopilotRule: (ruleId: string) =>
-    callRpc<{ ok: boolean; message: string }>('autopilot.runNow', { ruleId }, 120000),
+    // Skrip boleh jalan 2 menit, di luar waktu menyambung ADB.
+    callRpc<{ ok: boolean; message: string }>('autopilot.runNow', { ruleId }, 150000),
   grantSecureSettings: () =>
     callRpc<{ granted: boolean; message: string }>('system.grantSecureSettings', undefined, 30000),
   pickInstallFiles: () => callRpc<{ started: true }>('installer.pickFiles', undefined, 15000),
@@ -1141,4 +1273,21 @@ export const KodokApi = {
   targetDisconnect: () => callRpc<{ disconnected: boolean }>('target.disconnect', undefined, 10000),
   targetForget: (serial: string) =>
     callRpc<TargetListResult>('target.forget', { serial }, 10000),
+  aksesStatus: () => callRpc<AksesStatusResult>('akses.status', undefined, 15000),
+  aksesSetEnabled: (enabled: boolean) => callRpc<AksesStatusResult>('akses.setEnabled', { enabled }, 30000),
+  aksesSetAllowed: (uid: number, allowed: boolean) =>
+    callRpc<AksesStatusResult>('akses.setAllowed', { uid, allowed }, 15000),
+  aksesRevokeAll: () => callRpc<AksesStatusResult>('akses.revokeAll', undefined, 15000),
+  aksesEnableUsbDebugging: () => callRpc<AksesStatusResult>('akses.enableUsbDebugging', undefined, 15000),
+  // Terminal: sengaja tidak masuk REMOTE_GUARDED_METHODS (tanpa konfirmasi per perintah).
+  terminalOpen: (cols: number) => callRpc<TerminalOpenResult>('terminal.open', { cols }),
+  terminalWrite: (sessionId: string, data: string) =>
+    callRpc<{ written: boolean }>('terminal.write', { sessionId, data }),
+  terminalInterrupt: (sessionId: string) =>
+    callRpc<{ interrupted: boolean }>('terminal.interrupt', { sessionId }),
+  terminalClose: (sessionId: string) => callRpc<{ closed: boolean }>('terminal.close', { sessionId }),
+  terminalComplete: (sessionId: string, word: string, cwd: string, command: boolean) =>
+    callRpc<TerminalCompleteResult>('terminal.complete', { sessionId, word, cwd, command }, 15000),
+  terminalSaveOutput: (text: string) =>
+    callRpc<TerminalSaveResult>('terminal.saveOutput', { text }, 15000),
 };

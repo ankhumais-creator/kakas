@@ -9,6 +9,7 @@ import {
   Moon,
   ShieldCheck,
   Sliders,
+  SquareTerminal,
   Wrench,
   X,
   Zap,
@@ -41,6 +42,7 @@ import {
 import ikonKakas from '../assets/kakas-icon.png';
 import { ConnectionTab } from '../components/ConnectionTab';
 import { ControlTab } from '../components/ControlTab';
+import { TerminalTab } from '../components/TerminalTab';
 import { formatProfileApplyFeedback } from '../logic/profileFeedback';
 import { DumbphoneTab } from '../components/DumbphoneTab';
 import { OptimizerTab } from '../components/OptimizerTab';
@@ -77,6 +79,7 @@ type TabId =
   | 'dumbphone'
   | 'optimizer'
   | 'control'
+  | 'terminal'
   | 'diagnostics'
   | 'tools'
   | 'snapshots';
@@ -87,6 +90,7 @@ const BASE_TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: typ
   { id: 'dumbphone', label: 'Dumbphone', shortLabel: 'Fokus', icon: Moon },
   { id: 'optimizer', label: 'Optimizer', shortLabel: 'Optim', icon: Sliders },
   { id: 'control', label: 'Kontrol', shortLabel: 'Kontrol', icon: Zap },
+  { id: 'terminal', label: 'Terminal', shortLabel: 'Terminal', icon: SquareTerminal },
   { id: 'diagnostics', label: 'Diagnostik', shortLabel: 'Stats', icon: Activity },
   { id: 'tools', label: 'Tools', shortLabel: 'Tools', icon: Wrench },
   { id: 'snapshots', label: 'Snapshot', shortLabel: 'Snap', icon: History },
@@ -123,6 +127,7 @@ function AppMain({
 }: AppMainProps) {
   const isRemote = target !== null;
   const [tab, setTab] = useState<TabId>('connection');
+  const [debloatIklan, setDebloatIklan] = useState(false);
   const [status, setStatus] = useState<BridgeStatusResult | null>(null);
   const [inventory, setInventory] = useState<DeviceInventoryResult | null>(null);
   const [metrics, setMetrics] = useState<DiagnosticsMetricsResult | null>(null);
@@ -179,6 +184,18 @@ function AppMain({
       setToast((prev) => (prev?.id === id ? null : prev));
     }, 5000);
     return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  // Pesan gagal bertahan sampai pencetan berikutnya, supaya nggak menutupi tab atau lembar lain.
+  // Pakai capture: pencetan yang memunculkan pesannya nggak ikut menutupnya.
+  useEffect(() => {
+    if (toast?.kind !== 'err') return;
+    const tutup = (e: MouseEvent) => {
+      if ((e.target as Element).closest('[role="alert"]')) return;
+      setToast((prev) => (prev?.id === toast.id ? null : prev));
+    };
+    document.addEventListener('click', tutup, true);
+    return () => document.removeEventListener('click', tutup, true);
   }, [toast]);
 
   const applyInstallerList = useCallback((res: InstallerListResult) => {
@@ -490,6 +507,7 @@ function AppMain({
   }, [tabCount, updateTabOverflow]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     tabScrollRef.current
       ?.querySelector<HTMLElement>('[aria-current="page"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -657,8 +675,11 @@ function AppMain({
                 busy={busyAction}
                 progressText={progressText}
                 onGoToConnection={() => setTab('connection')}
-                onInspectApp={(app, meta) => setDetailTarget({ app, meta })}
                 onExecuteGatedProfile={executeProfile}
+                onPilihSatuSatu={() => {
+                  setDebloatIklan(true);
+                  setTab('optimizer');
+                }}
               />
             )}
 
@@ -691,6 +712,7 @@ function AppMain({
                 onActionSuccess={(m) => showToast('ok', m)}
                 onActionError={(m) => showToast('err', m)}
                 onInspectApp={openAppDetail}
+                filterAwal={debloatIklan ? 'Iklan' : undefined}
               />
             )}
 
@@ -703,6 +725,17 @@ function AppMain({
                 onGoToConnection={() => setTab('connection')}
                 onInspectApp={openAppDetail}
                 onExecuteProfile={executeProfile}
+                onActionSuccess={(m) => showToast('ok', m)}
+                onActionError={(m) => showToast('err', m)}
+              />
+            )}
+
+            {tab === 'terminal' && (
+              <TerminalTab
+                status={effectiveStatus}
+                inventory={inventory}
+                onMuatAplikasi={refreshAll}
+                onGoToConnection={() => setTab('connection')}
                 onActionSuccess={(m) => showToast('ok', m)}
                 onActionError={(m) => showToast('err', m)}
               />
@@ -763,7 +796,10 @@ function AppMain({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setDebloatIklan(false);
+                  setTab(item.id);
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex min-w-[48px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] font-bold transition',

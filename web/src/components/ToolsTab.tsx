@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Download,
   ExternalLink,
-  FileCode2,
   FileDown,
   FolderOutput,
   HardDrive,
@@ -15,7 +14,6 @@ import {
   Shield,
   Sparkles,
   Trash,
-  Trash2,
   Upload,
 } from 'lucide-react';
 import type {
@@ -23,12 +21,10 @@ import type {
   BridgeStatusResult,
   DeviceInventoryResult,
   JunkScanResult,
-  LogcatResult,
   PrivacyAuditResult,
   StayOnMode,
 } from '@shared/rpc';
 import { KodokApi, getRpcTarget, isSilentRpcError } from '../bridge/transport';
-import { formatProfileApplyFeedback } from '../logic/profileFeedback';
 import { type BloatwareCatalogItem, matchInstalledBloatware } from '../logic/optimizer';
 import {
   buildOperationsFromPreset,
@@ -46,7 +42,6 @@ import {
 import { TAUTAN_DUKUNG, TEKS_DONASI, tautanSaran } from '../logic/donasi';
 import { PisauKakas } from './ui/PisauKakas';
 import { AppIcon } from './AppIcon';
-import { ConfirmAppsSheet } from './ConfirmAppsSheet';
 
 interface ToolsTabProps {
   status: BridgeStatusResult | null;
@@ -59,7 +54,7 @@ interface ToolsTabProps {
   onPickInstallFiles?: () => void;
 }
 
-type ToolSubTab = 'junk' | 'privacy' | 'apps' | 'presets' | 'kiosk_log';
+type ToolSubTab = 'junk' | 'privacy' | 'apps' | 'presets' | 'kiosk';
 
 function formatBytesMb(bytes: number): string {
   if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
@@ -106,17 +101,11 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
   const [appQuery, setAppQuery] = useState('');
   const [appFilter, setAppFilter] = useState<'user' | 'system' | 'all'>('user');
   const [extractResult, setExtractResult] = useState<string | null>(null);
-  const [confirmUninstallApp, setConfirmUninstallApp] = useState<AppPackageInfo | null>(null);
 
   // Presets Export/Import
   const [presetName, setPresetName] = useState('Preset Harian');
   const [exportedJson, setExportedJson] = useState('');
   const [importJson, setImportJson] = useState('');
-
-  // Logcat
-  const [logFilter, setLogFilter] = useState('Kodok');
-  const [logLines, setLogLines] = useState(100);
-  const [logResult, setLogResult] = useState<LogcatResult | null>(null);
 
   const packages = inventory?.packages ?? [];
   const isNativeOrConnected = status?.state === 'connected';
@@ -321,32 +310,6 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
     }
   };
 
-  const handleUninstallApp = async (app: AppPackageInfo) => {
-    setConfirmUninstallApp(null);
-    const startTarget = getRpcTarget();
-    setBusy(true);
-    try {
-      const res = await KodokApi.applyProfile({
-        profileId: 'app_uninstall',
-        profileName: `Uninstall ${app.label}`,
-        operations: [{ type: 'uninstall_package', packageName: app.packageName }],
-      });
-      if (getRpcTarget() !== startTarget) return;
-      await onApplied();
-      const fb = formatProfileApplyFeedback(
-        `Uninstall ${app.label}`,
-        res,
-        `${app.label} dihapus buat User 0 (bisa dipulihkan lewat tab Snapshot atau Pulihkan).`,
-      );
-      if (fb.kind === 'err') onActionError(fb.text);
-      else onActionSuccess(fb.text);
-    } catch (e) {
-      if (!isSilentRpcError(e)) onActionError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleExportPreset = () => {
     const frozenCatalog = matchInstalledBloatware(packages)
       .filter((b) => !b.isEnabled)
@@ -415,18 +378,6 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
     }
   };
 
-  const handleFetchLogcat = async () => {
-    setBusy(true);
-    try {
-      const res = await KodokApi.logcat(logLines, logFilter);
-      setLogResult(res);
-    } catch (e) {
-      onActionError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="space-y-4">
       {onPickInstallFiles && (
@@ -453,7 +404,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
           { id: 'privacy' as const, label: 'Privasi', icon: Shield },
           { id: 'apps' as const, label: 'APK & aplikasi', icon: FolderOutput },
           { id: 'presets' as const, label: 'Preset', icon: Share2 },
-          { id: 'kiosk_log' as const, label: 'Kiosk & log', icon: FileCode2 },
+          { id: 'kiosk' as const, label: 'Kiosk', icon: Monitor },
         ].map((item) => {
           const Icon = item.icon;
           const active = sub === item.id;
@@ -783,19 +734,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
         <DmCard className="space-y-3">
           <DmSectionHeader
             title="Kelola aplikasi & ekstrak APK"
-            subtitle="Ekstrak APK ke /sdcard/Download/Kakas/, hentikan paksa, atau uninstall (User 0)."
-            right={
-              <DmButton
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={busy || disconnectedNative}
-                onClick={() => void handleTrimCaches()}
-              >
-                <Trash className="h-3.5 w-3.5" />
-                <span>Sapu cache</span>
-              </DmButton>
-            }
+            subtitle="Ekstrak APK ke /sdcard/Download/Kakas/ atau hentikan paksa. Pencet nama aplikasi buat bekukan atau uninstall."
           />
 
           {extractResult && (
@@ -875,68 +814,22 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
                     Ekstrak
                   </DmButton>
                   {!app.isProtected && (
-                    <>
-                      <DmButton
-                        type="button"
-                        size="sm"
-                        variant="amber"
-                        disabled={busy || disconnectedNative}
-                        onClick={() => void handleForceStop(app)}
-                        title="Hentikan paksa (Force Stop)"
-                      >
-                        <PowerOff className="h-3.5 w-3.5" />
-                        <span>Hentikan</span>
-                      </DmButton>
-                      <DmButton
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        disabled={busy || disconnectedNative}
-                        onClick={() => setConfirmUninstallApp(app)}
-                        title="Uninstall (User 0)"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Hapus</span>
-                      </DmButton>
-                    </>
+                    <DmButton
+                      type="button"
+                      size="sm"
+                      variant="amber"
+                      disabled={busy || disconnectedNative}
+                      onClick={() => void handleForceStop(app)}
+                      title="Hentikan paksa (Force Stop)"
+                    >
+                      <PowerOff className="h-3.5 w-3.5" />
+                      <span>Hentikan</span>
+                    </DmButton>
                   )}
                 </div>
               </div>
             ))}
           </div>
-
-          <ConfirmAppsSheet
-            open={Boolean(confirmUninstallApp)}
-            onClose={() => setConfirmUninstallApp(null)}
-            title={`Uninstall ${confirmUninstallApp?.label ?? ''}?`}
-            badge="Hapus dari User 0"
-            tone="red"
-            description={
-              confirmUninstallApp && (
-                <span>
-                  Aplikasi <code className="text-brand-ink">{confirmUninstallApp.packageName}</code>{' '}
-                  akan dihapus buat User 0 lewat{' '}
-                  <code className="text-danger-ink">pm uninstall -k --user 0</code>. Aplikasi bawaan tetap bisa dipulihkan lewat tab Snapshot.
-                  {confirmUninstallApp.isSystem && (
-                    <>
-                      {' '}
-                      Di Android 17+ tanpa root, Kakas otomatis alihkan ke mode{' '}
-                      <strong>Bekukan</strong> (<code>disable-user</code> / <code>suspend</code>).
-                    </>
-                  )}
-                </span>
-              )
-            }
-            apps={
-              confirmUninstallApp
-                ? [{ packageName: confirmUninstallApp.packageName, label: confirmUninstallApp.label }]
-                : []
-            }
-            confirmLabel="Ya, uninstall"
-            confirmVariant="danger"
-            busy={busy}
-            onConfirm={() => confirmUninstallApp && void handleUninstallApp(confirmUninstallApp)}
-          />
         </DmCard>
       )}
 
@@ -1014,8 +907,8 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
         </div>
       )}
 
-      {/* 5. Kiosk & log */}
-      {sub === 'kiosk_log' && (
+      {/* 5. Kiosk */}
+      {sub === 'kiosk' && (
         <div className="space-y-4">
           <DmCard className="space-y-3">
             <DmSectionHeader
@@ -1044,62 +937,6 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
                 </button>
               ))}
             </div>
-          </DmCard>
-
-          <DmCard className="space-y-3">
-            <DmSectionHeader title="Pemeriksa log (Logcat)" />
-            <div className="flex gap-2">
-              <input
-                value={logFilter}
-                onChange={(e) => setLogFilter(e.target.value)}
-                placeholder="Filter (mis. Kodok, Exception, nama paket)"
-                className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink"
-              />
-              <select
-                value={logLines}
-                onChange={(e) => setLogLines(Number(e.target.value))}
-                className="rounded-xl border border-line bg-canvas px-2.5 py-2 text-xs text-ink"
-              >
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-                <option value={200}>200</option>
-              </select>
-              <DmButton
-                type="button"
-                size="sm"
-                variant="primary"
-                disabled={busy || disconnectedNative}
-                onClick={() => void handleFetchLogcat()}
-              >
-                Ambil log
-              </DmButton>
-            </div>
-
-            {logResult && (
-              <div className="max-h-96 overflow-auto rounded-2xl border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed">
-                <div className="mb-2 text-muted">
-                  Menampilkan {logResult.count} baris (filter: &quot;{logResult.filter || 'semua'}&quot;)
-                </div>
-                {logResult.lines.length === 0 ? (
-                  <div className="text-muted">Nggak ada baris log yang cocok.</div>
-                ) : (
-                  logResult.lines.map((line, i) => {
-                    const color = line.includes(' E/')
-                      ? 'text-danger-ink'
-                      : line.includes(' W/')
-                        ? 'text-warn-ink'
-                        : line.includes(' I/')
-                          ? 'text-info-ink'
-                          : 'text-ink-2';
-                    return (
-                      <div key={i} className={`whitespace-pre-wrap break-all ${color}`}>
-                        {line}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
           </DmCard>
         </div>
       )}

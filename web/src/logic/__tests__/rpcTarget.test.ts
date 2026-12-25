@@ -70,7 +70,6 @@ describe('target RPC: mode HP lain', () => {
     await KodokApi.inventory();
     await KodokApi.diagnostics();
     await KodokApi.listSnapshots();
-    await KodokApi.logcat(50, 'x');
     await KodokApi.installStagedItems({ stageIds: ['a'], grantAll: false, allowDowngrade: false });
     // Khusus-lokal di sisi native: tetap dikirim dengan target agar native yang menolak.
     await KodokApi.getAutopilot();
@@ -82,15 +81,13 @@ describe('target RPC: mode HP lain', () => {
       'device.inventory',
       'diag.metrics',
       'snapshot.list',
-      'dev.logcat',
       'installer.install',
       'autopilot.get',
       'firewall.status',
       'system.grantSecureSettings',
     ]);
     for (const c of calls) expect(c.params?.target).toBe(REMOTE);
-    expect(calls[4].params).toEqual({ lines: 50, filter: 'x', target: REMOTE });
-    expect(calls[5].params).toEqual({
+    expect(calls[4].params).toEqual({
       stageIds: ['a'],
       grantAll: false,
       allowDowngrade: false,

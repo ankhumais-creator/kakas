@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Kakas"
-include(":app")
+include(":app", ":akses")

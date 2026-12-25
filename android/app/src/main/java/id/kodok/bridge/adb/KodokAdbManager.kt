@@ -372,8 +372,24 @@ class KodokAdbManager private constructor(
         }
     }
 
+    private fun acceptsConnection(host: String, port: Int): Boolean =
+        runCatching {
+            java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, port), 500) }
+        }.isSuccess
+
     private suspend fun discoverLocalEndpoint(timeoutMs: Long): Pair<String?, Int>? {
         val discovered = CompletableDeferred<Pair<String?, Int>>()
+        // Sehabis jaringan putus mendadak, port lama masih tersiar di mDNS dan masih terlihat terpakai
+        // oleh sisa sambungan. Hanya port yang benar-benar menerima sambungan yang dipakai.
+        val onFound = { host: String?, port: Int ->
+            if (port > 0 && !discovered.isCompleted) {
+                if (PairingLogic.buildHostCandidates(host, preferLoopbackFirst = true).any { acceptsConnection(it, port) }) {
+                    discovered.complete(host to port)
+                } else {
+                    trace("mDNS port lama dilewati ($port)")
+                }
+            }
+        }
         var tlsMdns: LocalAdbMdns? = null
         var tcpMdns: LocalAdbMdns? = null
         return try {
@@ -381,21 +397,15 @@ class KodokAdbManager private constructor(
                 appContext,
                 "_adb-tls-connect._tcp",
                 onTrace = ::trace,
-            ) { host, port ->
-                if (port > 0 && !discovered.isCompleted) {
-                    discovered.complete(host to port)
-                }
-            }.also { it.start() }
+                onPortChanged = onFound,
+            ).also { it.start() }
 
             tcpMdns = LocalAdbMdns(
                 appContext,
                 "_adb._tcp",
                 onTrace = ::trace,
-            ) { host, port ->
-                if (port > 0 && !discovered.isCompleted) {
-                    discovered.complete(host to port)
-                }
-            }.also { it.start() }
+                onPortChanged = onFound,
+            ).also { it.start() }
 
             withTimeoutOrNull(timeoutMs) {
                 discovered.await()
@@ -411,6 +421,10 @@ class KodokAdbManager private constructor(
         timeoutMs: Long = 15_000L,
         maxBytes: Int = 512 * 1024,
         detectMiuiBlock: Boolean = true,
+        /** false = perintah tidak ditulis ke Logcat (turunan dari ketikan pengguna di Terminal). */
+        logCommand: Boolean = true,
+        /** false = jangan diulang setelah sambung ulang: perintahnya bisa saja sudah jalan sebagian. */
+        retry: Boolean = true,
     ): ShellResult =
         withContext(Dispatchers.IO) {
             if (!isConnected) {
@@ -420,20 +434,32 @@ class KodokAdbManager private constructor(
                 throw IllegalStateException("ADB belum terhubung")
             }
             try {
-                execOnce(command, timeoutMs, maxBytes, detectMiuiBlock)
+                execOnce(command, timeoutMs, maxBytes, detectMiuiBlock, logCommand)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AdbTimeoutException) {
                 throw e
             } catch (firstErr: Exception) {
+                if (!retry) throw firstErr
                 Log.w("KodokTrace", "exec retrying after reconnect (${firstErr.message})")
                 val reconnected = reconnectFresh(timeoutMs = 3000L)
                 if (reconnected.isFailure || !isConnected) {
                     throw firstErr
                 }
-                execOnce(command, timeoutMs, maxBytes, detectMiuiBlock)
+                execOnce(command, timeoutMs, maxBytes, detectMiuiBlock, logCommand)
             }
         }
+
+    /** Shell interaktif (PTY) buat tab Terminal. Pemanggil yang menutup stream-nya. */
+    suspend fun openShell(): io.github.muntashirakon.adb.AdbStream = withContext(Dispatchers.IO) {
+        if (!isConnected) {
+            ensureConnected(timeoutMs = 3000L)
+        }
+        if (!isConnected) {
+            throw IllegalStateException("ADB belum terhubung")
+        }
+        openStream("shell:")
+    }
 
     private suspend fun reconnectFresh(timeoutMs: Long = 3000L): Result<Pair<String, Int>> {
         connectionMutex.withLock {
@@ -563,14 +589,8 @@ class KodokAdbManager private constructor(
     private class SourceException(message: String) : RuntimeException(message)
 
     /** Timeout perintah ADB. Tidak boleh di-retry: perintah bisa saja sudah/sedang berjalan. */
-    private class AdbTimeoutException(timeoutMs: Long, label: String) :
+    internal class AdbTimeoutException(timeoutMs: Long, label: String) :
         IllegalStateException("Timeout ${timeoutMs}ms: ${label.take(80)}")
-
-    private fun closeAsync(block: () -> Unit) {
-        closeExecutor.execute {
-            runCatching { block() }
-        }
-    }
 
     private fun markAdbUnresponsive() {
         trace("ADB nggak merespons, koneksi ditutup")
@@ -644,6 +664,7 @@ class KodokAdbManager private constructor(
         timeoutMs: Long,
         maxBytes: Int = 512 * 1024,
         detectMiuiBlock: Boolean = true,
+        logCommand: Boolean = true,
     ): ShellResult {
         val start = System.currentTimeMillis()
         val sentinel = generateSentinel()
@@ -680,7 +701,7 @@ class KodokAdbManager private constructor(
                 if (sentinelRegex.containsMatchIn(tailText)) break
             }
         }
-        Log.d("KodokTrace", "exec DONE (${System.currentTimeMillis() - start}ms): $command")
+        if (logCommand) Log.d("KodokTrace", "exec DONE (${System.currentTimeMillis() - start}ms): $command")
 
         val elapsed = System.currentTimeMillis() - start
         val rawText = out.toString(StandardCharsets.UTF_8.name())
@@ -794,6 +815,13 @@ class KodokAdbManager private constructor(
             },
         )
         private val sentinelRandom = SecureRandom()
+
+        /** close() stream/koneksi ADB bisa macet: jalankan di latar. */
+        internal fun closeAsync(block: () -> Unit) {
+            closeExecutor.execute {
+                runCatching { block() }
+            }
+        }
 
         internal fun generateSentinel(): String {
             val v = sentinelRandom.nextInt()

@@ -3,6 +3,7 @@ package id.kodok.bridge.autopilot
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import id.kodok.bridge.akses.AksesManager
 import id.kodok.bridge.firewall.FirewallBackend
 
 class BootReceiver : BroadcastReceiver() {
@@ -15,7 +16,7 @@ class BootReceiver : BroadcastReceiver() {
                     blockedCount = data.blockedPackages.size,
                     backend = FirewallBackend.UNKNOWN, // backend is unknown until ADB connects after boot
                 )
-                if (data.config.startOnBoot && shouldRun) AutopilotService.sync(context, true)
+                if (data.config.startOnBoot && (shouldRun || AksesManager.isEnabled(context))) AutopilotService.sync(context, true)
             }
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                 // Jadwalkan ulang alarm langsung meski AutopilotService sedang tidak aktif.

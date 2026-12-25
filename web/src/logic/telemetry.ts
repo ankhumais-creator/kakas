@@ -97,7 +97,18 @@ export function captureAttributionRef(
   }
 }
 
+/** Nama halaman untuk statistik: "/hayolo" jadi "hayolo", "/" jadi "beranda". */
+export function namaHalaman(path: string): string {
+  return path.replace(/^\/+|\/+$/g, '').replace(/\.html$/, '') || 'beranda';
+}
+
+const ROBOT = /bot|crawl|spider|slurp|lighthouse|headless|inspectiontool/i;
+
 export function trackWebVisit(fallbackRef?: string): void {
+  if (typeof navigator !== 'undefined' && ROBOT.test(navigator.userAgent)) {
+    setTelemetryEnabled(false);
+    return;
+  }
   const ref = captureAttributionRef() || sanitizeAttributionRef(fallbackRef);
   let android = '';
   try {
@@ -107,7 +118,9 @@ export function trackWebVisit(fallbackRef?: string): void {
   } catch {
     android = '';
   }
-  setTelemetryContext({ brand: buildWebBrand(ref), android });
+  // Kolom appVersion dipakai untuk nama halaman; situs tidak punya versi.
+  const appVersion = typeof location !== 'undefined' ? namaHalaman(location.pathname) : '';
+  setTelemetryContext({ brand: buildWebBrand(ref), android, appVersion });
   trackEvent('landing_view');
 }
 

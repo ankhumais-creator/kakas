@@ -1,27 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Globe, Info, ShieldAlert, Sparkles } from 'lucide-react';
+import { Globe, ShieldAlert, Sparkles } from 'lucide-react';
 import type {
-  AppPackageInfo,
   BridgeStatusResult,
   DeviceInventoryResult,
   ProfileApplyParams,
 } from '@shared/rpc';
 import {
-  type BloatwareCatalogItem,
-  type MatchedBloatwareItem,
   PRIVATE_DNS_PRESETS,
   type PrivateDnsPresetId,
   buildAdTelemetryOperations,
-  buildDebloatOperations,
   buildPrivateDnsOperations,
   buildQuickAdCleanOperations,
   matchInstalledBloatware,
 } from '../logic/optimizer';
 import { isAndroid17OrNewer } from '../logic/profileFeedback';
 import { getKodokTransport } from '../bridge/transport';
-import { AppIcon } from './AppIcon';
 import { type ConfirmAppItem, ConfirmAppsSheet } from './ConfirmAppsSheet';
-import { DmBadge, DmButton, DmCard, DmCheck, DmChip, DmSectionHeader, cn } from './ui/KartuPrimitives';
+import { DmBadge, DmButton, DmCard, DmChip, DmSectionHeader, cn } from './ui/KartuPrimitives';
 import { PisauKakas } from './ui/PisauKakas';
 
 interface AdBlockTabProps {
@@ -30,8 +25,8 @@ interface AdBlockTabProps {
   busy: boolean;
   progressText: string | null;
   onGoToConnection: () => void;
-  onInspectApp: (app: AppPackageInfo, meta?: BloatwareCatalogItem) => void;
   onExecuteGatedProfile: (params: ProfileApplyParams, summary: string) => Promise<void>;
+  onPilihSatuSatu: () => void;
 }
 
 export const AdBlockTab: React.FC<AdBlockTabProps> = ({
@@ -40,8 +35,8 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
   busy,
   progressText,
   onGoToConnection,
-  onInspectApp,
   onExecuteGatedProfile,
+  onPilihSatuSatu,
 }) => {
   const [adActionMode, setAdActionMode] = useState<'uninstall' | 'freeze'>('uninstall');
   const userChoseActionRef = useRef(false);
@@ -49,7 +44,6 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
   const [includeFlags, setIncludeFlags] = useState(true);
   const [customDns, setCustomDns] = useState('');
   const [customDnsError, setCustomDnsError] = useState<string | null>(null);
-  const [selectedAds, setSelectedAds] = useState<Set<string>>(new Set());
   const [confirmQuickOpen, setConfirmQuickOpen] = useState(false);
 
   const packages = inventory?.packages ?? [];
@@ -73,7 +67,6 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
     () => adPackages.filter((item) => item.isEnabled && !item.isUninstalled),
     [adPackages],
   );
-  const byPkg = useMemo(() => new Map(packages.map((p) => [p.packageName, p])), [packages]);
 
   const quickPlan = useMemo(
     () =>
@@ -118,28 +111,6 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
     }
     return lines;
   }, [quickPlan, isMiui, adActionMode]);
-
-  const toggleAdPkg = (pkg: string) => {
-    setSelectedAds((prev) => {
-      const next = new Set(prev);
-      if (next.has(pkg)) next.delete(pkg);
-      else next.add(pkg);
-      return next;
-    });
-  };
-
-  const openDetailForMatched = (item: MatchedBloatwareItem) => {
-    const pkgInfo: AppPackageInfo = byPkg.get(item.packageName) ?? {
-      packageName: item.packageName,
-      label: item.title,
-      isSystem: item.isSystem,
-      isEnabled: item.isEnabled,
-      isUninstalled: item.isUninstalled,
-      isProtected: false,
-      category: 'Sistem',
-    };
-    onInspectApp(pkgInfo, item);
-  };
 
   const dnsMode = inventory?.settings.privateDnsMode;
   const dnsSpec = inventory?.settings.privateDnsSpecifier;
@@ -251,9 +222,6 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
               </DmChip>
             </div>
           </div>
-          <p className="text-[11px] leading-snug text-muted">
-            Di Android 17+ / HyperOS 4 tanpa root, uninstall aplikasi bawaan dibatasi. Jadi Kakas otomatis membekukannya (tetap aman &amp; bisa dipulihkan).
-          </p>
         </div>
 
         <DmButton
@@ -268,6 +236,16 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
           <span>
             Bersihkan iklan sekarang ({quickPlan.operations.length} aksi)
           </span>
+        </DmButton>
+        <DmButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="w-full"
+          disabled={adPackages.length === 0}
+          onClick={onPilihSatuSatu}
+        >
+          Pilih satu-satu ({adPackages.length})
         </DmButton>
       </DmCard>
 
@@ -482,144 +460,12 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
         </div>
       </DmCard>
 
-      {/* Paket Pengiklan Terdeteksi */}
-      <DmCard className="space-y-3">
-        <DmSectionHeader
-          title={`Paket pengiklan terpasang (${adPackages.length})`}
-          subtitle="Pencet ikon (i) buat detail aplikasi, atau centang buat hapus/bekukan satu-satu."
-        />
-
-        {adPackages.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line-strong py-6 text-center text-xs text-muted">
-            {packages.length === 0
-              ? 'Belum memindai perangkat.'
-              : 'Nggak ada paket adware katalog yang terpasang di perangkat ini.'}
-          </div>
-        ) : (
-          <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-            {adPackages.map((item) => {
-              const checked = selectedAds.has(item.packageName);
-              return (
-                <div
-                  key={item.packageName}
-                  onClick={() => toggleAdPkg(item.packageName)}
-                  className={cn(
-                    'flex cursor-pointer items-center justify-between gap-2 rounded-2xl border p-2.5 transition',
-                    checked
-                      ? 'border-brand/50 bg-brand-tint'
-                      : 'border-line bg-well hover:border-line-strong',
-                  )}
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <AppIcon packageName={item.packageName} label={item.title} size="md" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-[13px] font-bold text-ink">
-                          {item.title}
-                        </span>
-                        {item.isUninstalled ? (
-                          <DmBadge tone="red">Terhapus</DmBadge>
-                        ) : !item.isEnabled ? (
-                          <DmBadge tone="amber">Beku</DmBadge>
-                        ) : (
-                          <DmBadge tone="amber">Aktif</DmBadge>
-                        )}
-                      </div>
-                      <code className="block truncate text-[11px] text-muted">
-                        {item.packageName}
-                      </code>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-label={`Detail ${item.title}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openDetailForMatched(item);
-                      }}
-                      className="rounded-full border border-line bg-surface p-1.5 text-muted transition hover:border-brand/60 hover:text-brand-ink"
-                    >
-                      <Info className="h-3.5 w-3.5" />
-                    </button>
-                    <DmCheck checked={checked} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {selectedAds.size > 0 && (
-          <div className="flex flex-wrap gap-2">
-            <DmButton
-              type="button"
-              variant="primary"
-              size="sm"
-              className="flex-1"
-              disabled={busy || !isConnected}
-              onClick={() =>
-                void onExecuteGatedProfile(
-                  {
-                    profileId: 'ad_freeze_selected',
-                    profileName: `Bekukan adware (${selectedAds.size})`,
-                    operations: buildDebloatOperations(Array.from(selectedAds), 'freeze'),
-                  },
-                  `Membekukan ${selectedAds.size} paket iklan`,
-                )
-              }
-            >
-              Bekukan ({selectedAds.size})
-            </DmButton>
-            <DmButton
-              type="button"
-              variant="danger"
-              size="sm"
-              className="flex-1"
-              disabled={busy || !isConnected}
-              onClick={() =>
-                void onExecuteGatedProfile(
-                  {
-                    profileId: 'ad_uninstall_selected',
-                    profileName: `Uninstall adware (${selectedAds.size})`,
-                    operations: buildDebloatOperations(Array.from(selectedAds), 'uninstall'),
-                  },
-                  `Menghapus User 0 buat ${selectedAds.size} paket iklan`,
-                )
-              }
-            >
-              Uninstall ({selectedAds.size})
-            </DmButton>
-            <DmButton
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="flex-1"
-              disabled={busy || !isConnected}
-              onClick={() =>
-                void onExecuteGatedProfile(
-                  {
-                    profileId: 'ad_restore_selected',
-                    profileName: `Pulihkan adware (${selectedAds.size})`,
-                    operations: buildDebloatOperations(Array.from(selectedAds), 'restore', packages),
-                  },
-                  `Memulihkan ${selectedAds.size} paket`,
-                )
-              }
-            >
-              Pulihkan
-            </DmButton>
-          </div>
-        )}
-      </DmCard>
-
       {/* Honest Non-Root Notice */}
       <DmCard tone="muted">
         <div className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-2">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
           <div>
-            <strong className="text-ink">Cakupan tanpa root:</strong> Private DNS + hapus{' '} <code>msa</code> blokir iklan sistem HyperOS, browser, dan banyak banner aplikasi lain. Tanpa root atau mod, iklan video di aplikasi resmi YouTube/TikTok/Instagram nggak bisa diblokir lewat DNS karena domainnya sama. Di Android 17+ / HyperOS 4 tanpa root, uninstall paket sistem dibatasi OS. Kakas otomatis alihkan ke Bekukan (disable-user / suspend).
+            <strong className="text-ink">Cakupan tanpa root:</strong> Private DNS + hapus{' '} <code>msa</code> blokir iklan sistem HyperOS, browser, dan banyak banner aplikasi lain. Tanpa root atau mod, iklan video di aplikasi resmi YouTube/TikTok/Instagram nggak bisa diblokir lewat DNS karena domainnya sama.
           </div>
         </div>
       </DmCard>
@@ -633,6 +479,7 @@ export const AdBlockTab: React.FC<AdBlockTabProps> = ({
         description={
           <span>
             Snapshot otomatis dibuat dulu sebelum jalan. Semua perubahan bisa dipulihkan 1 klik.
+            {adActionMode === 'uninstall' && ' Di Android 17+ tanpa root, aplikasi sistem otomatis dibekukan, bukan dihapus.'}
           </span>
         }
         apps={quickConfirmApps}

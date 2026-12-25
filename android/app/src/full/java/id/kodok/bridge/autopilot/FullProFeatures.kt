@@ -43,7 +43,7 @@ class FullProFeatures(
 
     data class ExecResult(val ok: Boolean, val message: String)
 
-    data class TileInfo(val profileName: String?, val assigned: Boolean, val active: Boolean)
+    data class TileInfo(val name: String?, val assigned: Boolean, val active: Boolean, val script: Boolean = false)
 
     private val execMutex = Mutex()
 
@@ -110,8 +110,20 @@ class FullProFeatures(
         return stateJson()
     }
 
-    override fun setTile(slot: Int, profileId: String?): JSONObject {
-        store.setTile(slot, profileId)
+    override fun saveScript(script: JSONObject): JSONObject {
+        store.saveScript(script)
+        refreshTiles()
+        return stateJson()
+    }
+
+    override fun deleteScript(id: String): JSONObject {
+        store.deleteScript(id)
+        refreshTiles()
+        return stateJson()
+    }
+
+    override fun setTile(slot: Int, profileId: String?, scriptId: String?): JSONObject {
+        store.setTile(slot, profileId, scriptId)
         refreshTiles()
         return stateJson()
     }
@@ -252,56 +264,71 @@ class FullProFeatures(
 
     private fun fail(msg: String) = ExecResult(false, msg)
 
+    /** Skrip tidak dicatat di Snapshot. Isinya tidak ditulis ke log. */
+    private suspend fun runScript(scriptId: String): ExecResult {
+        val script = store.snapshot().scripts.firstOrNull { it.id == scriptId } ?: return fail("Skrip sudah dihapus")
+        // Skrip bisa diubah setelah dipasang ke aturan atau tile.
+        if (AutopilotCodec.hasPlaceholder(script.body)) return fail("${script.name} masih punya isian. Isi dulu.")
+        if (!connectAdbForAutomation()) return fail("Wireless debugging belum tersambung (cek Wi-Fi)")
+        val res = try {
+            // Baris baru di akhir: komentar di baris terakhir jangan sampai memakan kurung penutup exec.
+            adb.exec(script.body + "\n", timeoutMs = SCRIPT_TIMEOUT_MS, detectMiuiBlock = false, logCommand = false, retry = false)
+        } catch (e: KodokAdbManager.AdbTimeoutException) {
+            return fail("${script.name} dihentikan setelah 2 menit")
+        }
+        if (res.exitCode == 0) return ExecResult(true, "${script.name} selesai")
+        val last = res.stdout.trim().substringAfterLast('\n').trim().take(80)
+        val detail = if (last.isEmpty()) "" else ": $last"
+        return fail("${script.name} gagal (kode ${res.exitCode})$detail")
+    }
+
     private suspend fun doExecute(action: AutopilotAction): ExecResult {
+        if (action is AutopilotAction.RunScript) return runScript(action.scriptId)
         val data = store.snapshot()
         val profile = data.profiles.firstOrNull { it.id == action.profileId }
             ?: return fail("Profil sudah dihapus")
 
-        when (action) {
-            is AutopilotAction.ApplyProfile -> if (data.profileSnapshots.containsKey(profile.id)) {
-                return ExecResult(true, "${profile.name} sudah aktif")
-            }
-            is AutopilotAction.RollbackProfile -> if (!data.profileSnapshots.containsKey(profile.id)) {
-                return fail("Nggak ada perubahan profil ini buat dibatalkan")
-            }
+        val apply = action is AutopilotAction.ApplyProfile
+        if (apply && data.profileSnapshots.containsKey(profile.id)) {
+            return ExecResult(true, "${profile.name} sudah aktif")
+        }
+        if (!apply && !data.profileSnapshots.containsKey(profile.id)) {
+            return fail("Nggak ada perubahan profil ini buat dibatalkan")
         }
 
         if (!connectAdbForAutomation()) return fail("Wireless debugging belum tersambung (cek Wi-Fi)")
 
-        return when (action) {
-            is AutopilotAction.ApplyProfile -> {
-                val ops = profile.operations.mapIndexed { i, o ->
-                    SafetyGuard.parseOperation(o) ?: throw IllegalArgumentException("Operasi ke-${i + 1} nggak dikenali")
-                }
-                val summary = profileExecutor.apply(
-                    profileId = "autopilot:${profile.id}",
-                    profileName = profile.name,
-                    operations = ops,
-                    dynamicProtectedPackages = inventoryService.getDynamicProtectedPackages(),
-                )
-                if (summary.appliedCount > 0 && snapshotStore.load(summary.snapshotId) != null) {
-                    store.setProfileSnapshot(profile.id, summary.snapshotId)
-                }
-                emitSnapshotChanged()
-                ExecResult(
-                    summary.appliedCount > 0,
-                    "${profile.name} diterapkan (${summary.appliedCount} ok, ${summary.failedCount} gagal)",
-                )
+        return if (apply) {
+            val ops = profile.operations.mapIndexed { i, o ->
+                SafetyGuard.parseOperation(o) ?: throw IllegalArgumentException("Operasi ke-${i + 1} nggak dikenali")
             }
-            is AutopilotAction.RollbackProfile -> {
-                val sid = data.profileSnapshots.getValue(profile.id)
-                if (snapshotStore.load(sid) == null) {
-                    store.setProfileSnapshot(profile.id, null)
-                    return fail("Snapshot ${profile.name} sudah nggak ada")
-                }
-                val summary = profileExecutor.rollback(sid)
-                if (summary.failedCount == 0) store.setProfileSnapshot(profile.id, null)
-                emitSnapshotChanged()
-                ExecResult(
-                    summary.failedCount == 0,
-                    "${profile.name} dibatalkan (${summary.restoredCount} ok, ${summary.failedCount} gagal)",
-                )
+            val summary = profileExecutor.apply(
+                profileId = "autopilot:${profile.id}",
+                profileName = profile.name,
+                operations = ops,
+                dynamicProtectedPackages = inventoryService.getDynamicProtectedPackages(),
+            )
+            if (summary.appliedCount > 0 && snapshotStore.load(summary.snapshotId) != null) {
+                store.setProfileSnapshot(profile.id, summary.snapshotId)
             }
+            emitSnapshotChanged()
+            ExecResult(
+                summary.appliedCount > 0,
+                "${profile.name} diterapkan (${summary.appliedCount} ok, ${summary.failedCount} gagal)",
+            )
+        } else {
+            val sid = data.profileSnapshots.getValue(profile.id)
+            if (snapshotStore.load(sid) == null) {
+                store.setProfileSnapshot(profile.id, null)
+                return fail("Snapshot ${profile.name} sudah nggak ada")
+            }
+            val summary = profileExecutor.rollback(sid)
+            if (summary.failedCount == 0) store.setProfileSnapshot(profile.id, null)
+            emitSnapshotChanged()
+            ExecResult(
+                summary.failedCount == 0,
+                "${profile.name} dibatalkan (${summary.restoredCount} ok, ${summary.failedCount} gagal)",
+            )
         }
     }
 
@@ -314,13 +341,22 @@ class FullProFeatures(
     fun tileInfo(slot: Int): TileInfo {
         val d = store.snapshot()
         val pid = d.tiles.getOrNull(slot - 1)
+        tileScript(d, pid)?.let { return TileInfo(it.name, assigned = true, active = false, script = true) }
         val profile = d.profiles.firstOrNull { it.id == pid }
         return TileInfo(profile?.name, profile != null, profile != null && d.isProfileActive(profile.id))
+    }
+
+    private fun tileScript(d: AutopilotData, tile: String?): AutopilotScript? {
+        val id = AutopilotCodec.tileScriptId(tile) ?: return null
+        return d.scripts.firstOrNull { it.id == id }
     }
 
     suspend fun toggleTile(slot: Int): ExecResult = execMutex.withLock {
         val d = store.snapshot()
         val pid = d.tiles.getOrNull(slot - 1)
+        tileScript(d, pid)?.let {
+            return@withLock executeActionLocked(AutopilotAction.RunScript(it.id), Origin.TILE, null, "Kakas $slot · ${it.name}")
+        }
         val profile = d.profiles.firstOrNull { it.id == pid }
             ?: return@withLock fail("Tile belum diatur")
         val action = if (d.isProfileActive(profile.id)) {
@@ -341,5 +377,6 @@ class FullProFeatures(
 
     companion object {
         const val TAG = "KodokAutopilot"
+        private const val SCRIPT_TIMEOUT_MS = 120_000L
     }
 }

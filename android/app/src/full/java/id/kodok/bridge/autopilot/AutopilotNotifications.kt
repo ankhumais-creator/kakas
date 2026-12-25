@@ -39,7 +39,7 @@ object AutopilotNotifications {
     fun buildServiceNotification(context: Context, ruleCount: Int) =
         NotificationCompat.Builder(context, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_tile_kakas)
-            .setContentTitle("Autopilot aktif · $ruleCount aturan")
+            .setContentTitle(if (ruleCount > 0) "Autopilot aktif · $ruleCount aturan" else "Menunggu ADB tersambung")
             .setContentIntent(openApp(context))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)

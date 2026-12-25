@@ -15,6 +15,8 @@ Dulu bernama Kodok Pro. Karena itu nama paketnya tetap `id.kodok.bridge` dan ban
 - Jalankan pengaturan menurut jam, baterai, atau saat mengisi daya
 - Atur HP lain di Wi-Fi yang sama tanpa memasang apa pun di HP itu
 - Pasang APKS, XAPK, dan APKM
+- Terminal ADB dengan daftar perintah siap pakai dan skrip simpanan
+- Pinjamkan akses ADB ke aplikasi lain yang memakai API Shizuku, dengan izin per aplikasi (bawaan mati, tidak semua aplikasi cocok)
 
 ## Cara kerjanya
 
@@ -23,6 +25,7 @@ Android 11 ke atas punya Debugging nirkabel. Kakas menyambung ke ADB milik HP it
 | Folder | Isi |
 |---|---|
 | `android` | Aplikasi Kotlin: sambungan ADB, pelaksana perintah, catatan pemulihan, autopilot |
+| `android/akses` | Layanan di balik "Akses aplikasi", lihat README di dalamnya |
 | `web` | Tampilannya (React), dimuat di WebView dari dalam APK |
 | `shared` | Bentuk pesan antara keduanya |
 | `scripts` | Menyalin hasil bangunan web ke dalam aplikasi |
@@ -51,5 +54,7 @@ Aplikasi mengirim hitungan tanpa identitas ke api.kodokapp.com: pertama kali dip
 ## Lisensi
 
 GPL-3.0, lihat [LICENSE](LICENSE). Memakai [libadb-android](https://github.com/MuntashirAkon/libadb-android), Conscrypt, Bouncy Castle, AndroidX, React, Motion, Lucide, dan huruf Baloo 2 serta Quicksand (SIL OFL 1.1).
+
+Modul `android/akses` berisi kode dari [Shizuku](https://github.com/RikkaApps/Shizuku) (Apache-2.0) dan [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (MIT) yang sudah diubah. Kakas bukan aplikasi Shizuku dan tidak berafiliasi dengannya.
 
 Pertanyaan dan laporan: support@kodokapp.com

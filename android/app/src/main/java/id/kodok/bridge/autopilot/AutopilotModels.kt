@@ -15,11 +15,20 @@ sealed class AutopilotTrigger {
 }
 
 sealed class AutopilotAction {
-    abstract val profileId: String
+    open val profileId: String? get() = null
+    open val scriptId: String? get() = null
 
     data class ApplyProfile(override val profileId: String) : AutopilotAction()
     data class RollbackProfile(override val profileId: String) : AutopilotAction()
+    data class RunScript(override val scriptId: String) : AutopilotAction()
 }
+
+data class AutopilotScript(
+    val id: String,
+    val name: String,
+    val body: String,
+    val createdAt: Long,
+)
 
 data class AutopilotProfile(
     val id: String,
@@ -46,13 +55,14 @@ data class AutopilotConfig(
 data class AutopilotData(
     val profiles: List<AutopilotProfile> = emptyList(),
     val rules: List<AutopilotRule> = emptyList(),
-    /** Always 3 entries: profile id assigned to Quick Settings tile slot 1..3. */
+    /** Always 3 entries: profile id atau `script:<id>` di tile Quick Settings slot 1..3. */
     val tiles: List<String?> = listOf(null, null, null),
     val config: AutopilotConfig = AutopilotConfig(),
     /** profileId -> snapshot created when Autopilot/tile applied that profile (still active = not undone). */
     val profileSnapshots: Map<String, String> = emptyMap(),
     /** Packages whose network Kodok blocked (firewall). */
     val blockedPackages: Set<String> = emptySet(),
+    val scripts: List<AutopilotScript> = emptyList(),
 ) {
     fun isProfileActive(profileId: String?): Boolean = profileId != null && profileId in profileSnapshots
 }
@@ -61,9 +71,20 @@ data class AutopilotData(
 object AutopilotCodec {
     const val MAX_OPERATIONS = 300
     const val MAX_NAME = 40
+    const val MAX_SCRIPTS = 100
+    const val MAX_SCRIPT_BODY = 8000
+    /** Isi tile yang memegang skrip; id tidak pernah mengandung `:`. */
+    const val SCRIPT_TILE = "script:"
+    /** Isian `<paket>`: kata huruf dipisah spasi tunggal, jadi `cat <a >b` tidak ikut. */
+    private val PLACEHOLDER = Regex("<\\p{L}+(?: \\p{L}+)*>")
     private val ID_REGEX = Regex("^[A-Za-z0-9_-]{1,64}$")
 
     private fun invalid(msg: String): Nothing = throw IllegalArgumentException(msg)
+
+    fun hasPlaceholder(body: String): Boolean = PLACEHOLDER.containsMatchIn(body)
+
+    fun tileScriptId(tile: String?): String? =
+        tile?.takeIf { it.startsWith(SCRIPT_TILE) }?.removePrefix(SCRIPT_TILE)
 
     // ---- trigger / action ----
 
@@ -116,11 +137,24 @@ object AutopilotCodec {
     }
 
     fun actionToJson(a: AutopilotAction): JSONObject = JSONObject().apply {
-        put("type", if (a is AutopilotAction.ApplyProfile) "apply_profile" else "rollback_profile")
-        put("profileId", a.profileId)
+        put(
+            "type",
+            when (a) {
+                is AutopilotAction.ApplyProfile -> "apply_profile"
+                is AutopilotAction.RollbackProfile -> "rollback_profile"
+                is AutopilotAction.RunScript -> "run_script"
+            },
+        )
+        a.profileId?.let { put("profileId", it) }
+        a.scriptId?.let { put("scriptId", it) }
     }
 
     fun parseAction(o: JSONObject): AutopilotAction {
+        if (o.optString("type") == "run_script") {
+            val sid = o.optString("scriptId", "")
+            if (sid.isBlank()) invalid("Skrip buat aksi wajib dipilih")
+            return AutopilotAction.RunScript(sid)
+        }
         val pid = o.optString("profileId", "")
         if (pid.isBlank()) invalid("Profil buat aksi wajib dipilih")
         return when (o.optString("type")) {
@@ -172,13 +206,39 @@ object AutopilotCodec {
         }
     }
 
-    fun parseRuleInput(o: JSONObject, existing: AutopilotRule?, profiles: List<AutopilotProfile>): AutopilotRule {
+    fun parseScriptInput(o: JSONObject, existing: AutopilotScript?, nowMillis: Long): AutopilotScript {
+        val name = parseName(o)
+        val body = o.optString("body", "").replace("\r\n", "\n").replace('\r', '\n')
+        if (body.isBlank() || body.length > MAX_SCRIPT_BODY) invalid("Isi skrip harus 1-$MAX_SCRIPT_BODY karakter")
+        if ('\u0000' in body) invalid("Isi skrip nggak boleh ada karakter NUL")
+        return AutopilotScript(
+            id = existing?.id ?: parseId(o) ?: UUID.randomUUID().toString(),
+            name = name,
+            body = body,
+            createdAt = existing?.createdAt ?: nowMillis,
+        )
+    }
+
+    fun parseRuleInput(
+        o: JSONObject,
+        existing: AutopilotRule?,
+        profiles: List<AutopilotProfile>,
+        scripts: List<AutopilotScript> = emptyList(),
+    ): AutopilotRule {
         try {
             val name = parseName(o)
             val trigger = parseTrigger(o.optJSONObject("trigger") ?: invalid("Pemicu wajib diisi"))
             val action = parseAction(o.optJSONObject("action") ?: invalid("Aksi wajib diisi"))
-            if (profiles.none { it.id == action.profileId }) invalid("Profil buat aksi nggak ketemu")
             if (!o.has("enabled")) invalid("Status aktif wajib diisi")
+            if (action is AutopilotAction.RunScript) {
+                val script = scripts.firstOrNull { it.id == action.scriptId } ?: invalid("Skrip buat aksi nggak ketemu")
+                // Mematikan aturan tetap boleh walau skripnya belakangan diubah jadi punya isian.
+                if (o.optBoolean("enabled") && hasPlaceholder(script.body)) {
+                    invalid("Skrip ini masih punya isian. Isi dulu sebelum dijadwalkan.")
+                }
+            } else if (profiles.none { it.id == action.profileId }) {
+                invalid("Profil buat aksi nggak ketemu")
+            }
             return AutopilotRule(
                 id = existing?.id ?: parseId(o) ?: UUID.randomUUID().toString(),
                 name = name,
@@ -212,6 +272,13 @@ object AutopilotCodec {
         put("createdAt", p.createdAt)
     }
 
+    private fun scriptToJson(s: AutopilotScript): JSONObject = JSONObject().apply {
+        put("id", s.id)
+        put("name", s.name)
+        put("body", s.body)
+        put("createdAt", s.createdAt)
+    }
+
     fun dataToJson(d: AutopilotData): JSONObject = JSONObject().apply {
         put("version", 1)
         put("profiles", JSONArray().apply { d.profiles.forEach { put(profileToJson(it)) } })
@@ -223,6 +290,7 @@ object AutopilotCodec {
         })
         put("profileSnapshots", JSONObject().apply { d.profileSnapshots.forEach { (k, v) -> put(k, v) } })
         put("blockedPackages", JSONArray(d.blockedPackages.sorted()))
+        put("scripts", JSONArray().apply { d.scripts.forEach { put(scriptToJson(it)) } })
     }
 
     fun dataFromJson(o: JSONObject): AutopilotData {
@@ -282,7 +350,16 @@ object AutopilotCodec {
                 if (SafetyGuard.isValidPackageName(pkg)) blocked.add(pkg)
             }
         }
-        return AutopilotData(profiles, rules, tiles, config, snaps, blocked)
+        val scripts = buildList {
+            val arr = o.optJSONArray("scripts") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                runCatching {
+                    val s = arr.getJSONObject(i)
+                    add(AutopilotScript(s.getString("id"), s.getString("name"), s.getString("body"), s.optLong("createdAt", 0L)))
+                }
+            }
+        }
+        return AutopilotData(profiles, rules, tiles, config, snaps, blocked, scripts)
     }
 
     // ---- RPC state ----
@@ -310,14 +387,18 @@ object AutopilotCodec {
         })
         put("tiles", JSONArray().apply {
             for (i in 0 until 3) {
-                val pid = data.tiles.getOrNull(i)
+                val tile = data.tiles.getOrNull(i)
+                val scriptId = tileScriptId(tile)
+                val pid = tile.takeIf { scriptId == null }
                 put(JSONObject().apply {
                     put("slot", i + 1)
                     put("profileId", pid ?: JSONObject.NULL)
+                    put("scriptId", scriptId ?: JSONObject.NULL)
                     put("active", data.isProfileActive(pid))
                 })
             }
         })
+        put("scripts", JSONArray().apply { data.scripts.forEach { put(scriptToJson(it)) } })
         put("config", JSONObject().apply {
             put("autoWirelessDebugging", data.config.autoWirelessDebugging)
             put("startOnBoot", data.config.startOnBoot)

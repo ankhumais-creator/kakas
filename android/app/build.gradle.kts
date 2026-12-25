@@ -32,8 +32,8 @@ android {
         create("full") {
             dimension = "edition"
             applicationId = "id.kodok.bridge"
-            versionCode = 23
-            versionName = "1.0.3"
+            versionCode = 24
+            versionName = "1.1.0"
             resValue("string", "app_name", "Kakas")
             proguardFile("proguard-rules-full.pro")
         }
@@ -103,6 +103,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":akses"))
+
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")

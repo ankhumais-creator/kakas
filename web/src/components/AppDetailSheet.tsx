@@ -47,8 +47,10 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
 }) => {
   const [inspect, setInspect] = useState<AppInspectResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [tanyaHapus, setTanyaHapus] = useState(false);
 
   useEffect(() => {
+    setTanyaHapus(false);
     if (!open || !app) {
       setInspect(null);
       return;
@@ -213,21 +215,22 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Pulihkan aplikasi</span>
               </DmButton>
-            ) : (
-              <>
+            ) : tanyaHapus ? (
+              <div className="space-y-2 rounded-2xl border border-danger/40 bg-danger-tint p-3">
+                <div className="text-xs font-bold text-ink">Uninstall {app.label}?</div>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  {app.isSystem
+                    ? 'Bisa dipulihkan lewat Snapshot. Di Android 17+ tanpa root, aplikasi sistem otomatis dibekukan, bukan dihapus.'
+                    : 'Kalau mau dipakai lagi, pasang ulang dari Play Store atau berkas APK-nya.'}
+                </p>
                 <div className="flex gap-2">
                   <DmButton
                     type="button"
                     variant="secondary"
                     className="flex-1"
-                    disabled={busy}
-                    onClick={() => {
-                      onClose();
-                      onSingleAction(app.packageName, 'freeze');
-                    }}
+                    onClick={() => setTanyaHapus(false)}
                   >
-                    <Snowflake className="h-3.5 w-3.5" />
-                    <span>Bekukan</span>
+                    Batal
                   </DmButton>
                   <DmButton
                     type="button"
@@ -239,16 +242,36 @@ export const AppDetailSheet: React.FC<AppDetailSheetProps> = ({
                       onSingleAction(app.packageName, 'uninstall');
                     }}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Uninstall</span>
+                    Ya, uninstall
                   </DmButton>
                 </div>
-                {app.isSystem && (
-                  <p className="text-[11px] leading-relaxed text-muted">
-                    Di Android 17+ tanpa root, Uninstall aplikasi sistem otomatis dialihkan ke Bekukan. Tetap mati dan bisa dipulihkan.
-                  </p>
-                )}
-              </>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <DmButton
+                  type="button"
+                  variant="secondary"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() => {
+                    onClose();
+                    onSingleAction(app.packageName, 'freeze');
+                  }}
+                >
+                  <Snowflake className="h-3.5 w-3.5" />
+                  <span>Bekukan</span>
+                </DmButton>
+                <DmButton
+                  type="button"
+                  variant="danger"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() => setTanyaHapus(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Uninstall</span>
+                </DmButton>
+              </div>
             )}
           </div>
         )}

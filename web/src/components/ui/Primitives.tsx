@@ -14,6 +14,8 @@ interface DmBottomSheetProps {
   tone?: 'default' | 'red' | 'lime' | 'ok' | 'amber';
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Gaya latar lembar, mis. dibatasi ke area di atas keyboard. */
+  bingkai?: React.CSSProperties;
 }
 
 export const DmBottomSheet: React.FC<DmBottomSheetProps> = ({
@@ -24,6 +26,7 @@ export const DmBottomSheet: React.FC<DmBottomSheetProps> = ({
   tone = 'default',
   children,
   footer,
+  bingkai,
 }) => {
   const borderClass =
     tone === 'red'
@@ -41,6 +44,7 @@ export const DmBottomSheet: React.FC<DmBottomSheetProps> = ({
       {open && (
         <m.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          style={bingkai}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -55,7 +59,7 @@ export const DmBottomSheet: React.FC<DmBottomSheetProps> = ({
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
             className={cn(
-              'w-full max-w-md rounded-t-3xl border border-b-0 bg-surface p-5 shadow-[0_-8px_32px_rgba(20,66,84,0.18)] sm:rounded-3xl sm:border-b',
+              'max-h-full w-full max-w-md overflow-y-auto rounded-t-3xl border border-b-0 bg-surface p-5 shadow-[0_-8px_32px_rgba(20,66,84,0.18)] sm:rounded-3xl sm:border-b',
               borderClass,
             )}
           >

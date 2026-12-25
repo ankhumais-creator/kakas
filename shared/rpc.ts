@@ -423,12 +423,6 @@ export interface PrivacyAuditResult {
   entries: PrivacyAuditEntry[];
 }
 
-export interface LogcatResult {
-  lines: string[];
-  filter: string;
-  count: number;
-}
-
 export interface KodokPresetBundle {
   version: 1;
   exportedAt: number;
@@ -461,7 +455,16 @@ export type AutopilotTrigger =
 
 export type AutopilotAction =
   | { type: 'apply_profile'; profileId: string }
-  | { type: 'rollback_profile'; profileId: string }; // undo the last apply of that profile
+  | { type: 'rollback_profile'; profileId: string } // undo the last apply of that profile
+  | { type: 'run_script'; scriptId: string };
+
+/** Skrip tersimpan di tab Terminal (nama 1-40, isi 1-8000 karakter, maks 100). */
+export interface AutopilotScript {
+  id: string;
+  name: string;
+  body: string;
+  createdAt: number;
+}
 
 export interface AutopilotProfile {
   id: string;
@@ -484,6 +487,8 @@ export interface AutopilotRule {
 export interface AutopilotTileSlot {
   slot: 1 | 2 | 3;
   profileId: string | null;
+  /** Terisi kalau tile memegang skrip; profileId jadi null. */
+  scriptId: string | null;
   active: boolean;
 }
 
@@ -495,6 +500,7 @@ export interface AutopilotConfig {
 export interface AutopilotState {
   profiles: AutopilotProfile[];
   rules: AutopilotRule[];
+  scripts: AutopilotScript[];
   tiles: AutopilotTileSlot[];
   config: AutopilotConfig;
   serviceRunning: boolean;
@@ -604,6 +610,49 @@ export interface InstallerDoneEvent {
   results: InstallItemResult[];
 }
 
+// === Terminal ADB (shell interaktif, paling banyak satu sesi) ===
+
+export interface TerminalOpenResult {
+  sessionId: string;
+}
+
+export interface TerminalOutputEvent {
+  sessionId: string;
+  data: string;
+}
+
+export interface TerminalExitEvent {
+  sessionId: string;
+}
+
+/** Calon lengkapan Tab: urut, unik, maks 50; folder berakhiran `/`. */
+export interface TerminalCompleteResult {
+  candidates: string[];
+}
+
+/** Lokasi berkas di HP ini, mis. `Download/kakas-terminal-....txt`. */
+export interface TerminalSaveResult {
+  path: string;
+}
+
+// === Akses aplikasi (selalu HP ini) ===
+
+export interface AksesApp {
+  packageName: string;
+  label: string;
+  uid: number;
+  allowed: boolean;
+}
+
+export interface AksesStatusResult {
+  enabled: boolean;
+  /** Layanannya benar-benar hidup. */
+  running: boolean;
+  /** Debugging USB nyala, jadi layanan tetap hidup saat Debugging nirkabel mati. */
+  usbDebugging: boolean;
+  apps: AksesApp[];
+}
+
 export interface RpcEvent<P = unknown> {
   jsonrpc: '2.0';
   event:
@@ -614,7 +663,10 @@ export interface RpcEvent<P = unknown> {
     | 'installer.staged'
     | 'installer.progress'
     | 'installer.done'
-    | 'target.stateChanged';
+    | 'target.stateChanged'
+    | 'terminal.output'
+    | 'terminal.exit'
+    | 'akses.changed';
   params: P;
 }
 

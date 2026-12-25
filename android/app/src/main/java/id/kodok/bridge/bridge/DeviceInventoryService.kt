@@ -992,23 +992,6 @@ class DeviceInventoryService(
         }
     }
 
-    suspend fun collectLogcat(lines: Int, filter: String): JSONObject {
-        val clamped = lines.coerceIn(10, 300)
-        val fetchCount = if (filter.isBlank()) clamped else (clamped * 3).coerceAtMost(600)
-        val raw = adb.exec("logcat -d -t $fetchCount -v time", timeoutMs = 15_000L, detectMiuiBlock = false).stdout
-        val needle = filter.trim().lowercase()
-        val matched = raw.lineSequence()
-            .filter { it.isNotBlank() }
-            .filter { needle.isEmpty() || it.lowercase().contains(needle) }
-            .toList()
-            .takeLast(clamped)
-        return JSONObject().apply {
-            put("lines", JSONArray(matched))
-            put("filter", filter)
-            put("count", matched.size)
-        }
-    }
-
     private fun inferCategory(pkg: String, label: String, isSystem: Boolean): String {
         val hay = "$pkg $label".lowercase()
         return when {

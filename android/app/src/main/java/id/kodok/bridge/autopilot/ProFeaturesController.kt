@@ -14,7 +14,9 @@ interface ProFeaturesController {
     fun deleteProfile(id: String): JSONObject
     fun saveRule(rule: JSONObject): JSONObject
     fun deleteRule(id: String): JSONObject
-    fun setTile(slot: Int, profileId: String?): JSONObject
+    fun saveScript(script: JSONObject): JSONObject
+    fun deleteScript(id: String): JSONObject
+    fun setTile(slot: Int, profileId: String?, scriptId: String?): JSONObject
     fun setConfig(autoWirelessDebugging: Boolean?, startOnBoot: Boolean?): JSONObject
     suspend fun runNow(ruleId: String): JSONObject
     suspend fun grantSecureSettings(): JSONObject

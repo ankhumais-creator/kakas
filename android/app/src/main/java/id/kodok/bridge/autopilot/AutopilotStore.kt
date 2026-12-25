@@ -106,10 +106,31 @@ class AutopilotStore(private val file: File) {
         )
     }
 
+    fun saveScript(input: JSONObject, nowMillis: Long = System.currentTimeMillis()): AutopilotData =
+        mutate(true) { d ->
+            val inputId = input.optString("id", "").takeIf { it.isNotEmpty() && !input.isNull("id") }
+            val existing = d.scripts.firstOrNull { it.id == inputId }
+            val s = AutopilotCodec.parseScriptInput(input, existing, nowMillis)
+            if (existing == null && d.scripts.size >= AutopilotCodec.MAX_SCRIPTS) {
+                throw IllegalArgumentException("Maksimal ${AutopilotCodec.MAX_SCRIPTS} skrip")
+            }
+            val list = if (existing != null) d.scripts.map { if (it.id == s.id) s else it } else d.scripts + s
+            d.copy(scripts = list)
+        }
+
+    fun deleteScript(id: String): AutopilotData = mutate(true) { d ->
+        if (d.scripts.none { it.id == id }) throw IllegalArgumentException("Skrip nggak ketemu")
+        d.copy(
+            scripts = d.scripts.filter { it.id != id },
+            rules = d.rules.map { if (it.action.scriptId == id) it.copy(enabled = false) else it },
+            tiles = d.tiles.map { if (it == AutopilotCodec.SCRIPT_TILE + id) null else it },
+        )
+    }
+
     fun saveRule(input: JSONObject): AutopilotData = mutate(true) { d ->
         val inputId = input.optString("id", "").takeIf { it.isNotEmpty() && !input.isNull("id") }
         val existing = d.rules.firstOrNull { it.id == inputId }
-        val r = AutopilotCodec.parseRuleInput(input, existing, d.profiles)
+        val r = AutopilotCodec.parseRuleInput(input, existing, d.profiles, d.scripts)
         val list = if (existing != null) d.rules.map { if (it.id == r.id) r else it } else d.rules + r
         d.copy(rules = list)
     }
@@ -119,12 +140,19 @@ class AutopilotStore(private val file: File) {
         d.copy(rules = d.rules.filter { it.id != id })
     }
 
-    fun setTile(slot: Int, profileId: String?): AutopilotData = mutate(true) { d ->
+    fun setTile(slot: Int, profileId: String?, scriptId: String? = null): AutopilotData = mutate(true) { d ->
         if (slot !in 1..3) throw IllegalArgumentException("Slot tile harus 1-3")
+        if (profileId != null && scriptId != null) {
+            throw IllegalArgumentException("Tile cuma bisa pegang profil atau skrip, jangan dua-duanya")
+        }
         if (profileId != null && d.profiles.none { it.id == profileId }) {
             throw IllegalArgumentException("Profil nggak ketemu")
         }
-        d.copy(tiles = d.tiles.mapIndexed { i, v -> if (i == slot - 1) profileId else v })
+        if (scriptId != null && d.scripts.none { it.id == scriptId }) {
+            throw IllegalArgumentException("Skrip nggak ketemu")
+        }
+        val tile = scriptId?.let { AutopilotCodec.SCRIPT_TILE + it } ?: profileId
+        d.copy(tiles = d.tiles.mapIndexed { i, v -> if (i == slot - 1) tile else v })
     }
 
     fun setConfig(autoWirelessDebugging: Boolean?, startOnBoot: Boolean?): AutopilotData = mutate(true) { d ->

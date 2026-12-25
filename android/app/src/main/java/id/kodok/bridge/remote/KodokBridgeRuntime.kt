@@ -5,6 +5,7 @@ import android.content.Intent
 import id.kodok.bridge.adb.AdbPairingService
 import id.kodok.bridge.adb.AdbState
 import id.kodok.bridge.adb.KodokAdbManager
+import id.kodok.bridge.akses.AksesManager
 import id.kodok.bridge.installer.InstallerController
 import id.kodok.bridge.installer.InstallerFactory
 import id.kodok.bridge.autopilot.AutopilotStore
@@ -75,6 +76,13 @@ class KodokBridgeRuntime private constructor(context: Context) {
         emitEvent = { event, params -> emitEvent(event, params) },
     )
 
+    val akses = AksesManager(
+        context = appContext,
+        scope = scope,
+        adb = adbManager,
+        emitChanged = { emitEvent("akses.changed", JSONObject()) },
+    )
+
     /** Mode HP Lain. */
     val remoteTargets: RemoteTargetController? = RemoteTargetController(
         context = appContext,
@@ -91,6 +99,7 @@ class KodokBridgeRuntime private constructor(context: Context) {
         profileExecutor = profileExecutor,
         proFeatures = proFeatures,
         installer = installer,
+        akses = akses,
         remoteTargets = remoteTargets,
         getWebSourceInfo = {
             webSourceProvider?.invoke() ?: readDefaultWebSource()
@@ -119,6 +128,7 @@ class KodokBridgeRuntime private constructor(context: Context) {
                 if (nowConnected && !wasConnected) {
                     firewallManager.invalidate()
                     proFeatures?.onAdbConnected()
+                    akses.ensureRunning()
                 }
                 wasConnected = nowConnected
                 dispatchLocalListeners(buildEventPayload("adb.stateChanged", rpcRouter.buildStatusJson()))

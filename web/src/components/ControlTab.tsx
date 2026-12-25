@@ -35,7 +35,9 @@ import {
   describeTrigger,
   mergeTemplates,
 } from '../logic/autopilot';
+import { AksesAplikasi } from './AksesAplikasi';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
+import { Switch } from './ui/Switch';
 
 const KODOK_PRO_PACKAGE = 'id.kodok.bridge';
 const MAX_NAME = 40;
@@ -54,37 +56,6 @@ interface ControlTabProps {
   onActionSuccess: (msg: string) => void;
   onActionError: (msg: string) => void;
 }
-
-const Switch: React.FC<{
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  disabled?: boolean;
-  label: string;
-}> = ({ checked, onChange, disabled, label }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    disabled={disabled}
-    onClick={(e) => {
-      e.stopPropagation();
-      onChange(!checked);
-    }}
-    className={cn(
-      'relative h-6 w-11 shrink-0 rounded-full border transition disabled:pointer-events-none disabled:opacity-45',
-      checked ? 'border-ok bg-ok' : 'border-line-strong bg-line-strong',
-    )}
-  >
-    <span
-      className={cn(
-        'absolute top-0.5 rounded-full transition-all',
-        checked ? 'left-[22px] bg-white' : 'left-0.5 bg-white',
-      )}
-      style={{ height: 18, width: 18 }}
-    />
-  </button>
-);
 
 const INPUT_CLS =
   'w-full rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink';
@@ -127,6 +98,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
   const [chargeState, setChargeState] = useState<'start' | 'stop'>('start');
   const [actionType, setActionType] = useState<AutopilotAction['type']>('apply_profile');
   const [actionProfileId, setActionProfileId] = useState('');
+  const [actionScriptId, setActionScriptId] = useState('');
 
   // firewall
   const [appSearch, setAppSearch] = useState('');
@@ -149,6 +121,12 @@ export const ControlTab: React.FC<ControlTabProps> = ({
 
   useEffect(() => {
     void loadAutopilot();
+    // Jadwal bisa jalan saat Kakas di latar belakang.
+    const saatTampil = () => {
+      if (document.visibilityState === 'visible') void loadAutopilot();
+    };
+    document.addEventListener('visibilitychange', saatTampil);
+    return () => document.removeEventListener('visibilitychange', saatTampil);
   }, [loadAutopilot]);
 
   useEffect(() => {
@@ -174,6 +152,8 @@ export const ControlTab: React.FC<ControlTabProps> = ({
   const isRemoteTarget = getRpcTarget() !== 'local';
   const profiles = ap?.profiles ?? [];
   const rules = ap?.rules ?? [];
+  const scripts = ap?.scripts ?? [];
+  const runsScript = actionType === 'run_script';
   const disabledUi = working || busy || isRemoteTarget;
 
   // --- Bagian 1: status ---
@@ -278,15 +258,17 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       onActionError(trigger);
       return;
     }
-    if (!actionProfileId) {
-      onActionError('Pilih profil buat aturan ini.');
+    if (actionType === 'run_script' ? !actionScriptId : !actionProfileId) {
+      onActionError(runsScript ? 'Pilih skrip buat aturan ini.' : 'Pilih profil buat aturan ini.');
       return;
     }
-    const action: AutopilotAction = { type: actionType, profileId: actionProfileId };
-    const name = (ruleName.trim() || `${describeTrigger(trigger)} → ${describeAction(action, profiles)}`).slice(
-      0,
-      MAX_NAME,
-    );
+    const action: AutopilotAction =
+      actionType === 'run_script'
+        ? { type: actionType, scriptId: actionScriptId }
+        : { type: actionType, profileId: actionProfileId };
+    const name = (
+      ruleName.trim() || `${describeTrigger(trigger)} → ${describeAction(action, profiles, scripts)}`
+    ).slice(0, MAX_NAME);
     const next = await act(
       () => KodokApi.saveAutopilotRule({ name, enabled: true, trigger, action }),
       `Aturan "${name}" ditambahkan.`,
@@ -577,7 +559,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       <DmCard className="space-y-3">
         <DmSectionHeader
           title={`Aturan otomatis (${rules.length})`}
-          subtitle="Kalau pemicunya cocok, Kakas jalankan atau batalkan profil."
+          subtitle="Kalau pemicunya cocok, Kakas terapkan profil, batalkan, atau jalankan skrip."
         />
 
         {rules.length === 0 ? (
@@ -590,7 +572,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                   <div className="min-w-0">
                     <div className="truncate text-xs font-bold text-ink">{r.name}</div>
                     <div className="mt-0.5 text-[11px] text-ink-2">
-                      {describeTrigger(r.trigger)} → {describeAction(r.action, profiles)}
+                      {describeTrigger(r.trigger)} → {describeAction(r.action, profiles, scripts)}
                     </div>
                   </div>
                   <Switch
@@ -745,22 +727,31 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             >
               <option value="apply_profile">Terapkan</option>
               <option value="rollback_profile">Batalkan</option>
+              <option value="run_script">Jalankan skrip</option>
             </select>
             <select
-              value={actionProfileId}
-              onChange={(e) => setActionProfileId(e.target.value)}
-              className={INPUT_CLS}
-              aria-label="Profil"
+              value={runsScript ? actionScriptId : actionProfileId}
+              onChange={(e) => (runsScript ? setActionScriptId : setActionProfileId)(e.target.value)}
+              className={cn(INPUT_CLS, 'min-w-0')}
+              aria-label={runsScript ? 'Skrip' : 'Profil'}
             >
-              <option value="">Pilih profil</option>
-              {profiles.map((p) => (
+              <option value="">{runsScript ? 'Pilih skrip' : 'Pilih profil'}</option>
+              {(runsScript ? scripts : profiles).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
             </select>
           </div>
-          {profiles.length === 0 && (
+          {runsScript && (
+            <p className="text-[11px] text-muted">
+              Skrip otomatis nggak dicatat di Snapshot. Paling lama jalan 2 menit.
+            </p>
+          )}
+          {runsScript && scripts.length === 0 && (
+            <p className="text-[11px] text-warn-ink">Buat skrip dulu di tab Terminal.</p>
+          )}
+          {!runsScript && profiles.length === 0 && (
             <p className="text-[11px] text-warn-ink">Buat profil dulu di bagian Profil tersimpan.</p>
           )}
 
@@ -775,7 +766,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
             type="button"
             variant="primary"
             className="w-full"
-            disabled={disabledUi || profiles.length === 0}
+            disabled={disabledUi || (runsScript ? scripts : profiles).length === 0}
             onClick={() => void addRule()}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -788,7 +779,7 @@ export const ControlTab: React.FC<ControlTabProps> = ({
       <DmCard className="space-y-3">
         <DmSectionHeader
           title="Tile Quick Settings"
-          subtitle="Pencet tile buat jalankan atau batalkan profil dari panel notifikasi."
+          subtitle="Pencet tile di panel notifikasi buat terapkan atau batalkan profil, atau jalankan skrip."
         />
         <div className="space-y-2">
           {(ap?.tiles ?? []).map((t) => (
@@ -797,22 +788,37 @@ export const ControlTab: React.FC<ControlTabProps> = ({
                 Kakas {t.slot}
               </span>
               <select
-                value={t.profileId ?? ''}
+                value={t.scriptId ? `script:${t.scriptId}` : (t.profileId ?? '')}
                 disabled={disabledUi}
-                onChange={(e) =>
-                  void act(() => KodokApi.setAutopilotTile(t.slot, e.target.value || null))
-                }
+                onChange={(e) => {
+                  const [jenis, scriptId] = e.target.value.split(':');
+                  void act(() =>
+                    jenis === 'script'
+                      ? KodokApi.setAutopilotTile(t.slot, null, scriptId)
+                      : KodokApi.setAutopilotTile(t.slot, jenis || null),
+                  );
+                }}
                 className={cn(INPUT_CLS, 'min-w-0 flex-1')}
-                aria-label={`Profil buat tile Kakas ${t.slot}`}
+                aria-label={`Isi tile Kakas ${t.slot}`}
               >
                 <option value="">(kosong)</option>
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+                <optgroup label="Profil">
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Skrip">
+                  {scripts.map((s) => (
+                    <option key={s.id} value={`script:${s.id}`}>
+                      {s.name}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
               {t.profileId && <DmBadge tone={t.active ? 'ok' : 'neutral'}>{t.active ? 'Aktif' : 'Mati'}</DmBadge>}
+              {t.scriptId && <DmBadge tone="neutral">Skrip</DmBadge>}
             </div>
           ))}
         </div>
@@ -820,6 +826,13 @@ export const ControlTab: React.FC<ControlTabProps> = ({
           Tambah tile &apos;Kakas 1–3&apos; lewat ikon pensil di panel Quick Settings.
         </p>
       </DmCard>
+
+      <AksesAplikasi
+        adbReady={adbReady}
+        disabled={busy || isRemoteTarget}
+        onActionSuccess={onActionSuccess}
+        onActionError={onActionError}
+      />
 
       {/* Firewall & baterai per aplikasi */}
       <DmCard className="space-y-3">

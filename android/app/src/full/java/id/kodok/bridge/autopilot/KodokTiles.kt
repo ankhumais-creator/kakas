@@ -24,7 +24,7 @@ abstract class KodokTileBase(private val slot: Int) : TileService() {
     private fun render(busy: Boolean) {
         val tile = qsTile ?: return
         val info = pro?.tileInfo(slot)
-        tile.label = info?.profileName ?: "Kakas $slot"
+        tile.label = info?.name ?: "Kakas $slot"
         // Not UNAVAILABLE when empty: the system never delivers clicks to unavailable tiles, and a click
         // on an unassigned tile should open the app.
         tile.state = if (info != null && info.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
@@ -32,6 +32,7 @@ abstract class KodokTileBase(private val slot: Int) : TileService() {
             tile.subtitle = when {
                 busy -> "Memproses…"
                 info == null || !info.assigned -> "Atur di Kakas"
+                info.script -> "Skrip"
                 info.active -> "Aktif"
                 else -> "Mati"
             }

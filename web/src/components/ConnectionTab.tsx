@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import type { BridgeStatusResult, RemoteTargetInfo } from '@shared/rpc';
 import { KodokApi, getKodokTransport } from '../bridge/transport';
-import { isAndroid17OrNewer } from '../logic/profileFeedback';
 import { compareVersions, fetchLatest, formatAppVersion, type LatestRelease } from '../logic/updateCheck';
 import { RemoteConnectionView, RemoteModeCard } from './RemoteModeCard';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
@@ -209,20 +208,6 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                 <li>Wireless debugging (Debugging nirkabel)</li>
                 <li>USB debugging (Security settings) / Setelan keamanan</li>
               </ul>
-            </div>
-          </div>
-        </DmCard>
-      )}
-
-      {isAndroid17OrNewer(status?.device) && (
-        <DmCard tone="amber">
-          <div className="flex items-start gap-3 text-xs leading-relaxed text-ink-2">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warn-ink" />
-            <div>
-              <p className="font-dot text-sm text-ink">Info Android 17 (tanpa root)</p>
-              <p className="mt-1 text-muted-2">
-                Android 17 membatasi uninstall aplikasi sistem tanpa root. Kalau kamu pencet{' '} <strong className="text-ink">Uninstall</strong> di aplikasi sistem, Kakas otomatis alihkan ke <strong className="text-ink">Bekukan</strong> ( <code>disable-user</code> / <code>suspend</code>) dan bisa dipulihkan 1 klik.
-              </p>
             </div>
           </div>
         </DmCard>

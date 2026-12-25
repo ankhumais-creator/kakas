@@ -1,6 +1,7 @@
 import type {
   AutopilotAction,
   AutopilotProfile,
+  AutopilotScript,
   AutopilotTrigger,
   DeviceInventoryResult,
   DozeAppStateResult,
@@ -47,7 +48,14 @@ export function describeTrigger(t: AutopilotTrigger): string {
   }
 }
 
-export function describeAction(a: AutopilotAction, profiles: AutopilotProfile[]): string {
+export function describeAction(
+  a: AutopilotAction,
+  profiles: AutopilotProfile[],
+  scripts: AutopilotScript[] = [],
+): string {
+  if (a.type === 'run_script') {
+    return `Jalankan ${scripts.find((s) => s.id === a.scriptId)?.name ?? 'skrip terhapus'}`;
+  }
   const name = profiles.find((p) => p.id === a.profileId)?.name ?? 'profil terhapus';
   return a.type === 'apply_profile' ? `Terapkan ${name}` : `Batalkan ${name}`;
 }
@@ -89,25 +97,17 @@ export const DOZE_MODE_LABELS: Record<DozeMode, string> = {
   restricted: 'Dibatasi',
 };
 
-export function dozeModeOps(packageName: string, mode: DozeMode): ProfileOperation[] {
-  switch (mode) {
-    case 'unrestricted':
-      return [
-        { type: 'set_doze_whitelist', packageName, exempt: true },
-        { type: 'set_appops', packageName, op: 'RUN_ANY_IN_BACKGROUND', mode: 'allow' },
-      ];
-    case 'optimized':
-      return [
-        { type: 'set_doze_whitelist', packageName, exempt: false },
-        { type: 'set_appops', packageName, op: 'RUN_ANY_IN_BACKGROUND', mode: 'allow' },
-      ];
-    case 'restricted':
-      return [
-        { type: 'set_doze_whitelist', packageName, exempt: false },
-        { type: 'set_appops', packageName, op: 'RUN_ANY_IN_BACKGROUND', mode: 'ignore' },
-        { type: 'set_standby_bucket', packageName, bucket: 'restricted' },
-      ];
-  }
+export function dozeModeOps(packageName: string, mode: DozeMode, hpLain = false): ProfileOperation[] {
+  const restricted = mode === 'restricted';
+  const appOpsMode = restricted ? 'ignore' : 'allow';
+  const ops: ProfileOperation[] = [
+    { type: 'set_doze_whitelist', packageName, exempt: mode === 'unrestricted' },
+    { type: 'set_appops', packageName, op: 'RUN_ANY_IN_BACKGROUND', mode: appOpsMode },
+    { type: 'set_appops', packageName, op: 'WAKE_LOCK', mode: appOpsMode },
+    { type: 'set_standby_bucket', packageName, bucket: restricted ? 'restricted' : 'active' },
+  ];
+  // Sisi Android nolak ubah daftar doze buat HP lain, jadi operasi pertama dibuang.
+  return hpLain ? ops.slice(1) : ops;
 }
 
 export function dozeModeFromState(
