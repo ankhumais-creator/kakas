@@ -12,6 +12,12 @@ import type {
   AutopilotTrigger,
   BridgeStatusResult,
   DeviceInventoryResult,
+  DiagBatteryResult,
+  DiagLiveResult,
+  DiagMemoryResult,
+  DiagNetworkPeriod,
+  DiagNetworkResult,
+  DiagUsageResult,
   DiagnosticsMetricsResult,
   DisplayMetrics,
   DozeAppStateResult,
@@ -50,7 +56,6 @@ import type {
   TerminalOpenResult,
   TerminalSaveResult,
   TrimCachesResult,
-  WakelockAuditResult,
   WmApplyResult,
 } from '@shared/rpc';
 import { computeNextFireAt } from '../logic/autopilot';
@@ -504,6 +509,10 @@ class PreviewMockTransport implements KodokTransport {
     { packageName: 'com.android.chrome', label: 'Chrome', isSystem: true, isEnabled: true, isProtected: false, category: 'Browser' },
   ];
 
+  // Penghitung CPU palsu buat diag.live.
+  private mockCpuTotal = 100000;
+  private mockCpuIdle = 70000;
+
   async call<R = unknown, P = unknown>(method: string, params?: P): Promise<R> {
     switch (method) {
       case 'bridge.status': {
@@ -577,6 +586,7 @@ class PreviewMockTransport implements KodokTransport {
           memory: { totalMb: 8192, availableMb: 3420 + this.disabledSet.size * 45, usedMb: 4772 - this.disabledSet.size * 45 },
           battery: { level: 82, status: 'Discharging', tempC: 33.4, voltageMv: 4010 },
           thermal: { status: 'NONE', maxTempC: 35.1 },
+          storage: { totalBytes: 465 * 1024 ** 3, freeBytes: 369 * 1024 ** 3 },
           packages: { total: 245, userTotal: 54, disabledCount: this.disabledSet.size },
           settings: {
             daltonizerEnabled: this.grayscale ? '1' : '0',
@@ -607,12 +617,70 @@ class PreviewMockTransport implements KodokTransport {
         };
         return res as R;
       }
-      case 'diag.wakelocks': {
-        const res: WakelockAuditResult = {
+      case 'diag.live': {
+        this.mockCpuTotal += 2400;
+        this.mockCpuIdle += Math.round(2400 * (0.5 + Math.random() * 0.4));
+        const used = 4600 + Math.round(Math.random() * 500);
+        const res: DiagLiveResult = {
+          timestamp: Date.now(),
+          cpuTotal: this.mockCpuTotal,
+          cpuIdle: this.mockCpuIdle,
+          memory: { totalMb: 8192, availableMb: 8192 - used, usedMb: used },
+          battery: { level: 82, status: 'Discharging', tempC: 33.4, voltageMv: 3990 + Math.round(Math.random() * 40) },
+          thermal: { status: 'NONE', maxTempC: 35 + Math.round(Math.random() * 40) / 10 },
+        };
+        return res as R;
+      }
+      case 'diag.battery': {
+        const res: DiagBatteryResult = {
+          health: { designMah: 5000, fullMah: 3664, healthPercent: 73, healthSource: 'learned', cycleCount: 1295 },
+          onBatteryMs: 6_688_000,
+          screenOnMs: 3_875_000,
+          dischargedMah: 407,
+          drainMah: 397,
           entries: [
-            { uid: 'u0a148', packageName: 'com.instagram.android', label: 'Instagram', tag: 'AudioMix', durationText: '12m 10s', durationMs: 730000, count: 14 },
+            { uid: 'u0a620', packageName: 'com.instagram.android', label: 'Instagram', mah: 134, backgroundMah: 6, wakelockMs: 730_000, wakelockTag: 'AudioMix', wakelockCount: 14 },
+            { uid: '1000', packageName: null, label: 'Sistem Android', mah: 82.8, backgroundMah: null, wakelockMs: 13_710, wakelockTag: 'DozeHost', wakelockCount: 39 },
+            { uid: 'u0a147', packageName: 'com.whatsapp', label: 'WhatsApp', mah: 3.7, backgroundMah: 3.7, wakelockMs: 0, wakelockTag: null, wakelockCount: 0 },
           ],
         };
+        return res as R;
+      }
+      case 'diag.memory': {
+        const res: DiagMemoryResult = {
+          entries: [
+            { packageName: null, label: 'Sistem Android', mb: 626 },
+            { packageName: 'com.whatsapp', label: 'WhatsApp', mb: 412 },
+            { packageName: 'com.android.chrome', label: 'Chrome', mb: 262 },
+          ],
+        };
+        return res as R;
+      }
+      case 'diag.usage': {
+        const res: DiagUsageResult = {
+          today: [
+            { packageName: 'com.whatsapp', label: 'WhatsApp', ms: 5_321_000 },
+            { packageName: 'com.instagram.android', label: 'Instagram', ms: 2_338_000 },
+          ],
+          week: [
+            { packageName: 'com.whatsapp', label: 'WhatsApp', ms: 31_200_000 },
+            { packageName: 'com.google.android.youtube', label: 'YouTube', ms: 18_900_000 },
+          ],
+          weekStart: Date.now() - 3 * 86_400_000,
+        };
+        return res as R;
+      }
+      case 'diag.network': {
+        const period = (kali: number): DiagNetworkPeriod => ({
+          wifiBytes: 820_000_000 * kali,
+          mobileBytes: 96_000_000 * kali,
+          entries: [
+            { uid: 10147, packageName: 'com.google.android.youtube', label: 'YouTube', wifiBytes: 610_000_000 * kali, mobileBytes: 12_000_000 * kali },
+            { uid: 10119, packageName: 'com.whatsapp', label: 'WhatsApp', wifiBytes: 48_000_000 * kali, mobileBytes: 71_000_000 * kali },
+            { uid: -5, packageName: null, label: 'Hotspot & tethering', wifiBytes: 0, mobileBytes: 9_000_000 * kali },
+          ],
+        });
+        const res: DiagNetworkResult = { today: period(1), week: period(6) };
         return res as R;
       }
       case 'display.get': {
@@ -1196,8 +1264,11 @@ export const KodokApi = {
   diagnostics: () => callRpc<DiagnosticsMetricsResult>('diag.metrics', undefined, 30000),
   gfxInfo: (packageName: string) =>
     callRpc<GfxInfoResult>('diag.gfxinfo', { packageName }, 20000),
-  wakelocks: () =>
-    callRpc<WakelockAuditResult>('diag.wakelocks', undefined, 25000),
+  diagLive: () => callRpc<DiagLiveResult>('diag.live', undefined, 12000),
+  diagBattery: () => callRpc<DiagBatteryResult>('diag.battery', undefined, 45000),
+  diagMemory: () => callRpc<DiagMemoryResult>('diag.memory', undefined, 35000),
+  diagUsage: () => callRpc<DiagUsageResult>('diag.usage', undefined, 40000),
+  diagNetwork: () => callRpc<DiagNetworkResult>('diag.network', undefined, 45000),
   displayGet: () =>
     callRpc<DisplayMetrics>('display.get', undefined, 15000),
   displayApplyTemp: (params: { width?: number; height?: number; density?: number; revertSec?: number }) =>

@@ -11,8 +11,12 @@ import android.os.Process
 import android.os.storage.StorageManager
 import android.provider.Settings
 import id.kodok.bridge.adb.KodokAdbManager
+import id.kodok.bridge.diag.BatteryStats
 import id.kodok.bridge.diag.DiskCacheReport
 import id.kodok.bridge.diag.DumpsysParser
+import id.kodok.bridge.diag.MemoryStats
+import id.kodok.bridge.diag.NetBytes
+import id.kodok.bridge.diag.ThermalStats
 import id.kodok.bridge.safety.ProfileOp
 import id.kodok.bridge.safety.SafetyGuard
 import kotlinx.coroutines.CancellationException
@@ -69,12 +73,9 @@ class DeviceInventoryService(
         if (isRemote) return getRemoteProtectedPackages()
         val set = mutableSetOf<String>()
         set.add(context.packageName)
-        val pm = context.packageManager
 
         // Protect active default launcher so user cannot be locked out of home screen
-        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val homeResolve = pm.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
-        homeResolve?.activityInfo?.packageName?.let { set.add(it) }
+        launcherPackage()?.let { set.add(it) }
 
         // Protect active default dialer/IME if determinable
         val defaultIme = runCatching {
@@ -88,12 +89,7 @@ class DeviceInventoryService(
     /** Paket yang harus dilindungi di HP lain: launcher default, keyboard aktif, dan Kodok sendiri. */
     private suspend fun getRemoteProtectedPackages(): Set<String> {
         val set = mutableSetOf("id.kodok.bridge", "id.kodok.lite")
-        val homeRaw = adb.exec(
-            "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
-            timeoutMs = 10_000L,
-            detectMiuiBlock = false,
-        ).stdout
-        parseResolveActivityPackage(homeRaw)?.let { set.add(it) }
+        launcherPackage()?.let { set.add(it) }
         val imeRaw = adb.exec(
             "settings get secure default_input_method",
             timeoutMs = 10_000L,
@@ -101,6 +97,21 @@ class DeviceInventoryService(
         ).stdout
         parseImePackage(imeRaw)?.let { set.add(it) }
         return set
+    }
+
+    /** Launcher default HP sasaran (null kalau nggak ketahuan). */
+    private suspend fun launcherPackage(): String? {
+        if (isRemote) {
+            val raw = adb.exec(
+                "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
+                timeoutMs = 10_000L,
+                detectMiuiBlock = false,
+            ).stdout
+            return parseResolveActivityPackage(raw)
+        }
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        return context.packageManager
+            .resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
     }
 
     /** Label dari PackageManager HP ini bila paket yang sama terpasang di sini; selain itu nama paket. */
@@ -317,6 +328,9 @@ class DeviceInventoryService(
         val mem = DumpsysParser.parseProcMeminfo(memRaw)
         val bat = DumpsysParser.parseBatteryDumpsys(batRaw)
         val therm = DumpsysParser.parseThermalDumpsys(thermRaw)
+        val storage = runCatching {
+            DumpsysParser.parseDf(adb.exec("df -k /data", detectMiuiBlock = false).stdout)
+        }.getOrNull()
         val settings = collectSettingsSnapshot()
 
         var totalPkg = 0
@@ -333,22 +347,10 @@ class DeviceInventoryService(
 
         return JSONObject().apply {
             put("timestamp", System.currentTimeMillis())
-            put("memory", JSONObject().apply {
-                put("totalMb", mem.totalMb)
-                put("availableMb", mem.availableMb)
-                put("usedMb", mem.usedMb)
-            })
-            put("battery", JSONObject().apply {
-                put("level", bat.level)
-                put("status", bat.status)
-                put("tempC", bat.tempC)
-                put("voltageMv", bat.voltageMv)
-            })
-            put("thermal", JSONObject().apply {
-                put("status", therm.status)
-                if (therm.maxTempC == null) put("maxTempC", JSONObject.NULL)
-                else put("maxTempC", therm.maxTempC)
-            })
+            put("memory", memoryJson(mem))
+            put("battery", batteryJson(bat))
+            put("thermal", thermalJson(therm))
+            putOrNull("storage", storage?.let { JSONObject().put("totalBytes", it.totalBytes).put("freeBytes", it.freeBytes) })
             put("packages", JSONObject().apply {
                 put("total", totalPkg)
                 put("userTotal", userPkg)
@@ -356,6 +358,217 @@ class DeviceInventoryService(
             })
             put("settings", settings)
         }
+    }
+
+    private fun JSONObject.putOrNull(key: String, value: Any?): JSONObject = put(key, value ?: JSONObject.NULL)
+
+    private fun memoryJson(mem: MemoryStats) = JSONObject()
+        .put("totalMb", mem.totalMb)
+        .put("availableMb", mem.availableMb)
+        .put("usedMb", mem.usedMb)
+
+    private fun batteryJson(bat: BatteryStats) = JSONObject()
+        .put("level", bat.level)
+        .put("status", bat.status)
+        .put("tempC", bat.tempC)
+        .put("voltageMv", bat.voltageMv)
+
+    private fun thermalJson(therm: ThermalStats) = JSONObject()
+        .put("status", therm.status)
+        .putOrNull("maxTempC", therm.maxTempC)
+
+    /** Pantauan langsung, dipanggil tiap beberapa detik: cukup satu exec. */
+    suspend fun collectLive(): JSONObject {
+        val raw = adb.exec(
+            "head -1 /proc/stat; echo __MEM__; cat /proc/meminfo; echo __BAT__; dumpsys battery; " +
+                "echo __THERM__; dumpsys thermalservice",
+            timeoutMs = 10_000L,
+            detectMiuiBlock = false,
+            logCommand = false,
+        ).stdout
+        val cpu = DumpsysParser.parseCpuStat(raw.substringBefore("__MEM__"))
+        val mem = DumpsysParser.parseProcMeminfo(raw.substringAfter("__MEM__", "").substringBefore("__BAT__"))
+        val bat = DumpsysParser.parseBatteryDumpsys(raw.substringAfter("__BAT__", "").substringBefore("__THERM__"))
+        val therm = DumpsysParser.parseThermalDumpsys(raw.substringAfter("__THERM__", ""))
+        return JSONObject()
+            .put("timestamp", System.currentTimeMillis())
+            .putOrNull("cpuTotal", cpu?.total)
+            .putOrNull("cpuIdle", cpu?.idle)
+            .put("memory", memoryJson(mem))
+            .put("battery", batteryJson(bat))
+            .put("thermal", thermalJson(therm))
+    }
+
+    /** Penerjemah uid -> (paket, label). Peta uid HP lain cukup diambil sekali per panggilan. */
+    private suspend fun uidResolver(): (Int) -> Pair<String?, String> {
+        val pm = context.packageManager
+        // HP lain: peta uid -> paket diambil dari HP itu (bukan PackageManager HP ini).
+        val remoteUids: Map<Int, String> = if (isRemote) {
+            parsePackageUids(adb.exec("pm list packages -U", timeoutMs = 15_000L, detectMiuiBlock = false).stdout)
+        } else {
+            emptyMap()
+        }
+        return { uid ->
+            // UID user lain (aplikasi kembaran): tanpa paket, karena aksi Kakas cuma buat user 0.
+            val kembaran = uid >= 100_000
+            val dasar = if (kembaran) uid % 100_000 else uid
+            var pkg: String? = null
+            val label = when {
+                dasar == 0 -> "Inti sistem (kernel)"
+                dasar == 1000 -> "Sistem Android"
+                dasar == 1001 -> "Telepon & sinyal"
+                dasar == 2000 -> "ADB (termasuk Kakas)"
+                dasar == -4 -> "Aplikasi yang sudah dihapus"
+                dasar == -5 -> "Hotspot & tethering"
+                dasar < 10_000 -> "Sistem ($dasar)"
+                else -> {
+                    pkg = if (isRemote) {
+                        remoteUids[dasar]
+                    } else {
+                        runCatching { pm.getPackagesForUid(dasar)?.firstOrNull() }.getOrNull()
+                    }
+                    pkg?.let { borrowedLabel(it) } ?: "UID $uid"
+                }
+            }
+            if (kembaran) null to "$label (kembaran)" else pkg to label
+        }
+    }
+
+    suspend fun collectBattery(): JSONObject {
+        // JANGAN pakai `batterystats --checkin`: itu menghapus berkas checkin.
+        val raw = adb.exec(
+            "dumpsys batterystats | sed -n -e '/Estimated battery capacity:/p' -e '/learned battery capacity:/p' " +
+                "-e '/^  Time on battery:/p' -e '/^  Screen on:/p' -e '/^  Discharge:/p' " +
+                "-e '/All partial wake locks:/,/^$/p' -e '/Estimated power use/,/^$/p' | grep -vE '^      '; " +
+                "echo __BAT__; dumpsys battery; echo __CYCLE__; " +
+                "dumpsys activity broadcasts 2>/dev/null | grep -m1 -o 'CYCLE_COUNT=[0-9]*'",
+            timeoutMs = 25_000L,
+            detectMiuiBlock = false,
+        ).stdout
+        val usage = DumpsysParser.parseBatteryUsage(raw)
+        val namaUid = uidResolver()
+        return JSONObject().apply {
+            put("health", JSONObject().apply {
+                putOrNull("designMah", usage.designMah)
+                putOrNull("fullMah", usage.fullMah)
+                putOrNull("healthPercent", usage.healthPercent)
+                putOrNull("healthSource", usage.healthSource)
+                putOrNull("cycleCount", usage.cycleCount)
+            })
+            putOrNull("onBatteryMs", usage.onBatteryMs)
+            putOrNull("screenOnMs", usage.screenOnMs)
+            putOrNull("dischargedMah", usage.dischargedMah)
+            putOrNull("drainMah", usage.drainMah)
+            put("entries", JSONArray().apply {
+                for (e in usage.entries) {
+                    val (pkg, label) = namaUid(e.numericUid)
+                    put(JSONObject().apply {
+                        put("uid", e.uid)
+                        putOrNull("packageName", pkg)
+                        put("label", label)
+                        putOrNull("mah", e.mah)
+                        putOrNull("backgroundMah", e.backgroundMah)
+                        put("wakelockMs", e.wakelockMs)
+                        putOrNull("wakelockTag", e.wakelockTag)
+                        put("wakelockCount", e.wakelockCount)
+                    })
+                }
+            })
+        }
+    }
+
+    /** RAM per aplikasi dari `ps` (`dumpsys meminfo` kelewat lambat). */
+    suspend fun collectMemory(): JSONObject {
+        val rss = DumpsysParser.parsePsRss(adb.exec("ps -A -o RSS,NAME", detectMiuiBlock = false).stdout)
+        // Nama proses seperti `android.hardware...` mirip paket: buang yang bukan paket terpasang.
+        val installed: Set<String> = if (isRemote) {
+            adb.exec("pm list packages", timeoutMs = 15_000L, detectMiuiBlock = false).stdout
+                .lineSequence().map { it.trim().removePrefix("package:") }.toSet()
+        } else {
+            context.packageManager.getInstalledApplications(0).mapTo(HashSet()) { it.packageName }
+        }
+        val top = rss.entries
+            .filter { it.key == "system_server" || it.key in installed }
+            .sortedByDescending { it.value }
+            .take(20)
+        return JSONObject().put("entries", JSONArray().apply {
+            for ((name, kb) in top) {
+                val system = name == "system_server"
+                put(JSONObject().apply {
+                    putOrNull("packageName", name.takeUnless { system })
+                    put("label", if (system) "Sistem Android" else borrowedLabel(name))
+                    put("mb", kb / 1024)
+                })
+            }
+        })
+    }
+
+    /** Lama dipakai per aplikasi (hari ini & minggu ini). */
+    suspend fun collectUsage(): JSONObject {
+        val raw = adb.exec(
+            "date '+%s %H %M %S'; dumpsys usagestats -c | sed -n '/^user=0/,/^user=[1-9]/p' | " +
+                "sed -n -e '/Last 24 hour events/,/In-memory daily stats/p' " +
+                "-e '/In-memory weekly stats/,/In-memory monthly stats/p' | " +
+                "grep -E 'beginTime=|weekly stats|type=(ACTIVITY_RESUMED|ACTIVITY_PAUSED|ACTIVITY_STOPPED|" +
+                "SCREEN_NON_INTERACTIVE|DEVICE_SHUTDOWN)|totalTimeUsed=[1-9]' | " +
+                "sed -E 's/ (class|taskRootPackage|taskRootClass|flags|lastTimeUsed|totalTimeVisible|" +
+                "lastTimeVisible|lastTimeComponentUsed|totalTimeFS|lastTimeFS)=[^ ]*//g; s/^ +//'",
+            timeoutMs = 25_000L,
+            maxBytes = 1024 * 1024,
+            detectMiuiBlock = false,
+        ).stdout
+        val data = DumpsysParser.parseUsageStats(raw)
+        val launcher = launcherPackage()
+
+        fun list(times: Map<String, Long>) = JSONArray().apply {
+            times.entries
+                .filter { it.value >= 60_000L && it.key != launcher }
+                .sortedByDescending { it.value }
+                .take(20)
+                .forEach { (pkg, ms) ->
+                    put(JSONObject().put("packageName", pkg).put("label", borrowedLabel(pkg)).put("ms", ms))
+                }
+        }
+        return JSONObject()
+            .put("today", list(data.today))
+            .put("week", list(data.week))
+            .putOrNull("weekStart", data.weekStart)
+    }
+
+    /** Internet per aplikasi (hari ini & 7 hari). */
+    suspend fun collectNetwork(): JSONObject {
+        val raw = adb.exec(
+            "date '+%s %H %M %S'; dumpsys netstats detail | sed -n '/^UID stats/,/^UID tag/p' | " +
+                "grep -E 'ident=|st=' | sed -E 's/${DumpsysParser.NETSTATS_IDENT_PATTERN}/I \\1 \\2/; " +
+                "s/^ +//; s/ rp=[0-9]+//; s/ tp=[0-9]+ op=[0-9]+//'",
+            timeoutMs = 25_000L,
+            maxBytes = 2 * 1024 * 1024,
+            detectMiuiBlock = false,
+        ).stdout
+        val usage = DumpsysParser.parseNetstats(raw)
+        val namaUid = uidResolver()
+
+        fun period(data: Map<Int, NetBytes>) = JSONObject().apply {
+            put("wifiBytes", data.values.sumOf { it.wifi })
+            put("mobileBytes", data.values.sumOf { it.mobile })
+            put("entries", JSONArray().apply {
+                data.entries
+                    .filter { it.value.total >= 100 * 1024 }
+                    .sortedByDescending { it.value.total }
+                    .take(20)
+                    .forEach { (uid, bytes) ->
+                        val (pkg, label) = namaUid(uid)
+                        put(JSONObject().apply {
+                            put("uid", uid)
+                            putOrNull("packageName", pkg)
+                            put("label", label)
+                            put("wifiBytes", bytes.wifi)
+                            put("mobileBytes", bytes.mobile)
+                        })
+                    }
+            })
+        }
+        return JSONObject().put("today", period(usage.today)).put("week", period(usage.week))
     }
 
     suspend fun collectGfxInfo(packageName: String): JSONObject {
@@ -388,60 +601,6 @@ class DeviceInventoryService(
             if (parsed.overrideHeight == null) put("overrideHeight", JSONObject.NULL) else put("overrideHeight", parsed.overrideHeight)
             put("physicalDensity", parsed.physicalDensity)
             if (parsed.overrideDensity == null) put("overrideDensity", JSONObject.NULL) else put("overrideDensity", parsed.overrideDensity)
-        }
-    }
-
-    suspend fun collectWakelocks(): JSONObject {
-        val raw = adb.exec(
-            "dumpsys batterystats | sed -n '/All partial wake locks:/,/^$/p' | head -n 60",
-            timeoutMs = 20_000L,
-            detectMiuiBlock = false,
-        ).stdout
-        val pm = context.packageManager
-        // HP lain: peta uid -> paket diambil dari HP itu (bukan PackageManager HP ini).
-        val remoteUids: Map<Int, String> = if (isRemote) {
-            parsePackageUids(adb.exec("pm list packages -U", timeoutMs = 15_000L, detectMiuiBlock = false).stdout)
-        } else {
-            emptyMap()
-        }
-        val entries = DumpsysParser.parseWakelocks(raw) { uid ->
-            when {
-                uid == 1000 -> null to "Android System (1000)"
-                uid == 1001 -> null to "Radio / Telephony (1001)"
-                uid < 10_000 -> null to "System UID $uid"
-                isRemote -> {
-                    val pkg = remoteUids[uid]
-                    pkg to (if (pkg != null) borrowedLabel(pkg) else "UID $uid")
-                }
-                else -> {
-                    val pkgs = runCatching { pm.getPackagesForUid(uid) }.getOrNull()
-                    val pkg = pkgs?.firstOrNull()
-                    val label = if (pkg != null) {
-                        runCatching {
-                            val app = pm.getApplicationInfo(pkg, 0)
-                            pm.getApplicationLabel(app).toString()
-                        }.getOrDefault(pkg)
-                    } else {
-                        "UID $uid"
-                    }
-                    pkg to label
-                }
-            }
-        }
-        return JSONObject().apply {
-            put("entries", JSONArray().apply {
-                for (e in entries) {
-                    put(JSONObject().apply {
-                        put("uid", e.uid)
-                        if (e.packageName == null) put("packageName", JSONObject.NULL) else put("packageName", e.packageName)
-                        put("label", e.label)
-                        put("tag", e.tag)
-                        put("durationText", e.durationText)
-                        put("durationMs", e.durationMs)
-                        put("count", e.count)
-                    })
-                }
-            })
         }
     }
 

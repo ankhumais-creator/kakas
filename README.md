@@ -15,6 +15,7 @@ Dulu bernama Kodok Pro. Karena itu nama paketnya tetap `id.kodok.bridge` dan ban
 - Jalankan pengaturan menurut jam, baterai, atau saat mengisi daya
 - Atur HP lain di Wi-Fi yang sama tanpa memasang apa pun di HP itu
 - Pasang APKS, XAPK, dan APKM
+- Stats: pantauan CPU, RAM, dan suhu, kesehatan baterai, aplikasi boros, lama dipakai, dan internet per aplikasi
 - Terminal ADB dengan daftar perintah siap pakai dan skrip simpanan
 - Pinjamkan akses ADB ke aplikasi lain yang memakai API Shizuku, dengan izin per aplikasi (bawaan mati, tidak semua aplikasi cocok)
 

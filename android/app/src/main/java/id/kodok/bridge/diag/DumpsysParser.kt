@@ -1,5 +1,53 @@
 package id.kodok.bridge.diag
 
+import id.kodok.bridge.safety.SafetyGuard
+import kotlin.math.roundToInt
+
+data class CpuStat(val total: Long, val idle: Long)
+
+data class StorageStats(val totalBytes: Long, val freeBytes: Long)
+
+data class BatteryEntry(
+    val uid: String,
+    val numericUid: Int,
+    val mah: Double?,
+    val backgroundMah: Double?,
+    val wakelockMs: Long,
+    val wakelockTag: String?,
+    val wakelockCount: Int,
+)
+
+data class BatteryUsage(
+    val designMah: Int?,
+    val fullMah: Int?,
+    val healthPercent: Int?,
+    val healthSource: String?,
+    val cycleCount: Int?,
+    val onBatteryMs: Long?,
+    val screenOnMs: Long?,
+    val dischargedMah: Double?,
+    val drainMah: Double?,
+    val entries: List<BatteryEntry>,
+)
+
+/** Lama dipakai per paket (ms). */
+data class UsageData(
+    val today: Map<String, Long>,
+    val week: Map<String, Long>,
+    val weekStart: Long?,
+)
+
+data class NetBytes(val wifi: Long, val mobile: Long) {
+    val total: Long get() = wifi + mobile
+    operator fun plus(other: NetBytes) = NetBytes(wifi + other.wifi, mobile + other.mobile)
+}
+
+/** Internet per uid. */
+data class NetUsage(
+    val today: Map<Int, NetBytes>,
+    val week: Map<Int, NetBytes>,
+)
+
 data class MemoryStats(
     val totalMb: Int,
     val availableMb: Int,
@@ -73,6 +121,14 @@ data class PackageDump(
 
 object DumpsysParser {
 
+    /**
+     * Pola sed buat baris `ident=` di `dumpsys netstats detail` (grup: tipe, uid). `ratType=` nggak ikut
+     * ketangkap karena T-nya besar.
+     */
+    const val NETSTATS_IDENT_PATTERN = """^.*type=([A-Z0-9]+).* uid=(-?[0-9]+) .*$"""
+
+    private const val DECIMAL = """([0-9]+(?:[.,][0-9]+)?)"""
+
     fun parseProcMeminfo(raw: String): MemoryStats {
         var totalKb = 0L
         var availableKb = 0L
@@ -143,7 +199,8 @@ object DumpsysParser {
         var status = "NONE"
         var maxTemp: Double? = null
 
-        val tempPattern = Regex("""mValue=([0-9]+(?:\.[0-9]+)?)""")
+        // Cuma Temperature{...}: CoolingDevice{ dan TemperatureThreshold{ juga punya mValue.
+        val tempPattern = Regex("""\bTemperature\{mValue=([0-9]+(?:\.[0-9]+)?)""")
         val statusPattern = Regex("""Thermal Status:\s*(\d+)""")
 
         statusPattern.find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { code ->
@@ -159,7 +216,9 @@ object DumpsysParser {
             }
         }
 
-        for (match in tempPattern.findAll(raw)) {
+        val marker = "Current temperatures from HAL:"
+        val current = if (marker in raw) raw.substringAfter(marker) else raw
+        for (match in tempPattern.findAll(current)) {
             val value = match.groupValues[1].toDoubleOrNull() ?: continue
             if (value in -10.0..120.0) {
                 if (maxTemp == null || value > maxTemp) {
@@ -277,11 +336,14 @@ object DumpsysParser {
         return out.sortedByDescending { it.durationMs }.take(25)
     }
 
+    /** `1000`, `u0a123` (10123), `u999a254`, `u999s1001`; selain itu null. */
     fun parseAndroidUid(token: String): Int? {
         token.toIntOrNull()?.let { return it }
-        val appMatch = Regex("""^u0a(\d+)$""").find(token) ?: return null
-        val appId = appMatch.groupValues[1].toIntOrNull() ?: return null
-        return 10_000 + appId
+        val match = Regex("""^u(\d+)([as])(\d+)$""").find(token) ?: return null
+        val (user, kind, id) = match.destructured
+        val userId = user.toIntOrNull() ?: return null
+        val appId = id.toIntOrNull() ?: return null
+        return userId * 100_000 + (if (kind == "a") 10_000 else 0) + appId
     }
 
     fun parseDurationMs(text: String): Long {
@@ -292,6 +354,241 @@ object DumpsysParser {
         Regex("""(\d+)\s*s\b""").find(text)?.groupValues?.get(1)?.toLongOrNull()?.let { total += it * 1_000L }
         Regex("""(\d+)\s*ms""").find(text)?.groupValues?.get(1)?.toLongOrNull()?.let { total += it }
         return total
+    }
+
+    /** Baris `cpu ...` dari /proc/stat: user nice system idle iowait irq softirq steal. */
+    fun parseCpuStat(raw: String): CpuStat? {
+        val parts = raw.trim().split(Regex("\\s+"))
+        if (parts.firstOrNull() != "cpu") return null
+        val nums = parts.drop(1).take(8).map { it.toLongOrNull() ?: return null }
+        if (nums.size < 5) return null
+        return CpuStat(total = nums.sum(), idle = nums[3] + nums[4])
+    }
+
+    /** Baris terakhir `df -k <path>`: filesystem, total, terpakai, sisa (KB). */
+    fun parseDf(raw: String): StorageStats? {
+        val last = raw.lineSequence().map { it.trim() }.lastOrNull { it.isNotEmpty() } ?: return null
+        val parts = last.split(Regex("\\s+"))
+        val total = parts.getOrNull(1)?.toLongOrNull() ?: return null
+        val free = parts.getOrNull(3)?.toLongOrNull() ?: return null
+        if (total <= 0) return null
+        return StorageStats(totalBytes = total * 1024, freeBytes = free * 1024)
+    }
+
+    private fun decimal(text: String): Double = text.replace(',', '.').toDouble()
+
+    private fun numberAfter(raw: String, label: String): Double? =
+        Regex("$label\\s*$DECIMAL").find(raw)?.groupValues?.get(1)?.let { decimal(it) }
+
+    /**
+     * Gabungan `dumpsys batterystats` (tersaring), `__BAT__` + `dumpsys battery`,
+     * dan `__CYCLE__` + `CYCLE_COUNT=n`.
+     */
+    fun parseBatteryUsage(raw: String): BatteryUsage {
+        val stats = raw.substringBefore("__BAT__")
+        val rest = raw.substringAfter("__BAT__", "")
+        val battery = rest.substringBefore("__CYCLE__")
+        val cycle = Regex("""CYCLE_COUNT=(\d+)""").find(rest.substringAfter("__CYCLE__", ""))
+            ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
+
+        fun duration(label: String): Long? =
+            Regex("""(?m)^\s*$label:\s*([^(\r\n]+)""").find(stats)?.groupValues?.get(1)?.let { parseDurationMs(it) }
+
+        // Kesehatan: kapasitas hasil belajar sistem; kalau nggak ada, ditaksir dari charge counter.
+        val design = numberAfter(stats, "Estimated battery capacity:")?.toInt()?.takeIf { it > 0 }
+        val learned = numberAfter(stats, "Last learned battery capacity:")?.toInt()?.takeIf { it > 0 }
+        val level = parseBatteryDumpsys(battery).level
+        val counterUah = numberAfter(battery, "Charge counter:")?.takeIf { it > 0 }
+        val fromCounter = if (level >= 50 && counterUah != null) {
+            (counterUah / 1000.0 / (level / 100.0)).roundToInt()
+        } else {
+            null
+        }
+        var full = learned ?: fromCounter
+        var percent = if (design != null) full?.let { (it * 100.0 / design).roundToInt() } else null
+        if (percent != null && percent !in 30..110) {
+            percent = null
+            full = null
+        }
+        val source = when {
+            full == null -> null
+            learned != null -> "learned"
+            else -> "counter"
+        }
+
+        val power = stats.substringAfter("Estimated power use", "")
+        val uidLine = Regex("""^(?:UID|Uid)\s+(\S+):\s+$DECIMAL(.*)$""")
+        val backgroundToken = Regex("""\b(?:bg|fgs|cached):\s*$DECIMAL""")
+        val merged = LinkedHashMap<Int, BatteryEntry>()
+        for (line in power.lineSequence()) {
+            val m = uidLine.find(line.trim()) ?: continue
+            val uid = parseAndroidUid(m.groupValues[1]) ?: continue
+            val parts = backgroundToken.findAll(m.groupValues[3]).map { decimal(it.groupValues[1]) }.toList()
+            // UID sistem nggak punya pembagian depan/belakang yang berarti.
+            val background = if (parts.isEmpty() || uid % 100_000 < 10_000) null else parts.sum()
+            merged[uid] = BatteryEntry(m.groupValues[1], uid, decimal(m.groupValues[2]), background, 0L, null, 0)
+        }
+        for ((uid, locks) in parseWakelocks(stats) { null to "" }.groupBy { parseAndroidUid(it.uid) }) {
+            if (uid == null) continue
+            val base = merged[uid] ?: BatteryEntry(locks.first().uid, uid, null, null, 0L, null, 0)
+            merged[uid] = base.copy(
+                wakelockMs = locks.sumOf { it.durationMs },
+                wakelockTag = locks.maxByOrNull { it.durationMs }?.tag,
+                wakelockCount = locks.sumOf { it.count },
+            )
+        }
+
+        return BatteryUsage(
+            designMah = design,
+            fullMah = full,
+            healthPercent = percent?.coerceAtMost(100),
+            healthSource = source,
+            cycleCount = cycle,
+            onBatteryMs = duration("Time on battery"),
+            screenOnMs = duration("Screen on"),
+            dischargedMah = numberAfter(stats, "(?m)^\\s*Discharge:"),
+            drainMah = numberAfter(power, "Computed drain:"),
+            entries = merged.values
+                .filter { (it.mah ?: 0.0) >= 0.5 || it.wakelockMs >= 60_000L }
+                .sortedWith(compareByDescending<BatteryEntry> { it.mah ?: -1.0 }.thenByDescending { it.wakelockMs })
+                .take(25),
+        )
+    }
+
+    /** Baris pertama `date '+%s %H %M %S'` -> (sekarang, tengah malam) dalam detik. */
+    private fun parseClock(raw: String): Pair<Long, Long>? {
+        val head = raw.trimStart().substringBefore('\n').trim().split(Regex("\\s+")).map { it.toLongOrNull() }
+        if (head.size != 4) return null
+        val (now, hour, minute, second) = head.map { it ?: return null }
+        return now to now - (hour * 3600 + minute * 60 + second)
+    }
+
+    /**
+     * `date` + `dumpsys usagestats -c` tersaring. Hari ini dihitung dari event (aktif selama ada
+     * instance yang RESUMED), minggu ini dari totalTimeUsed bagian weekly.
+     */
+    fun parseUsageStats(raw: String): UsageData {
+        val clock = parseClock(raw) ?: return UsageData(emptyMap(), emptyMap(), null)
+        val now = clock.first * 1000
+        val midnight = clock.second * 1000
+
+        val today = LinkedHashMap<String, Long>()
+        val week = LinkedHashMap<String, Long>()
+        var weekStart: Long? = null
+        var weekly = false
+        val active = HashMap<String, MutableSet<String>>()
+        val startedAt = HashMap<String, Long>()
+
+        fun close(pkg: String, end: Long) {
+            val from = maxOf(startedAt[pkg] ?: return, midnight)
+            val to = minOf(end, now)
+            if (to > from) today.merge(pkg, to - from, Long::plus)
+        }
+
+        fun closeAll(end: Long) {
+            for ((pkg, instances) in active) {
+                if (instances.isNotEmpty()) close(pkg, end)
+                instances.clear()
+            }
+        }
+
+        val timeRegex = Regex("""\btime=(\d+)""")
+        val typeRegex = Regex("""\btype=(\S+)""")
+        val packageRegex = Regex("""\bpackage=(\S+)""")
+        val instanceRegex = Regex("""\binstanceId=(\d+)""")
+        val totalRegex = Regex("""\btotalTimeUsed=(\d+)(?:\s|$)""")
+        val beginRegex = Regex("""^beginTime=(\d+)""")
+
+        fun Regex.value(line: String): String? = find(line)?.groupValues?.get(1)
+
+        for (line in raw.lineSequence()) {
+            val t = line.trim()
+            if ("weekly stats" in t) {
+                weekly = true
+                continue
+            }
+            if (weekly) {
+                if (weekStart == null) weekStart = beginRegex.value(t)?.toLongOrNull()
+                val pkg = packageRegex.value(t) ?: continue
+                val ms = totalRegex.value(t)?.toLongOrNull() ?: continue
+                week.merge(pkg, ms, Long::plus)
+                continue
+            }
+            val time = timeRegex.value(t)?.toLongOrNull() ?: continue
+            val type = typeRegex.value(t) ?: continue
+            if (type == "SCREEN_NON_INTERACTIVE" || type == "DEVICE_SHUTDOWN") {
+                closeAll(time)
+                continue
+            }
+            val pkg = packageRegex.value(t) ?: continue
+            val instance = instanceRegex.value(t).orEmpty()
+            when (type) {
+                "ACTIVITY_RESUMED" -> {
+                    val instances = active.getOrPut(pkg) { mutableSetOf() }
+                    if (instances.isEmpty()) startedAt[pkg] = time
+                    instances.add(instance)
+                }
+                "ACTIVITY_PAUSED", "ACTIVITY_STOPPED" -> {
+                    val instances = active[pkg] ?: continue
+                    if (instances.remove(instance) && instances.isEmpty()) close(pkg, time)
+                }
+            }
+        }
+        closeAll(now)
+
+        return UsageData(today = today, week = week, weekStart = weekStart)
+    }
+
+    /** `date` + `dumpsys netstats detail` tersaring: baris `I <tipe> <uid>` lalu `st=.. rb=.. tb=..`. */
+    fun parseNetstats(raw: String): NetUsage {
+        val midnight = parseClock(raw)?.second ?: return NetUsage(emptyMap(), emptyMap())
+        val weekStart = midnight - 6 * 86_400L
+
+        val today = LinkedHashMap<Int, NetBytes>()
+        val week = LinkedHashMap<Int, NetBytes>()
+        var uid: Int? = null
+        var wifi = false
+        val bucket = Regex("""^st=(\d+).*?\brb=(\d+).*?\btb=(\d+)""")
+
+        for (line in raw.lineSequence()) {
+            val t = line.trim()
+            when {
+                t.startsWith("I ") -> {
+                    val parts = t.split(' ')
+                    val type = parts.getOrNull(1)
+                    wifi = type == "1" || type == "WIFI"
+                    val known = wifi || type == "0" || type == "MOBILE"
+                    uid = if (known) parts.getOrNull(2)?.toIntOrNull() else null
+                }
+                // Baris ident yang nggak kena sed: jangan numpang ke uid sebelumnya.
+                t.startsWith("ident=") -> uid = null
+                else -> {
+                    val id = uid ?: continue
+                    val m = bucket.find(t) ?: continue
+                    val (st, rb, tb) = m.destructured
+                    val start = st.toLong()
+                    if (start < weekStart) continue
+                    val total = rb.toLong() + tb.toLong()
+                    val bytes = if (wifi) NetBytes(total, 0) else NetBytes(0, total)
+                    week.merge(id, bytes, NetBytes::plus)
+                    if (start >= midnight) today.merge(id, bytes, NetBytes::plus)
+                }
+            }
+        }
+        return NetUsage(today = today, week = week)
+    }
+
+    /** `ps -A -o RSS,NAME`: KB dijumlah per nama sebelum ':'; cuma nama paket dan system_server. */
+    fun parsePsRss(raw: String): Map<String, Long> {
+        val out = LinkedHashMap<String, Long>()
+        for (line in raw.lineSequence()) {
+            val parts = line.trim().split(Regex("\\s+"), limit = 2)
+            val kb = parts[0].toLongOrNull() ?: continue
+            val name = parts.getOrNull(1)?.substringBefore(':') ?: continue
+            if (name != "system_server" && !SafetyGuard.isValidPackageName(name)) continue
+            out.merge(name, kb, Long::plus)
+        }
+        return out
     }
 
     fun parseDiskstatsCaches(raw: String): DiskCacheReport {

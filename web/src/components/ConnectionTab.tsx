@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { BridgeStatusResult, RemoteTargetInfo } from '@shared/rpc';
 import { KodokApi, getKodokTransport } from '../bridge/transport';
-import { compareVersions, fetchLatest, formatAppVersion, type LatestRelease } from '../logic/updateCheck';
+import { compareVersions, fetchLatest, formatAppVersion, YANG_BARU_URL, type LatestRelease } from '../logic/updateCheck';
 import { RemoteConnectionView, RemoteModeCard } from './RemoteModeCard';
 import { DmBadge, DmButton, DmCard, DmSectionHeader, cn } from './ui/Primitives';
 import { PisauKakas } from './ui/PisauKakas';
@@ -261,6 +261,14 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                   <div className="mt-0.5 font-mono text-xs font-bold text-ink">
                     Kakas {formatAppVersion(status.appVersion, status.appVersionCode)}
                   </div>
+                  <a
+                    href={YANG_BARU_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-block text-[11px] font-bold text-brand-ink underline"
+                  >
+                    Yang baru di tiap versi
+                  </a>
                 </div>
                 {latestPro?.version && status.appVersion && (
                   <DmBadge

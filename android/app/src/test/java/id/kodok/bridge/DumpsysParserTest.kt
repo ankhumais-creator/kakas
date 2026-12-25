@@ -162,6 +162,207 @@ class DumpsysParserTest {
     }
 
     @Test
+    fun thermalIgnoresCoolingDevicesAndThresholds() {
+        val stats = DumpsysParser.parseThermalDumpsys(
+            """
+            Thermal Status: 0
+            Cached temperatures:
+              Temperature{mValue=55.0, mType=0, mName=old, mStatus=0}
+            Current temperatures from HAL:
+              Temperature{mValue=41.198, mType=0, mName=CPU, mStatus=0}
+            Current cooling devices from HAL:
+              CoolingDevice{mValue=47, mType=2, mName=thermal-cpufreq-0}
+            Temperature static thresholds from HAL:
+              TemperatureThreshold{mValue=95.0, mType=0, mName=CPU}
+            """.trimIndent(),
+        )
+        assertEquals(41.198, stats.maxTempC!!, 0.001)
+    }
+
+    @Test
+    fun parsesAndroidUidForAnyUser() {
+        assertEquals(1000, DumpsysParser.parseAndroidUid("1000"))
+        assertEquals(10123, DumpsysParser.parseAndroidUid("u0a123"))
+        assertEquals(99_910_254, DumpsysParser.parseAndroidUid("u999a254"))
+        assertEquals(99_901_001, DumpsysParser.parseAndroidUid("u999s1001"))
+        assertNull(DumpsysParser.parseAndroidUid("u0i5"))
+    }
+
+    @Test
+    fun parsesCpuStatAndDf() {
+        val cpu = DumpsysParser.parseCpuStat("cpu  100 2 30 800 50 4 5 1 0 0\n")!!
+        assertEquals(992L, cpu.total)
+        assertEquals(850L, cpu.idle)
+        assertNull(DumpsysParser.parseCpuStat("head: /proc/stat: Permission denied"))
+
+        val storage = DumpsysParser.parseDf(
+            "Filesystem      1K-blocks      Used Available Use% Mounted on\n" +
+                "/dev/block/dm-60 488044512 100462760 387044884  21% /data/user/0\n",
+        )!!
+        assertEquals(488_044_512L * 1024, storage.totalBytes)
+        assertEquals(387_044_884L * 1024, storage.freeBytes)
+        assertNull(DumpsysParser.parseDf("df: /data: Permission denied"))
+    }
+
+    @Test
+    fun parsesBatteryUsageHealthAndEntries() {
+        val sample = """
+          Estimated battery capacity: 5000 mAh
+          Last learned battery capacity: 3664 mAh
+          Min learned battery capacity: 3664 mAh
+          Max learned battery capacity: 3664 mAh
+          Time on battery: 1h 51m 28s 74ms (100,0%) realtime, 1h 31m 0s 282ms (81,6%) uptime
+          Discharge: 407 mAh
+          Screen on: 1h 4m 35s 143ms (57,9%) 5x, Interactive: 1h 4m 32s 549ms (57,9%)
+          All partial wake locks:
+          Wake lock 1001 FiveG: 18s 590ms (6 times) max=4015 actual=24074 realtime
+          Wake lock 1000 DozeHost: 13s 710ms (39 times) max=1833 actual=14970 realtime
+
+          Estimated power use (mAh):
+            Capacity: 5000, Computed drain: 397, actual drain: 397
+          UID u0a620: 134 fg: 13.2 (38m 57s 18ms) bg: 2.69 (28m 3s 978ms) fgs: 0.635 (1m 50s 669ms) cached: 2.64 (40m 0s 956ms)
+          UID 1000: 82.8 bg: 82.8
+          UID u0a147: 3.71 bg: 3.71
+          UID u999a254: 0.0241 bg: 0.00517 (31ms) cached: 0.0189 (50m 17s 932ms)
+          UID u999s1001: 0.0624 bg: 0.0624
+        __BAT__
+          level: 80
+          scale: 100
+          Charge counter: 3200000
+        __CYCLE__
+        CYCLE_COUNT=1295
+        """.trimIndent()
+        val usage = DumpsysParser.parseBatteryUsage(sample)
+        assertEquals(5000, usage.designMah)
+        assertEquals(3664, usage.fullMah)
+        assertEquals(73, usage.healthPercent)
+        assertEquals("learned", usage.healthSource)
+        assertEquals(1295, usage.cycleCount)
+        assertEquals(6_688_074L, usage.onBatteryMs)
+        assertEquals(3_875_143L, usage.screenOnMs)
+        assertEquals(407.0, usage.dischargedMah!!, 0.001)
+        assertEquals(397.0, usage.drainMah!!, 0.001)
+        assertEquals(listOf("u0a620", "1000", "u0a147"), usage.entries.map { it.uid })
+        assertEquals(5.965, usage.entries[0].backgroundMah!!, 0.001)
+        assertNull(usage.entries[1].backgroundMah)
+        assertEquals(13_710L, usage.entries[1].wakelockMs)
+        assertEquals("DozeHost", usage.entries[1].wakelockTag)
+        assertEquals(39, usage.entries[1].wakelockCount)
+
+        // Tanpa kapasitas hasil belajar: ditaksir dari charge counter. Uid gaya lama, koma desimal.
+        val old = DumpsysParser.parseBatteryUsage(
+            """
+            Estimated battery capacity: 5000 mAh
+            All partial wake locks:
+            Wake lock u0a200 AudioMix: 2m 0s 0ms (3 times) realtime
+            Wake lock u0a200 alarm: 10s 0ms (1 times) realtime
+
+            Estimated power use (mAh):
+              Uid u0a148: 12,3 ( cpu=1.2 wake=0.3 )
+            __BAT__
+            level: 80
+            Charge counter: 3200000
+            __CYCLE__
+            """.trimIndent(),
+        )
+        assertEquals(4000, old.fullMah)
+        assertEquals(80, old.healthPercent)
+        assertEquals("counter", old.healthSource)
+        assertNull(old.cycleCount)
+        assertEquals(12.3, old.entries[0].mah!!, 0.001)
+        assertNull(old.entries[0].backgroundMah)
+        assertNull(old.entries[1].mah)
+        assertEquals(130_000L, old.entries[1].wakelockMs)
+        assertEquals("AudioMix", old.entries[1].wakelockTag)
+        assertEquals(4, old.entries[1].wakelockCount)
+
+        val odd = DumpsysParser.parseBatteryUsage(
+            "Estimated battery capacity: 5000 mAh\nLast learned battery capacity: 900 mAh",
+        )
+        assertNull(odd.fullMah)
+        assertNull(odd.healthPercent)
+        assertNull(odd.healthSource)
+    }
+
+    @Test
+    fun parsesPsRssPerPackage() {
+        val rss = DumpsysParser.parsePsRss(
+            """
+              RSS NAME
+            641820 system_server
+            573388 com.tokopedia.tkpd
+            268896 com.mi.globalbrowser:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+              1000 com.mi.globalbrowser
+               500 kworker/0:1
+            """.trimIndent(),
+        )
+        assertEquals(
+            mapOf("system_server" to 641_820L, "com.tokopedia.tkpd" to 573_388L, "com.mi.globalbrowser" to 269_896L),
+            rss,
+        )
+    }
+
+    @Test
+    fun parsesUsageStatsSessions() {
+        // Sekarang = 1_000_000 dtk, jam 01:00:00 -> tengah malam = 996_400 dtk.
+        val data = DumpsysParser.parseUsageStats(
+            """
+            1000000 01 00 00
+            Last 24 hour events (beginTime=913600000 endTime=1000000000 )
+            time=996340000 type=ACTIVITY_RESUMED package=com.midnight instanceId=1
+            time=996520000 type=ACTIVITY_PAUSED package=com.midnight instanceId=1
+            time=996600000 type=ACTIVITY_PAUSED package=com.orphan instanceId=9
+            time=997000000 type=ACTIVITY_RESUMED package=com.twice instanceId=1
+            time=997100000 type=ACTIVITY_RESUMED package=com.twice instanceId=2
+            time=997200000 type=ACTIVITY_PAUSED package=com.twice instanceId=1
+            time=997300000 type=ACTIVITY_STOPPED package=com.twice instanceId=2
+            time=998000000 type=ACTIVITY_RESUMED package=com.screen instanceId=3
+            time=998060000 type=SCREEN_NON_INTERACTIVE package=android
+            time=998500000 type=ACTIVITY_PAUSED package=com.screen instanceId=3
+            time=999990000 type=ACTIVITY_RESUMED package=com.open instanceId=4
+            In-memory weekly stats
+            beginTime=990000000 endTime=999999000
+            package=com.whatsapp totalTimeUsed=5321000 appLaunchCount=12
+            """.trimIndent(),
+        )
+        assertEquals(
+            mapOf("com.midnight" to 120_000L, "com.twice" to 300_000L, "com.screen" to 60_000L, "com.open" to 10_000L),
+            data.today,
+        )
+        assertEquals(mapOf("com.whatsapp" to 5_321_000L), data.week)
+        assertEquals(990_000_000L, data.weekStart)
+    }
+
+    @Test
+    fun parsesNetstatsPerUid() {
+        // Baris ident asli lewat pola sed yang dipakai di HP; `ratType=` nggak boleh ketangkap.
+        val ident = "  ident=[{type=1, ratType=COMBINED, metered=false, subId=-1}] uid=10119 set=DEFAULT tag=0x0"
+        assertEquals(
+            "I 1 10119",
+            Regex(DumpsysParser.NETSTATS_IDENT_PATTERN).replace(ident) { "I ${it.groupValues[1]} ${it.groupValues[2]}" },
+        )
+
+        // Tengah malam = 1798131600.
+        val usage = DumpsysParser.parseNetstats(
+            """
+            1798194209 17 23 29
+            I 1 10119
+            st=1798156800 rb=324 tb=264
+            st=1798100000 rb=100 tb=0
+            st=1797000000 rb=999 tb=999
+            I 0 10119
+            st=1798156800 rb=10 tb=5
+            I 7 10120
+            st=1798156800 rb=1 tb=1
+            """.trimIndent(),
+        )
+        assertEquals(setOf(10119), usage.week.keys)
+        assertEquals(588L, usage.today.getValue(10119).wifi)
+        assertEquals(15L, usage.today.getValue(10119).mobile)
+        assertEquals(688L, usage.week.getValue(10119).wifi)
+    }
+
+    @Test
     fun parsesAppOpsModes() {
         assertEquals("allow", DumpsysParser.parseAppOpsMode("Uid mode: CAMERA: allow; time=+5m"))
         assertEquals("ignore", DumpsysParser.parseAppOpsMode("CAMERA: ignore"))

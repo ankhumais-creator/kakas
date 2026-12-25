@@ -109,6 +109,7 @@ describe('dumbphone planner', () => {
       memory: { totalMb: 6000, availableMb: 2100, usedMb: 3900 },
       battery: { level: 80, status: 'Discharging', tempC: 34.5, voltageMv: 3980 },
       thermal: { status: 'NONE', maxTempC: 36.2 },
+      storage: null,
       packages: { total: 210, userTotal: 65, disabledCount: 2 },
       settings: {
         daltonizerEnabled: '0',
@@ -127,6 +128,7 @@ describe('dumbphone planner', () => {
       timestamp: 2000,
       memory: { totalMb: 6000, availableMb: 2650, usedMb: 3350 },
       battery: { level: 79, status: 'Discharging', tempC: 33.1, voltageMv: 3970 },
+      storage: null,
       packages: { total: 210, userTotal: 65, disabledCount: 24 },
     };
 

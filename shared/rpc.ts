@@ -289,12 +289,88 @@ export interface DiagnosticsMetricsResult {
     status: string;
     maxTempC: number | null;
   };
+  storage: {
+    totalBytes: number;
+    freeBytes: number;
+  } | null;
   packages: {
     total: number;
     userTotal: number;
     disabledCount: number;
   };
   settings: DeviceSettingsSnapshot;
+}
+
+export interface DiagLiveResult {
+  timestamp: number;
+  /** Penghitung /proc/stat sejak HP nyala; persen CPU = selisih dua sampel. */
+  cpuTotal: number | null;
+  cpuIdle: number | null;
+  memory: DiagnosticsMetricsResult['memory'];
+  battery: DiagnosticsMetricsResult['battery'];
+  thermal: DiagnosticsMetricsResult['thermal'];
+}
+
+export interface DiagBatteryEntry {
+  uid: string;
+  packageName: string | null;
+  label: string;
+  mah: number | null;
+  /** bg + fgs + cached; null kalau HP nggak memisahkannya. */
+  backgroundMah: number | null;
+  wakelockMs: number;
+  wakelockTag: string | null;
+  wakelockCount: number;
+}
+
+export interface DiagBatteryResult {
+  health: {
+    designMah: number | null;
+    fullMah: number | null;
+    healthPercent: number | null;
+    healthSource: 'learned' | 'counter' | null;
+    cycleCount: number | null;
+  };
+  onBatteryMs: number | null;
+  screenOnMs: number | null;
+  dischargedMah: number | null;
+  drainMah: number | null;
+  entries: DiagBatteryEntry[];
+}
+
+export interface DiagMemoryResult {
+  entries: { packageName: string | null; label: string; mb: number }[];
+}
+
+export interface DiagUsageEntry {
+  packageName: string;
+  label: string;
+  ms: number;
+}
+
+export interface DiagUsageResult {
+  today: DiagUsageEntry[];
+  week: DiagUsageEntry[];
+  weekStart: number | null;
+}
+
+export interface DiagNetworkEntry {
+  uid: number;
+  packageName: string | null;
+  label: string;
+  wifiBytes: number;
+  mobileBytes: number;
+}
+
+export interface DiagNetworkPeriod {
+  wifiBytes: number;
+  mobileBytes: number;
+  entries: DiagNetworkEntry[];
+}
+
+export interface DiagNetworkResult {
+  today: DiagNetworkPeriod;
+  week: DiagNetworkPeriod;
 }
 
 export interface GfxInfoResult {
@@ -322,20 +398,6 @@ export interface WmApplyResult {
   applied: boolean;
   display: DisplayMetrics;
   revertInSec: number;
-}
-
-export interface WakelockEntry {
-  uid: string;
-  packageName: string | null;
-  label: string;
-  tag: string;
-  durationText: string;
-  durationMs: number;
-  count: number;
-}
-
-export interface WakelockAuditResult {
-  entries: WakelockEntry[];
 }
 
 export interface ApkExtractResult {

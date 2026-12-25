@@ -22,6 +22,9 @@ export const LATEST_PRO_URL = 'https://kodokapp.com/downloads/latest-pro.json';
 
 const SITE_ORIGIN = 'https://kodokapp.com';
 
+/** Riwayat versi Kakas di situs. */
+export const YANG_BARU_URL = `${SITE_ORIGIN}/kakas#perubahan`;
+
 export interface LatestRelease {
   version: string;
   arm64Url: string | null;

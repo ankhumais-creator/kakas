@@ -372,7 +372,15 @@ class KodokRpcRouter(
                 resolveTarget(params).inventory.collectGfxInfo(pkg)
             }
 
-            "diag.wakelocks" -> resolveTarget(params).inventory.collectWakelocks()
+            "diag.live" -> resolveTarget(params).inventory.collectLive()
+
+            "diag.battery" -> resolveTarget(params).inventory.collectBattery()
+
+            "diag.memory" -> resolveTarget(params).inventory.collectMemory()
+
+            "diag.usage" -> resolveTarget(params).inventory.collectUsage()
+
+            "diag.network" -> resolveTarget(params).inventory.collectNetwork()
 
             "display.get" -> resolveTarget(params).inventory.collectDisplayMetrics()
 

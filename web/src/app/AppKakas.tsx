@@ -58,7 +58,7 @@ import { PopupDonasi } from '../components/PopupDonasi';
 import { pantauPerintah } from '../logic/donasi';
 import { type BloatwareCatalogItem, buildDebloatOperations } from '../logic/optimizer';
 import { type DozeMode, DOZE_MODE_LABELS, dozeModeFromState, dozeModeOps } from '../logic/autopilot';
-import { compareVersions, fetchLatest, type LatestRelease } from '../logic/updateCheck';
+import { compareVersions, fetchLatest, YANG_BARU_URL, type LatestRelease } from '../logic/updateCheck';
 import { setTelemetryContext, setTelemetryEnabled, catatPakai, trackEvent } from '../logic/telemetry';
 import { shouldAutoOpenInstaller } from '../logic/installer';
 import { describeRemoteAction, mergeTargetEvent, targetDisplayName } from '../logic/target';
@@ -615,7 +615,10 @@ function AppMain({
         {updateInfo && (
           <DmCard tone="lime" className="mb-4 flex flex-wrap items-center justify-between gap-2 p-3">
             <span className="text-xs leading-relaxed text-brand-ink">
-              Ada Kakas v{updateInfo.latest} (terpasang v{updateInfo.installed})
+              Ada Kakas v{updateInfo.latest} (terpasang v{updateInfo.installed}).{' '}
+              <a href={YANG_BARU_URL} target="_blank" rel="noopener noreferrer" className="font-bold underline">
+                Lihat yang baru
+              </a>
             </span>
             <div className="flex items-center gap-1.5">
               {updateInfo.url && (
@@ -748,6 +751,7 @@ function AppMain({
                 packages={inventory?.packages ?? []}
                 loading={loadingDiag}
                 onRefresh={refreshDiagnostics}
+                onInspectApp={openAppDetail}
                 onActionSuccess={(m) => showToast('ok', m)}
                 onActionError={(m) => showToast('err', m)}
               />
