@@ -40,7 +40,7 @@ export function formatProfileApplyFeedback(
     return {
       kind: 'err',
       text: t(
-        'Sebagian aksi ditolak HyperOS. Cek dulu "USB debugging (Security settings)" sudah nyala.',
+        'Sebagian aksi ditolak HyperOS. Cek dulu "Debugging USB (setelan Keamanan)" sudah nyala atau belum.',
         'HyperOS blocked some actions. Check that "USB debugging (Security settings)" is on.',
       ),
       hasFallback: false,

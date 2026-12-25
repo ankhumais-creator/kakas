@@ -255,7 +255,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
         operations: [{ type: 'set_appops', packageName: pkg, op, mode: 'ignore' }],
       });
       if (res.miuiSecurityBlocked) {
-        onActionError(t('HyperOS memblokir perubahan izin. Aktifkan "USB debugging (Security settings)".', 'HyperOS blocked the permission change. Turn on "USB debugging (Security settings)".'));
+        onActionError(t('HyperOS memblokir perubahan izin. Aktifkan "Debugging USB (setelan Keamanan)".', 'HyperOS blocked the permission change. Turn on "USB debugging (Security settings)".'));
         return;
       }
       if (res.failedCount > 0) {
@@ -295,7 +295,7 @@ export const ToolsTab: React.FC<ToolsTabProps> = ({
       const direct = await KodokApi.forceStop(app.packageName);
       if (direct.miuiSecurityBlocked) {
         onActionError(
-          t(`HyperOS memblokir Force Stop ${app.label}. Aktifkan "USB debugging (Security settings)".`, `HyperOS blocked Force stop for ${app.label}. Turn on "USB debugging (Security settings)".`),
+          t(`HyperOS memblokir Force Stop ${app.label}. Aktifkan "Debugging USB (setelan Keamanan)".`, `HyperOS blocked Force stop for ${app.label}. Turn on "USB debugging (Security settings)".`),
         );
         return;
       }

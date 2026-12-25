@@ -184,7 +184,7 @@ object InstallerLogic {
         return when {
             c == "INSTALL_FAILED_USER_RESTRICTED" ->
                 t(
-                    "HyperOS memblokir pemasangan lewat ADB. Nyalakan 'Instal via USB' di Opsi Pengembang (perlu akun Mi), lalu coba lagi.",
+                    "HyperOS memblokir pemasangan lewat ADB. Nyalakan 'Instal via USB' di Opsi developer (perlu akun Mi), lalu coba lagi.",
                     "HyperOS blocked installing over ADB. Turn on 'Install via USB' in Developer options (needs a Mi account), then try again.",
                 )
             c == "INSTALL_FAILED_VERSION_DOWNGRADE" ->

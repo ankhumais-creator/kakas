@@ -185,7 +185,7 @@ class RemoteTargetController(
                     throw IllegalStateException(
                         t(
                             "Pairing berhasil, tapi gagal tersambung ke $h:$port (${e.message}). " +
-                                "Pakai \"Sambung langsung\" dengan port koneksi dari layar Wireless debugging.",
+                                "Pakai \"Sambung langsung\" dengan port koneksi dari layar Debugging nirkabel.",
                             "Paired, but couldn't connect to $h:$port (${e.message}). " +
                                 "Use \"Connect directly\" with the connection port from the Wireless debugging screen.",
                         ),

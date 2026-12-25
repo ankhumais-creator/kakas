@@ -217,12 +217,12 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
                 <DmBadge tone="amber">Xiaomi / HyperOS</DmBadge>
               </div>
               <p className="mt-1.5 text-muted-2">{t(<>
-                Biar perintah nggak ditolak MIUI/HyperOS, nyalakan opsi ini di{' '} <span className="font-semibold text-warn-ink">Opsi Pengembang</span>:
+                Biar perintah nggak ditolak MIUI/HyperOS, nyalakan opsi ini di{' '} <span className="font-semibold text-warn-ink">Opsi developer</span>:
               </>, <>So MIUI/HyperOS doesn’t block commands, turn these on in{' '}
                 <span className="font-bold text-ink">Developer options</span>:</>)}</p>
               <ul className="mt-1.5 list-inside list-disc space-y-1 text-ink">
-                <li>{t('Debugging nirkabel (Wireless debugging)', 'Wireless debugging')}</li>
-                <li>{t('USB debugging (Security settings) / Setelan keamanan', 'USB debugging (Security settings)')}</li>
+                <li>{t('Proses debug nirkabel (Wireless debugging)', 'Wireless debugging')}</li>
+                <li>{t('Debugging USB (setelan Keamanan) / USB debugging (Security settings)', 'USB debugging (Security settings)')}</li>
               </ul>
             </div>
           </div>
@@ -321,7 +321,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
               2
             </span>
             <span>{t(<>
-              Buka <strong className="text-ink">Opsi Pengembang → Debugging nirkabel (Wireless debugging) → Pair device with pairing code</strong>.
+              Buka <strong className="text-ink">Opsi developer → Proses debug nirkabel (Wireless debugging) → Sambungkan perangkat dengan kode penyambungan (Pair device with pairing code)</strong>.
             </>, <>Open <strong className="text-ink">Developer options → Wireless debugging → Pair device with pairing code</strong>.</>)}</span>
           </li>
           <li className="flex items-start gap-2.5">
@@ -376,7 +376,7 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
             }
           >
             <ExternalLink className="h-4 w-4" />
-            <span>{t('Opsi Pengembang', 'Developer options')}</span>
+            <span>{t('Opsi developer', 'Developer options')}</span>
           </DmButton>
         </div>
 
@@ -431,12 +431,12 @@ export const ConnectionTab: React.FC<ConnectionTabProps> = ({
         )}
 
         <div className="mt-3 rounded-2xl border border-line bg-well p-3 text-[11px] leading-relaxed text-muted">{t(<>
-          <strong className="text-ink">Penting:</strong> Port &amp; kode 6 digit ganti tiap pop-up{' '} <em>Pair device with pairing code</em> ditutup. Kalau reply notifikasi sering expired di HyperOS/MIUI, buka Pengaturan &amp; Kakas bareng lewat{' '} <strong className="text-brand-ink">layar terbagi / jendela mengambang</strong> biar pop-up tetap terbuka, lalu isi Pairing cepat atau cara manual di bawah.
-        </>, <><strong className="text-ink">Heads up:</strong> the port and 6-digit code change every time the{' '}
-          <em>Pair device with pairing code</em> popup closes. If replying to the notification keeps expiring on
+          <strong className="text-ink">Penting:</strong> Port &amp; kode 6 digit ganti tiap pop-up{' '} <em>Sambungkan perangkat dengan kode penyambungan</em> ditutup. Kalau balas dari notifikasi sering kedaluwarsa di HyperOS/MIUI, buka Pengaturan &amp; Kakas bareng lewat{' '} <strong className="text-brand-ink">layar terbagi / jendela mengambang</strong> biar pop-up nggak ketutup. Setelah itu, pakai Pairing cepat atau cara manual di bawah.
+        </>, <><strong className="text-ink">Heads up:</strong> The port and 6-digit code change every time the{' '}
+          <em>Pair device with pairing code</em> popup closes. If replying from the notification keeps timing out on
           HyperOS/MIUI, open Settings and Kakas side by side in{' '}
-          <strong className="text-brand-ink">split screen or a floating window</strong> so the popup stays open,
-          then use Quick pairing or the manual way below.</>)}</div>
+          <strong className="text-brand-ink">split screen or a floating window</strong> so the popup stays open.
+          Then use Quick pairing or enter it manually below.</>)}</div>
       </DmCard>
 
       {/* Cara manual jika router memblokir mDNS */}

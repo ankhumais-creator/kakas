@@ -15,7 +15,7 @@ function parsePort(value: string): number | null {
 
 const STEPS = [
   t('Kedua HP di Wi-Fi atau hotspot yang sama.', 'Both phones on the same Wi-Fi or hotspot.'),
-  t('Di HP lain: Opsi Pengembang → Debugging nirkabel → Pair device with pairing code.', 'On the other phone: Developer options → Wireless debugging → Pair device with pairing code.'),
+  t('Di HP lain: Opsi developer → Proses debug nirkabel (Wireless debugging) → Sambungkan perangkat dengan kode penyambungan.', 'On the other phone: Developer options → Wireless debugging → Pair device with pairing code.'),
   t('Masukkan kode 6 digit di sini.', 'Enter the 6-digit code here.'),
 ];
 
@@ -200,7 +200,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
         <div className="mt-2 space-y-1.5">
           {services.length === 0 && (
             <p className="rounded-2xl border border-dashed border-line-strong p-3 text-center text-xs text-muted">
-              {t('Belum ada HP yang muncul. Buka "Pair device with pairing code" di HP lain, lalu cari lagi atau isi IP & port manual.', 'No phones showing up yet. Open "Pair device with pairing code" on the other phone, then search again or enter the IP and port by hand.')}
+              {t('Belum ada HP yang muncul. Buka "Sambungkan perangkat dengan kode penyambungan" di HP lain, lalu cari lagi atau isi IP & port manual.', 'No phones showing up yet. Open "Pair device with pairing code" on the other phone, then search again or enter the IP and port by hand.')}
             </p>
           )}
           {services.map((s) => (
@@ -269,7 +269,7 @@ export const RemoteModeCard: React.FC<RemoteModeCardProps> = ({
       {needConnectPort && (
         <div className="mt-3 rounded-2xl border border-warn/60 bg-warn-tint p-3 text-xs">
           <label className="block text-[11px] font-bold text-warn-ink">
-            {t('Port koneksi (angka di layar Debugging nirkabel → IP address & Port)', 'Connection port (the number under Wireless debugging → IP address & Port)')}
+            {t('Port koneksi (angka di layar Proses debug nirkabel → Alamat IP & Port)', 'Connection port (the number under Wireless debugging → IP address & Port)')}
           </label>
           <div className="mt-2 flex gap-2">
             <input
@@ -491,7 +491,7 @@ export const RemoteConnectionView: React.FC<RemoteConnectionViewProps> = ({
           <div className="flex items-start gap-3 text-xs leading-relaxed text-ink-2">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warn-ink" />
             <p>{t(<>
-              Di HP lain (Xiaomi / POCO / Redmi), nyalakan juga{' '} <strong className="text-ink">USB debugging (Security settings)</strong> di Opsi Pengembang biar ubah setelan dan Bekukan nggak ditolak.
+              Di HP lain (Xiaomi / POCO / Redmi), nyalakan juga{' '} <strong className="text-ink">Debugging USB (setelan Keamanan)</strong> di Opsi developer biar nggak ditolak pas ubah setelan atau pakai Bekukan.
             </>, <>On the other phone (Xiaomi / POCO / Redmi), also turn on{' '}
               <strong className="text-ink">USB debugging (Security settings)</strong> in Developer options so changing
               settings and Freeze don’t get blocked.</>)}</p>

@@ -46,7 +46,7 @@ describe('profileFeedback', () => {
     );
     expect(fb.kind).toBe('err');
     expect(fb.hasFallback).toBe(false);
-    expect(fb.text).toContain('USB debugging (Security settings)');
+    expect(fb.text).toContain('Debugging USB (setelan Keamanan)');
   });
 
   it('formats all-failed raw Android 17 error using translation', () => {

@@ -154,7 +154,7 @@ class FullProFeatures(
             granted -> t("Izin diberikan.", "Permission granted.")
             res.miuiSecurityBlocked || res.stdout.contains("SecurityException", ignoreCase = true) ->
                 t(
-                    "Diblokir HyperOS: nyalakan 'USB debugging (Security settings)' di Opsi Pengembang, lalu coba lagi.",
+                    "Diblokir HyperOS: nyalakan 'Debugging USB (setelan Keamanan)' di Opsi developer, lalu coba lagi.",
                     "HyperOS blocked it. Turn on 'USB debugging (Security settings)' in Developer options, then try again.",
                 )
             else -> res.stdout.ifBlank { "exit ${res.exitCode}" }.let { t("Gagal memberi izin: $it", "Couldn't grant the permission: $it") }

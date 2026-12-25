@@ -78,8 +78,8 @@ class AdbPairingService : Service() {
                         postNotification(
                             buildDiscoveringNotification(
                                 t(
-                                    "Port pairing sudah berubah atau ditutup. Buka lagi 'Pair device with pairing code', lalu tunggu sampai notifikasi siap muncul.",
-                                    "The pairing port changed or closed. Open 'Pair device with pairing code' again and wait for the ready notification.",
+                                    "Port pairing sudah berubah atau ditutup. Buka lagi 'Sambungkan perangkat dengan kode penyambungan', lalu tunggu sampai notifikasinya siap.",
+                                    "The pairing port changed or closed. Open 'Pair device with pairing code' again and wait for the notification to be ready.",
                                 ),
                             ),
                         )
@@ -106,7 +106,7 @@ class AdbPairingService : Service() {
                 startForegroundCompat(
                     buildDiscoveringNotification(
                         t(
-                            "Buka Opsi Pengembang → Debugging nirkabel → Pair device with pairing code",
+                            "Buka Opsi developer → Proses debug nirkabel (Wireless debugging) → Sambungkan perangkat dengan kode penyambungan",
                             "Open Developer options → Wireless debugging → Pair device with pairing code",
                         ),
                     ),
@@ -172,7 +172,7 @@ class AdbPairingService : Service() {
                 postNotification(
                     buildDiscoveringNotification(
                         t(
-                            "Dialog pairing ditutup. Buka lagi 'Pair device with pairing code'...",
+                            "Dialog pairing ditutup. Buka lagi 'Sambungkan perangkat dengan kode penyambungan'...",
                             "The pairing dialog closed. Open 'Pair device with pairing code' again...",
                         ),
                     ),
@@ -229,7 +229,7 @@ class AdbPairingService : Service() {
                         postNotification(
                             buildDiscoveringNotification(
                                 t(
-                                    "Pairing gagal ($errMsg). Buka ulang 'Pair device with pairing code' biar port terbaca lagi.",
+                                    "Pairing gagal ($errMsg). Buka ulang 'Sambungkan perangkat dengan kode penyambungan' biar port terbaca lagi.",
                                     "Pairing failed ($errMsg). Reopen 'Pair device with pairing code' so the port shows up again.",
                                 ),
                             ),

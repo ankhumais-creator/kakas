@@ -214,7 +214,7 @@ class KodokAdbManager private constructor(
                 error(
                     t(
                         "Pairing ditolak adbd di $triedText port $port$detail. " +
-                            "Biarkan pop-up 'Pair device with pairing code' tetap terbuka. Android mengganti port dan kode tiap pop-up ditutup.",
+                            "Jangan tutup pop-up 'Sambungkan perangkat dengan kode penyambungan'. Android ganti port dan kode tiap pop-up ditutup.",
                         "adbd rejected pairing at $triedText on port $port$detail. " +
                             "Keep the 'Pair device with pairing code' pop-up open. Android changes the port and code each time it closes.",
                     ),
@@ -255,7 +255,7 @@ class KodokAdbManager private constructor(
                         error(
                             t(
                                 "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak adbd. " +
-                                    "Hapus entri lama (Kakas atau Kodok) di Wireless debugging → Paired devices lalu pair ulang.",
+                                    "Hapus Kakas atau Kodok yang lama di Proses debug nirkabel (Wireless debugging) → Perangkat disambungkan, lalu pairing ulang.",
                                 "adbd rejected the Kakas RSA key (${getKeyFingerprint()}). " +
                                     "Remove the old entry (Kakas or Kodok) under Wireless debugging → Paired devices, then pair again.",
                             ),
@@ -318,7 +318,7 @@ class KodokAdbManager private constructor(
                         error(
                             t(
                                 "Layanan Debugging nirkabel nggak ketemu di mDNS. " +
-                                    "Nyalakan Wi-Fi dan Wireless debugging, atau pakai Connect Manual dengan port yang tampil di layar Wireless debugging.",
+                                    "Nyalakan Wi-Fi dan Debugging nirkabel, atau sambungkan manual pakai port yang tampil di layar Debugging nirkabel.",
                                 "No Wireless debugging service found over mDNS. " +
                                     "Turn on Wi-Fi and Wireless debugging, or connect manually with the port shown on the Wireless debugging screen.",
                             ),
@@ -357,7 +357,7 @@ class KodokAdbManager private constructor(
                                 error(
                                     t(
                                         "Kunci RSA Kakas (${getKeyFingerprint()}) ditolak adbd. " +
-                                            "Hapus entri lama (Kakas atau Kodok) di Wireless debugging → Paired devices lalu pair ulang.",
+                                            "Hapus Kakas atau Kodok yang lama di Proses debug nirkabel (Wireless debugging) → Perangkat disambungkan, lalu pairing ulang.",
                                         "adbd rejected the Kakas RSA key (${getKeyFingerprint()}). " +
                                             "Remove the old entry (Kakas or Kodok) under Wireless debugging → Paired devices, then pair again.",
                                     ),
@@ -373,7 +373,7 @@ class KodokAdbManager private constructor(
                     val detail = lastFailure?.message?.let { " ($it)" } ?: ""
                     error(
                         t(
-                            "Gagal tersambung ke port $port$detail. Cek Debugging nirkabel atau coba Connect Manual.",
+                            "Gagal tersambung ke port $port$detail. Cek Debugging nirkabel atau coba sambungkan manual.",
                             "Couldn't connect to port $port$detail. Check Wireless debugging or connect manually.",
                         ),
                     )
@@ -591,8 +591,8 @@ class KodokAdbManager private constructor(
                     val detail = lastFailure?.message?.let { " ($it)" } ?: ""
                     error(
                         t(
-                            "Nggak bisa tersambung ke HP lain$detail. " +
-                                "Pastikan Wireless debugging HP itu nyala dan satu Wi-Fi dengan HP ini.",
+                            "Nggak bisa nyambung ke HP lain$detail. " +
+                                "Pastikan Debugging nirkabel di HP itu nyala dan kedua HP pakai Wi-Fi yang sama.",
                             "Can't connect to the other phone$detail. " +
                                 "Turn on Wireless debugging on that phone and use the same Wi-Fi as this one.",
                         ),

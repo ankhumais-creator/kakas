@@ -263,7 +263,7 @@ export const InstallerSheet: React.FC<InstallerSheetProps> = ({
                 <div>
                   <div className="font-bold">{t('HyperOS memblokir pemasangan lewat ADB', 'HyperOS blocked installing over ADB')}</div>
                   <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-warn-ink">
-                    <li>{t('Buka Pengaturan → Opsi Pengembang.', 'Open Settings → Developer options.')}</li>
+                    <li>{t('Buka Pengaturan → Opsi developer.', 'Open Settings → Developer options.')}</li>
                     <li>{t('Nyalakan "Instal via USB" (perlu akun Mi).', 'Turn on "Install via USB" (needs a Mi account).')}</li>
                     <li>{t('Balik ke Kakas lalu pencet Pasang.', 'Come back to Kakas and tap Install.')}</li>
                   </ol>

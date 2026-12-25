@@ -170,7 +170,7 @@ export const DumbphoneTab: React.FC<DumbphoneTabProps> = ({
       await onAppliedOrRolledBack();
       if (res.miuiSecurityBlocked) {
         onActionError(
-          t('Sebagian aksi ditolak MIUI/HyperOS. Nyalakan "USB debugging (Security settings)" di Opsi Pengembang.', 'MIUI/HyperOS blocked some actions. Turn on "USB debugging (Security settings)" in Developer options.'),
+          t('Sebagian aksi ditolak MIUI/HyperOS. Nyalakan "Debugging USB (setelan Keamanan)" di Opsi developer.', 'MIUI/HyperOS blocked some actions. Turn on "USB debugging (Security settings)" in Developer options.'),
         );
       } else {
         onActionSuccess(

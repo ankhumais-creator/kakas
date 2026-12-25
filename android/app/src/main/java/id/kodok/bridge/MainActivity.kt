@@ -165,7 +165,7 @@ class MainActivity : AppCompatActivity() {
                 popup.menu.add(0, 1, 0, t("Sumber Web: Offline Bundled", "Web source: Offline bundled"))
                 popup.menu.add(0, 3, 2, t("Sumber Web: LAN Dev (${BuildConfig.LAN_DEV_URL})", "Web source: LAN Dev (${BuildConfig.LAN_DEV_URL})"))
             }
-            popup.menu.add(0, 4, 3, t("Buka Opsi Pengembang", "Open Developer options"))
+            popup.menu.add(0, 4, 3, t("Buka Opsi developer", "Open Developer options"))
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> {
